@@ -1834,14 +1834,14 @@
 
   var gl = null;
   var program = null;
-  var uMvpLoc = null, uModelLoc = null, uColorLoc = null, uEmissiveLoc = null, uLightDirLoc = null, uFogColLoc = null, uFogRangeLoc = null, uTexLoc = null, uUseTexLoc = null, uAlphaLoc = null, uTimeLoc = null, uEnvModeLoc = null, uintIdxExt = null;
+  var uMvpLoc = null, uModelLoc = null, uColorLoc = null, uEmissiveLoc = null, uLightDirLoc = null, uFogColLoc = null, uFogRangeLoc = null, uTexLoc = null, uUseTexLoc = null, uAlphaLoc = null, uTimeLoc = null, uEnvModeLoc = null, uintIdxExt = null, vaoExt = null;
   var posLoc = -1, normLoc = -1, uvLoc = -1, colLoc = -1;
   var roadTex = null, solidWhiteTex = null;
   var lastMesh = null;
 
   var cubeMesh = null, octMesh = null, wheelMesh = null, drsFlapMesh = null, tailMesh = null, bountyMesh = null, highlightRingMesh = null, spherePartMesh = null, podiumBaseMesh = null;
   var coneMesh = null, pyramidMesh = null, cylMesh = null, archMesh = null, sphereLowMesh = null, waterRoofMesh = null, plasmaFloorMesh = null;
-  var sharkMesh = null, jellyMesh = null, chopperMesh = null, balloonMesh = null;
+  var sharkMesh = null, jellyMesh = null, chopperMesh = null, balloonMesh = null, ambientFieldMesh = null, dynPtMesh = null;
   var rainMesh = null, garageEnvMesh = null, garageLightsMesh = null, garageTurnMesh = null, barriersMesh = null;
   var carCoreMeshes = [], carFrontWingMeshes = [], carRearWingMeshes = [], carSideMeshes = [], carWreckMeshes = [], wheelCompoundMeshes = [];
   var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pWheelMeshes = [];
@@ -1873,13 +1873,15 @@
   var _ptCol = [0, 0, 0];
   var _ptEm = [0, 0, 0];
   var _baseGrassCol = [0, 0, 0];
-  var _lightDir = [0.42, 0.88, 0.36];
+  var _lightDir = [0.42 / 1.0385, 0.88 / 1.0385, 0.36 / 1.0385];
   var _lastCol = [-1, -1, -1];
   var _lastEm = [-1, -1, -1];
   var _lastTex = null;
   var _lastAlpha = 1.0;
   var _lastEnvMode = -1;
   var _forceEnvMode = 0;
+  var _sortedCars = [];
+  var _hudUiAccum = 0;
   var skyDirty = true;
   var drawnCircuitIdx = -1;
 
@@ -1994,7 +1996,8 @@
   }
 
   function createMesh(positions, normals, uvs, indices, colors, rawCheck) {
-    if (rawCheck) fixTriWinding(positions, normals, indices);
+    var isDyn = (rawCheck === "dyn");
+    if (rawCheck === true) fixTriWinding(positions, normals, indices);
     var vCnt = positions.length / 3;
     var uvArr = uvs;
     if (!uvArr) {
@@ -2008,28 +2011,60 @@
       colArr = new Float32Array(colArr);
     }
 
+    var drawMode = isDyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
+    var posArr = positions instanceof Float32Array ? positions : new Float32Array(positions);
+    var normArr = normals instanceof Float32Array ? normals : new Float32Array(normals);
+    var uvTyped = uvArr instanceof Float32Array ? uvArr : new Float32Array(uvArr);
+
     var posBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, posArr, drawMode);
 
     var normBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, normArr, gl.STATIC_DRAW);
 
     var uvBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, uvArr instanceof Float32Array ? uvArr : new Float32Array(uvArr), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, uvTyped, gl.STATIC_DRAW);
 
     var colBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, colArr, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, colArr, drawMode);
 
+    if (vaoExt) vaoExt.bindVertexArrayOES(null);
+    lastMesh = null;
     var idxBuf = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
     var useU32 = !!(uintIdxExt && vCnt > 65000);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, useU32 ? new Uint32Array(indices) : new Uint16Array(indices), gl.STATIC_DRAW);
 
-    return { posBuf: posBuf, normBuf: normBuf, uvBuf: uvBuf, colBuf: colBuf, idxBuf: idxBuf, idxType: useU32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, count: indices.length, _raw: { p: positions, n: normals, u: uvArr, c: colArr, idx: indices } };
+    var vao = null;
+    if (vaoExt) {
+      vao = vaoExt.createVertexArrayOES();
+      vaoExt.bindVertexArrayOES(vao);
+      gl.enableVertexAttribArray(posLoc);
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(normLoc);
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+      gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(uvLoc);
+      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+      gl.vertexAttribPointer(uvLoc, 2, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(colLoc);
+      gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
+      gl.vertexAttribPointer(colLoc, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+      vaoExt.bindVertexArrayOES(null);
+    }
+
+    return {
+      posBuf: posBuf, normBuf: normBuf, uvBuf: uvBuf, colBuf: colBuf, idxBuf: idxBuf, vao: vao,
+      idxType: useU32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, count: indices.length,
+      posArr: isDyn ? posArr : null, colArr: isDyn ? colArr : null,
+      _raw: isDyn ? null : { p: positions, n: normals, u: uvArr, c: colArr, idx: indices }
+    };
   }
 
   function mergeMeshes(parts) {
@@ -2064,6 +2099,9 @@
 
   function disposeMesh(m) {
     if (!m || !gl) return;
+    if (vaoExt) vaoExt.bindVertexArrayOES(null);
+    if (lastMesh === m) lastMesh = null;
+    if (m.vao && vaoExt) vaoExt.deleteVertexArrayOES(m.vao);
     gl.deleteBuffer(m.posBuf); gl.deleteBuffer(m.normBuf); gl.deleteBuffer(m.uvBuf); gl.deleteBuffer(m.colBuf); gl.deleteBuffer(m.idxBuf);
   }
 
@@ -2447,6 +2485,31 @@
       parts.push({ mesh: cubeMesh, x: rx, y: ry, z: rz, rx: 0.14, rz: 0.08, sx: 0.025, sy: 0.95, sz: 0.025, col: [0.76, 0.90, 1.0] });
     }
     rainMesh = mergeMeshes(parts);
+
+    var aParts = [];
+    for (var j = 0; j < 110; j++) {
+      var ax = (((j * 89 + 17) % 100) / 100 - 0.5) * 44;
+      var ay = ((j * 43 + 7) % 100) / 100 * 22;
+      var az = (((j * 61 + 29) % 100) / 100 - 0.5) * 44;
+      if (Math.hypot(ax, az) < 2.2) continue;
+      aParts.push({ mesh: octMesh, x: ax, y: ay, z: az, rx: j * 0.4, ry: j * 0.7, sx: 0.24, sy: 0.24, sz: 0.24, col: [1, 1, 1] });
+    }
+    ambientFieldMesh = mergeMeshes(aParts);
+
+    var maxP = MAX_PARTICLES;
+    var dp = new Float32Array(maxP * 6 * 3);
+    var dn = new Float32Array(maxP * 6 * 3);
+    var du = new Float32Array(maxP * 6 * 2);
+    var dc = new Float32Array(maxP * 6 * 3);
+    var di = [];
+    var dNorms = [0,1,0, 1,0,0, 0,0,1, -1,0,0, 0,0,-1, 0,-1,0];
+    var dTris = [0,2,1, 0,3,2, 0,4,3, 0,1,4, 5,1,2, 5,2,3, 5,3,4, 5,4,1];
+    for (var pi = 0; pi < maxP; pi++) {
+      var vb = pi * 6;
+      for (var k = 0; k < 18; k++) dn[vb * 3 + k] = dNorms[k];
+      for (var ti = 0; ti < 24; ti++) di.push(vb + dTris[ti]);
+    }
+    dynPtMesh = createMesh(dp, dn, du, di, dc, "dyn");
   }
 
   function pushQuadN(p, n, u, idx, col, x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, nx, ny, nz, vc, v0, v1) {
@@ -3082,8 +3145,10 @@
   }
 
   function initGL() {
-    gl = glCanvas.getContext("webgl", { antialias: true, alpha: true, powerPreference: "high-performance" });
+    gl = glCanvas.getContext("webgl", { antialias: career.gfxQuality >= 2, alpha: true, stencil: false, powerPreference: "high-performance" });
     if (!gl) return;
+    vaoExt = gl.getExtension("OES_vertex_array_object");
+    uintIdxExt = gl.getExtension("OES_element_index_uint");
 
     var vsSrc = [
       "attribute vec3 aPos;",
@@ -3127,13 +3192,14 @@
       "varying vec3 vWorldPos;",
       "varying float vDist;",
       "void main(){",
-      "  float diff = max(dot(normalize(vNorm), normalize(uLightDir)), 0.0);",
+      "  float diff = max(dot(vNorm, uLightDir), 0.0);",
       "  vec3 tx = mix(vec3(1.0), texture2D(uTex, vUv).rgb, uUseTex);",
       "  vec3 base = uColor * vCol * tx * (0.50 + 0.58 * diff) + uEmissive;",
       "  if (uEnvMode > 0.5 && uEnvMode < 1.5) {",
       "    float c1 = sin(vWorldPos.x * 0.24 + uTime * 2.1 + sin(vWorldPos.z * 0.19 - uTime * 1.4));",
       "    float c2 = cos(vWorldPos.z * 0.27 - uTime * 1.7 + sin(vWorldPos.x * 0.21 + uTime * 1.2));",
-      "    float caust = pow(clamp(0.5 + 0.5 * c1 * c2, 0.0, 1.0), 3.0);",
+      "    float cw = clamp(0.5 + 0.5 * c1 * c2, 0.0, 1.0);",
+      "    float caust = cw * cw * cw;",
       "    base += vec3(0.14, 0.76, 0.90) * caust * (0.35 + 0.65 * abs(vNorm.y));",
       "  } else if (uEnvMode > 1.5 && uEnvMode < 2.5) {",
       "    float p1 = sin(vWorldPos.x * 0.085 + uTime * 1.1) * cos(vWorldPos.z * 0.085 - uTime * 0.9);",
@@ -3150,10 +3216,11 @@
       "    float gx = abs(fract(vWorldPos.x * 0.07) - 0.5);",
       "    float gz = abs(fract(vWorldPos.z * 0.07) - 0.5);",
       "    float lineG = smoothstep(0.43, 0.495, max(gx, gz));",
-      "    float wave = 0.5 + 0.5 * sin(length(vWorldPos.xz - vec2(120.0, 0.0)) * 0.07 - uTime * 3.2);",
+      "    float wave = 0.5 + 0.5 * sin((abs(vWorldPos.x - 120.0) + abs(vWorldPos.z)) * 0.055 - uTime * 3.2);",
       "    base = mix(vec3(0.05, 0.02, 0.14), vec3(0.58, 0.26, 0.98) + vec3(0.0, 0.58, 0.48) * wave, lineG);",
       "  } else if (uEnvMode > 4.5 && uEnvMode < 5.5) {",
-      "    float wet = pow(clamp(sin(vWorldPos.x * 0.18 + vWorldPos.z * 0.14) * 0.5 + 0.5, 0.0, 1.0), 4.0);",
+      "    float ww = clamp(sin(vWorldPos.x * 0.18 + vWorldPos.z * 0.14) * 0.5 + 0.5, 0.0, 1.0);",
+      "    float wet = ww * ww; wet *= wet;",
       "    base += vec3(0.18, 0.24, 0.36) * wet * max(vNorm.y, 0.0);",
       "  } else if (uEnvMode > 5.5 && abs(vNorm.y) < 0.35) {",
       "    float row = floor(vWorldPos.y * 0.48);",
@@ -3178,8 +3245,6 @@
       gl.compileShader(s);
       return s;
     }
-
-    uintIdxExt = gl.getExtension("OES_element_index_uint");
 
     program = gl.createProgram();
     gl.attachShader(program, compile(gl.VERTEX_SHADER, vsSrc));
@@ -3288,19 +3353,24 @@
     gl.clearColor(0, 0, 0, 0);
   }
 
-  function drawMeshMat(mesh, vp, m, col, em, useTex, alpha, envMode) {
+  function drawMeshMat(mesh, vp, m, col, em, useTex, alpha, envMode, drawCount) {
     if (!gl || !mesh) return;
     mulMat4Into(_mvpBuf, vp, m);
     if (lastMesh !== mesh) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
-      gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
-      gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uvBuf);
-      gl.vertexAttribPointer(uvLoc, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.colBuf);
-      gl.vertexAttribPointer(colLoc, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+      if (mesh.vao && vaoExt) {
+        vaoExt.bindVertexArrayOES(mesh.vao);
+      } else {
+        if (vaoExt) vaoExt.bindVertexArrayOES(null);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+        gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+        gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uvBuf);
+        gl.vertexAttribPointer(uvLoc, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.colBuf);
+        gl.vertexAttribPointer(colLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+      }
       lastMesh = mesh;
     }
     var texWanted = useTex ? roadTex : solidWhiteTex;
@@ -3330,12 +3400,12 @@
       _lastEm[0] = _emBuf[0] = e[0]; _lastEm[1] = _emBuf[1] = e[1]; _lastEm[2] = _emBuf[2] = e[2];
       gl.uniform3fv(uEmissiveLoc, _emBuf);
     }
-    gl.drawElements(gl.TRIANGLES, mesh.count, mesh.idxType || gl.UNSIGNED_SHORT, 0);
+    gl.drawElements(gl.TRIANGLES, drawCount || mesh.count, mesh.idxType || gl.UNSIGNED_SHORT, 0);
   }
 
-  function drawMesh(mesh, vp, x, y, z, rx, ry, rz, sx, sy, sz, col, em, useTex, alpha, envMode) {
+  function drawMesh(mesh, vp, x, y, z, rx, ry, rz, sx, sy, sz, col, em, useTex, alpha, envMode, drawCount) {
     fillModelMat(_mBuf, x, y, z, rx, ry, rz, sx, sy, sz);
-    drawMeshMat(mesh, vp, _mBuf, col, em, useTex, alpha, envMode);
+    drawMeshMat(mesh, vp, _mBuf, col, em, useTex, alpha, envMode, drawCount);
   }
 
   var _whiteCol = [1.0, 1.0, 1.0];
@@ -5179,36 +5249,27 @@
         obj.phase += dt * 1.25;
       }
     }
+  }
 
-    if (career.gfxQuality <= 0 || uiScreen === "garage") return;
-    var ambCfg = aid === "sakura" ? { n: 75, r: 0.99, g: 0.68, b: 0.84, vx: 3.2, vy: -2.2, vz: 1.5, sz: 0.22 }
-      : (aid === "alps" ? { n: 90, r: 0.96, g: 0.98, b: 1.0, vx: 4.5, vy: -4.8, vz: 2.2, sz: 0.18 }
-      : (aid === "ocean" ? { n: 85, r: 0.72, g: 0.96, b: 1.0, vx: 0.4, vy: 5.2, vz: 0.4, sz: 0.20 }
-      : ((aid === "volcano" || aid === "sun") ? { n: 80, r: 1.0, g: 0.72, b: 0.18, vx: 1.5, vy: 6.8, vz: 1.5, sz: 0.22 }
-      : ((aid === "sahara" || aid === "canyon") ? { n: 70, r: 0.92, g: 0.70, b: 0.34, vx: 11.0, vy: 0.6, vz: 4.0, sz: 0.24 }
-      : ((aid === "space" || aid === "quantum") ? { n: 65, r: 0.65, g: 0.88, b: 1.0, vx: 0.2, vy: 1.6, vz: 0.2, sz: 0.22 } : null)))));
-
-    if (!ambCfg) { ambientParticles.length = 0; return; }
-    while (ambientParticles.length < ambCfg.n) {
-      ambientParticles.push({
-        x: _eyeArr[0] + (Math.random() - 0.5) * 65,
-        y: Math.random() * 24,
-        z: _eyeArr[2] + (Math.random() - 0.5) * 65,
-        p: Math.random() * 6.28
-      });
+  function sortCarsInPlace() {
+    var n = allCars.length;
+    for (var i = 0; i < n; i++) _sortedCars[i] = allCars[i];
+    _sortedCars.length = n;
+    for (var a = 1; a < n; a++) {
+      var key = _sortedCars[a], b = a - 1;
+      while (b >= 0) {
+        var cur = _sortedCars[b];
+        var swap = false;
+        if (key.finished && cur.finished) swap = key.finishTime < cur.finishTime;
+        else if (key.finished) swap = true;
+        else if (!cur.finished) swap = key.progress > cur.progress;
+        if (!swap) break;
+        _sortedCars[b + 1] = cur;
+        b--;
+      }
+      _sortedCars[b + 1] = key;
     }
-    if (ambientParticles.length > ambCfg.n) ambientParticles.length = ambCfg.n;
-    for (var ai = 0; ai < ambientParticles.length; ai++) {
-      var ap = ambientParticles[ai];
-      ap.p += dt * 3.0;
-      ap.x += (ambCfg.vx + Math.sin(ap.p) * 1.4) * dt;
-      ap.y += ambCfg.vy * dt;
-      ap.z += (ambCfg.vz + Math.cos(ap.p) * 1.4) * dt;
-      if (ap.y < 0.2) ap.y += 23.5;
-      else if (ap.y > 24.5) ap.y -= 23.5;
-      if (Math.abs(ap.x - _eyeArr[0]) > 38) ap.x = _eyeArr[0] + (Math.random() - 0.5) * 60;
-      if (Math.abs(ap.z - _eyeArr[2]) > 38) ap.z = _eyeArr[2] + (Math.random() - 0.5) * 60;
-    }
+    return _sortedCars;
   }
 
   function update(dt) {
@@ -5301,12 +5362,7 @@
     for (var bi = 0; bi < bots.length; bi++) updateBot(bots[bi], dt);
     resolveCarCollisions();
 
-    var sorted = allCars.slice().sort(function (a, b) {
-      if (a.finished && b.finished) return a.finishTime - b.finishTime;
-      if (a.finished) return -1;
-      if (b.finished) return 1;
-      return b.progress - a.progress;
-    });
+    var sorted = sortCarsInPlace();
     var myRank = sorted.indexOf(playerCar) + 1;
     if (state === "racing" && myRank < playerCar.lastRank && raceTime > 3) {
       overtakeCombo = Math.min(5, overtakeCombo + 1);
@@ -5377,6 +5433,7 @@
       if (pt.life <= 0) { particles[pi] = particles[particles.length - 1]; particles.pop(); }
     }
 
+    _hudUiAccum += dt;
     updateHUD(sorted, myRank);
   }
 
@@ -5387,12 +5444,7 @@
   }
 
   function updateHUD(sortedArg, rankArg) {
-    var sorted = sortedArg || allCars.slice().sort(function (a, b) {
-      if (a.finished && b.finished) return a.finishTime - b.finishTime;
-      if (a.finished) return -1;
-      if (b.finished) return 1;
-      return b.progress - a.progress;
-    });
+    var sorted = sortedArg || sortCarsInPlace();
     var myRank = rankArg || (sorted.indexOf(playerCar) + 1);
     var posTxt = myRank + " / " + allCars.length;
     if (_hud.p !== posTxt) { _hud.p = posTxt; posVal.textContent = posTxt; }
@@ -5428,15 +5480,18 @@
     var cTxt = "$" + (career.money + raceEarnedBonus);
     if (_hud.c !== cTxt) { _hud.c = cTxt; cashPill.textContent = cTxt; }
 
-    var html = "";
-    for (var i = 0; i < sorted.length; i++) {
-      var cr = sorted[i];
-      var cls = cr.isPlayer ? " me" : (cr.isBounty ? " bounty" : "");
-      var tag = cr.isBounty ? " 🎯" : "";
-      html += '<div class="board-row' + cls + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + tag + '</span><span>Кр ' + Math.max(1, Math.min(TOTAL_LAPS, cr.lap)) + '</span></div>';
+    if (_hudUiAccum >= 0.05 || _hud.lb === "") {
+      _hudUiAccum = 0;
+      var html = "";
+      for (var i = 0; i < sorted.length; i++) {
+        var cr = sorted[i];
+        var cls = cr.isPlayer ? " me" : (cr.isBounty ? " bounty" : "");
+        var tag = cr.isBounty ? " 🎯" : "";
+        html += '<div class="board-row' + cls + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + tag + '</span><span>Кр ' + Math.max(1, Math.min(TOTAL_LAPS, cr.lap)) + '</span></div>';
+      }
+      if (_hud.lb !== html) { _hud.lb = html; leaderBoard.innerHTML = html; }
+      drawMinimap();
     }
-    if (_hud.lb !== html) { _hud.lb = html; leaderBoard.innerHTML = html; }
-    drawMinimap();
   }
 
   function drawMinimap() {
@@ -5757,55 +5812,13 @@
       var vp = _vpBuf;
 
       var rainDim = weatherState === "rain" && circR.id !== "ocean" && circR.id !== "sun" ? 0.76 : 1.0;
-      var grassCol = [circR.grassCol[0] * rainDim, circR.grassCol[1] * rainDim, circR.grassCol[2] * rainDim];
-      var roadCol = [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim];
-      _baseGrassCol[0] = grassCol[0] * 0.85; _baseGrassCol[1] = grassCol[1] * 0.85; _baseGrassCol[2] = grassCol[2] * 0.85;
+      _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
+      _baseGrassCol[0] = _ptCol[0] * 0.85; _baseGrassCol[1] = _ptCol[1] * 0.85; _baseGrassCol[2] = _ptCol[2] * 0.85;
       _forceEnvMode = (gMode === "water_submerged") ? 1 : 0;
 
-      if (gMode === "plasma") {
-        drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.42, 0.18, 0.02], false, 1.0, 2);
-      } else if (gMode === "void_hex") {
-        drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.12, 0.05, 0.25], false, 1.0, 4);
-      } else if (gMode !== "void_stars") {
-        var baseMode = gMode === "water_submerged" ? 1 : (circR.id === "volcano" ? 3 : 0);
-        drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false, 1.0, baseMode);
-        drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, grassCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
-      }
-
-      var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
-      var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
-      drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, roadCol, null, true, 1.0, roadEnv);
-      drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbA, circR.curbAE, false);
-      drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbB, null, false);
-      drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.12, 0.20, 0.24], [0.01, 0.04, 0.04], false);
-      drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
-      drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-
-      var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
-      if (career.gfxQuality > 0) {
-        drawMesh(standsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(lightsPolesMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(lightsBulbsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.48, 0.2], false);
-        if (envFarMesh) drawMesh(envFarMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
-        if (envSolidMesh) drawMesh(envSolidMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        if (envShaderMesh) drawMesh(envShaderMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, shMode === 2 ? [0.55, 0.22, 0.02] : (shMode === 3 ? [0.40, 0.12, 0.01] : null), false, 1.0, shMode);
-        if (envGlowMesh) drawMesh(envGlowMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.glowEm, false);
-      }
-
-      for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
-        var boxCar = null;
-        for (var kci = 0; kci < allCars.length; kci++) {
-          if (allCars[kci].pitBoxIdx === cSlot) { boxCar = allCars[kci]; break; }
-        }
-        var pa = boxCar ? boxCar.pitAnim : 0;
-        var bSeg = track[PIT_BOX_SEGS[cSlot]];
-        var shift = pa * 1.15;
-        var bobY = pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03;
-        drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(teamCrewRight[cSlot], vp, -bSeg.nx * shift, bobY, -bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-      }
+      var cDx = _tgtArr[0] - _eyeArr[0], cDz = _tgtArr[2] - _eyeArr[2];
+      var cLen = Math.hypot(cDx, cDz) || 1;
+      var fX = cDx / cLen, fZ = cDz / cLen;
 
       if (uiScreen === "podium" && podiumSorted.length >= 3) {
         var ftP = track[FINISH_IDX];
@@ -5819,36 +5832,123 @@
           drawF1Car(vp, podiumSorted[pdi], _mBuf);
         }
       } else {
-        for (var ci = 0; ci < allCars.length; ci++) drawF1Car(vp, allCars[ci], null);
+        for (var ci = 0; ci < allCars.length; ci++) {
+          var carObj = allCars[ci];
+          var cdx = carObj.x - _eyeArr[0], cdz = carObj.z - _eyeArr[2];
+          var cDist2 = cdx * cdx + cdz * cdz;
+          if (cDist2 < 28900 && (cdx * fX + cdz * fZ > -14 || cDist2 < 225)) drawF1Car(vp, carObj, null);
+        }
       }
 
-      for (var pi = 0; pi < particles.length; pi++) {
-        var pt = particles[pi];
-        _ptCol[0] = pt.r; _ptCol[1] = pt.g; _ptCol[2] = pt.b;
-        _ptEm[0] = pt.r * 0.42; _ptEm[1] = pt.g * 0.42; _ptEm[2] = pt.b * 0.42;
-        drawMesh(octMesh, vp, pt.x, pt.y, pt.z, pt.life * 6, 0, 0, pt.size, pt.size, pt.size, _ptCol, _ptEm, false);
+      for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
+        var bSeg = track[PIT_BOX_SEGS[cSlot]];
+        var crdx = bSeg.x - _eyeArr[0], crdz = bSeg.z - _eyeArr[2];
+        if (crdx * crdx + crdz * crdz > 14400 || crdx * fX + crdz * fZ < -18) continue;
+        var boxCar = null;
+        for (var kci = 0; kci < allCars.length; kci++) {
+          if (allCars[kci].pitBoxIdx === cSlot) { boxCar = allCars[kci]; break; }
+        }
+        var pa = boxCar ? boxCar.pitAnim : 0;
+        var shift = pa * 1.15;
+        var bobY = pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03;
+        drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        drawMesh(teamCrewRight[cSlot], vp, -bSeg.nx * shift, bobY, -bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
       }
 
       for (var fi = 0; fi < flyingParts.length; fi++) {
         var fp = flyingParts[fi];
-        drawMesh(cubeMesh, vp, fp.x, fp.y, fp.z, fp.rx, fp.ry, fp.rz, fp.sx, fp.sy, fp.sz, fp.col, null, false);
+        var fdx = fp.x - _eyeArr[0], fdz = fp.z - _eyeArr[2];
+        if (fdx * fdx + fdz * fdz < 14400 && fdx * fX + fdz * fZ > -10) {
+          drawMesh(cubeMesh, vp, fp.x, fp.y, fp.z, fp.rx, fp.ry, fp.rz, fp.sx, fp.sy, fp.sz, fp.col, null, false);
+        }
       }
 
       for (var wai = 0; wai < worldAnimList.length; wai++) {
         var wo = worldAnimList[wai];
+        var wdx = wo.x - _eyeArr[0], wdz = wo.z - _eyeArr[2];
+        var wd2 = wdx * wdx + wdz * wdz;
+        if (wd2 > 36100 || (wdx * fX + wdz * fZ < -22 && wd2 > 484)) continue;
         var wm = wo.type === "shark" ? sharkMesh : (wo.type === "fly" ? chopperMesh : (wo.mesh === "jelly" ? jellyMesh : (wo.mesh === "balloon" ? balloonMesh : (wo.mesh === "oct" ? octMesh : (wo.mesh === "cone" ? coneMesh : spherePartMesh)))));
         var wRy = wo.type === "spin" ? wo.phase : (wo.ry || 0);
         drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, 0, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false);
       }
 
-      if (career.gfxQuality > 0 && ambientParticles.length > 0) {
-        var aCircId = circR.id;
-        var apCol = aCircId === "sakura" ? [0.99, 0.68, 0.84] : (aCircId === "alps" ? [0.96, 0.98, 1.0] : (aCircId === "ocean" ? [0.74, 0.97, 1.0] : ((aCircId === "volcano" || aCircId === "sun") ? [1.0, 0.72, 0.16] : ((aCircId === "sahara" || aCircId === "canyon") ? [0.92, 0.70, 0.34] : [0.65, 0.88, 1.0]))));
-        var apEm = (aCircId === "volcano" || aCircId === "sun" || aCircId === "ocean" || aCircId === "quantum" || aCircId === "space") ? [apCol[0] * 0.55, apCol[1] * 0.55, apCol[2] * 0.55] : null;
-        for (var api = 0; api < ambientParticles.length; api++) {
-          var apt = ambientParticles[api];
-          drawMesh(octMesh, vp, apt.x, apt.y, apt.z, apt.p, apt.p * 0.7, 0, 0.22, 0.22, 0.22, apCol, apEm, false);
+      drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+      drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbA, circR.curbAE, false);
+      drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbB, null, false);
+      var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
+      var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
+      drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim], null, true, 1.0, roadEnv);
+      drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.12, 0.20, 0.24], [0.01, 0.04, 0.04], false);
+      drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
+
+      var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
+      if (career.gfxQuality > 0) {
+        drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        drawMesh(standsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        drawMesh(lightsBulbsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.48, 0.2], false);
+        drawMesh(lightsPolesMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        if (envSolidMesh) drawMesh(envSolidMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        if (envShaderMesh) drawMesh(envShaderMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, shMode === 2 ? [0.55, 0.22, 0.02] : (shMode === 3 ? [0.40, 0.12, 0.01] : null), false, 1.0, shMode);
+        if (envGlowMesh) drawMesh(envGlowMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.glowEm, false);
+        if (envFarMesh) drawMesh(envFarMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
+      }
+
+      if (gMode === "plasma") {
+        drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.42, 0.18, 0.02], false, 1.0, 2);
+      } else if (gMode === "void_hex") {
+        drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.12, 0.05, 0.25], false, 1.0, 4);
+      } else if (gMode !== "void_stars") {
+        _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
+        drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _ptCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
+        var baseMode = gMode === "water_submerged" ? 1 : (circR.id === "volcano" ? 3 : 0);
+        drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false, 1.0, baseMode);
+      }
+
+      if (particles.length > 0 && dynPtMesh) {
+        var maxP = Math.floor(dynPtMesh.posArr.length / 18);
+        var pCount = Math.min(particles.length, maxP);
+        var pArr = dynPtMesh.posArr, cArr = dynPtMesh.colArr;
+        for (var pi = 0; pi < pCount; pi++) {
+          var pt = particles[pi];
+          var o = pi * 18;
+          var px = pt.x, py = pt.y, pz = pt.z, s = pt.size * 0.52;
+          var pr = Math.min(1, pt.r * 1.2), pg = Math.min(1, pt.g * 1.2), pb = Math.min(1, pt.b * 1.2);
+          pArr[o] = px; pArr[o + 1] = py + s; pArr[o + 2] = pz;
+          pArr[o + 3] = px + s; pArr[o + 4] = py; pArr[o + 5] = pz;
+          pArr[o + 6] = px; pArr[o + 7] = py; pArr[o + 8] = pz + s;
+          pArr[o + 9] = px - s; pArr[o + 10] = py; pArr[o + 11] = pz;
+          pArr[o + 12] = px; pArr[o + 13] = py; pArr[o + 14] = pz - s;
+          pArr[o + 15] = px; pArr[o + 16] = py - s; pArr[o + 17] = pz;
+          for (var cv = 0; cv < 18; cv += 3) { cArr[o + cv] = pr; cArr[o + cv + 1] = pg; cArr[o + cv + 2] = pb; }
         }
+        if (vaoExt) vaoExt.bindVertexArrayOES(null);
+        lastMesh = null;
+        gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.posBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, pArr.subarray(0, pCount * 18));
+        gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.colBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, cArr.subarray(0, pCount * 18));
+        _ptEm[0] = 0.14; _ptEm[1] = 0.14; _ptEm[2] = 0.14;
+        drawMesh(dynPtMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, _ptEm, false, 1.0, _forceEnvMode, pCount * 24);
+      }
+
+      var aCircId = circR.id;
+      if (career.gfxQuality > 0 && ambientFieldMesh && (aCircId === "sakura" || aCircId === "alps" || aCircId === "ocean" || aCircId === "volcano" || aCircId === "sun" || aCircId === "sahara" || aCircId === "canyon" || aCircId === "quantum" || aCircId === "space")) {
+        if (aCircId === "sakura") { _ptCol[0] = 0.99; _ptCol[1] = 0.68; _ptCol[2] = 0.84; }
+        else if (aCircId === "alps") { _ptCol[0] = 0.96; _ptCol[1] = 0.98; _ptCol[2] = 1.0; }
+        else if (aCircId === "ocean") { _ptCol[0] = 0.74; _ptCol[1] = 0.97; _ptCol[2] = 1.0; }
+        else if (aCircId === "volcano" || aCircId === "sun") { _ptCol[0] = 1.0; _ptCol[1] = 0.72; _ptCol[2] = 0.16; }
+        else if (aCircId === "sahara" || aCircId === "canyon") { _ptCol[0] = 0.92; _ptCol[1] = 0.70; _ptCol[2] = 0.34; }
+        else { _ptCol[0] = 0.65; _ptCol[1] = 0.88; _ptCol[2] = 1.0; }
+        var hasAmbEm = (aCircId === "volcano" || aCircId === "sun" || aCircId === "ocean" || aCircId === "quantum" || aCircId === "space");
+        if (hasAmbEm) { _ptEm[0] = _ptCol[0] * 0.55; _ptEm[1] = _ptCol[1] * 0.55; _ptEm[2] = _ptCol[2] * 0.55; }
+        var dirSign = (aCircId === "ocean" || aCircId === "volcano" || aCircId === "sun") ? -1 : 1;
+        var aRate = aCircId === "ocean" ? 3.2 : ((aCircId === "volcano" || aCircId === "sun") ? 3.6 : ((aCircId === "sahara" || aCircId === "canyon") ? 0.6 : 2.1));
+        var scrollY = ((tSec * aRate * dirSign) % 22 + 22) % 22;
+        var windX = Math.sin(tSec * 0.45) * 1.4, windZ = Math.cos(tSec * 0.35) * 1.4;
+        drawMesh(ambientFieldMesh, vp, _eyeArr[0] + windX, _eyeArr[1] + 16 - scrollY, _eyeArr[2] + windZ, 0, 0, 0, 1, 1, 1, _ptCol, hasAmbEm ? _ptEm : null, false);
+        drawMesh(ambientFieldMesh, vp, _eyeArr[0] + windX, _eyeArr[1] - 6 - scrollY, _eyeArr[2] + windZ, 0, 0, 0, 1, 1, 1, _ptCol, hasAmbEm ? _ptEm : null, false);
       }
 
       if (activeExplosions.length > 0) {
@@ -5895,11 +5995,12 @@
   }
 
   function resize() {
-    var dprCaps = [0.75, 1.0, 1.35, 1.65];
-    var scale = dprCaps[career.gfxQuality] || 1.25;
-    var cw = Math.max(480, Math.round(window.innerWidth * scale));
-    var ch = Math.max(270, Math.round(window.innerHeight * scale));
-    skyCanvas.width = cw; skyCanvas.height = ch;
+    var maxW = [640, 960, 1280, 1920][career.gfxQuality] || 1280;
+    var dpr = career.gfxQuality >= 3 ? Math.min(1.5, window.devicePixelRatio || 1) : 1;
+    var cw = Math.max(480, Math.min(maxW, Math.round(window.innerWidth * dpr)));
+    var ch = Math.max(270, Math.round(cw * (window.innerHeight / Math.max(1, window.innerWidth))));
+    var sw = Math.min(960, cw), sh = Math.max(270, Math.round(sw * (ch / Math.max(1, cw))));
+    skyCanvas.width = sw; skyCanvas.height = sh;
     glCanvas.width = cw; glCanvas.height = ch;
     skyDirty = true;
     if (gl) gl.viewport(0, 0, cw, ch);
