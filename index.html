@@ -422,30 +422,30 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 8.5vh;
+    padding-bottom: 10.5vh;
   }
   .main-col {
     width: min(560px, 50vw);
     display: flex;
     flex-direction: column;
-    gap: 1.15vh;
+    gap: 0.9vh;
   }
   .main-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     align-self: flex-start;
-    padding: 5px 13px;
+    padding: 4px 12px;
     border-radius: 999px;
     background: rgba(239, 68, 68, 0.18);
     border: 1px solid rgba(239, 68, 68, 0.48);
     color: #fca5a5;
     font-weight: 800;
-    font-size: clamp(11px, 1.0vw, 13px);
+    font-size: clamp(10px, 0.95vw, 13px);
     letter-spacing: 0.08em;
   }
   .main-logo {
-    font-size: clamp(32px, 3.9vw, 56px);
+    font-size: clamp(28px, 3.4vw, 48px);
     font-weight: 950;
     line-height: 1.02;
     letter-spacing: -0.02em;
@@ -455,47 +455,47 @@
   }
   .main-sub {
     color: #cbd5e1;
-    font-size: clamp(12px, 1.18vw, 16px);
-    line-height: 1.35;
+    font-size: clamp(11px, 1.02vw, 14px);
+    line-height: 1.3;
   }
   .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 9px;
+    gap: 8px;
   }
   .stat-tile {
-    padding: 8px 11px;
-    border-radius: 13px;
+    padding: 7px 10px;
+    border-radius: 12px;
     background: rgba(15, 23, 42, 0.85);
     border: 1px solid rgba(148, 163, 184, 0.25);
   }
   .stat-tile span {
     display: block;
-    font-size: 11px;
+    font-size: 10px;
     color: #94a3b8;
     font-weight: 700;
   }
   .stat-tile strong {
-    font-size: clamp(15px, 1.4vw, 20px);
+    font-size: clamp(14px, 1.3vw, 18px);
     color: #4ade80;
     font-weight: 900;
   }
   .menu-nav {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     margin-top: 2px;
   }
   .nav-btn {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 11px 18px;
-    border-radius: 13px;
+    padding: 9px 16px;
+    border-radius: 12px;
     background: rgba(15, 23, 42, 0.88);
     border: 2px solid rgba(148, 163, 184, 0.25);
     color: #f8fafc;
-    font-size: clamp(15px, 1.4vw, 20px);
+    font-size: clamp(14px, 1.25vw, 18px);
     font-weight: 800;
     cursor: pointer;
     text-align: left;
@@ -585,6 +585,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center 38%;
     display: block;
   }
   .w-body {
@@ -596,7 +597,7 @@
     justify-content: space-between;
   }
   .w-card.locked .w-art img {
-    filter: saturate(0.75) brightness(0.78);
+    filter: saturate(0.88) brightness(0.92);
   }
   .w-card.locked {
     opacity: 0.84;
@@ -633,6 +634,120 @@
   }
   .w-card.locked:not(.buyable) .w-badge {
     color: #fb7185;
+  }
+  .gal-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 16, 0.92);
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5vh 3vw;
+  }
+  .gal-modal.active {
+    display: flex;
+  }
+  .gal-box {
+    width: min(1040px, 92vw);
+    background: rgba(10, 15, 30, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 22px;
+    padding: 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+  }
+  .gal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .gal-head h3 {
+    color: #38bdf8;
+    font-size: clamp(18px, 2vw, 26px);
+    font-weight: 950;
+  }
+  .gal-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .gal-frame {
+    flex: 1;
+    aspect-ratio: 16 / 9;
+    max-height: 54vh;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid rgba(148, 163, 184, 0.3);
+    background: #050812;
+  }
+  .gal-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .gal-arrow {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid rgba(56, 189, 248, 0.5);
+    color: #f8fafc;
+    font-size: 22px;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .gal-arrow:hover {
+    border-color: #facc15;
+    color: #facc15;
+  }
+  .gal-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .gal-dot {
+    width: 28px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.35);
+    cursor: pointer;
+  }
+  .gal-dot.active {
+    background: #38bdf8;
+    width: 44px;
+  }
+  .gal-desc {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: #e2e8f0;
+    font-size: clamp(12px, 1.1vw, 15px);
+    line-height: 1.4;
+  }
+  body.hide-all-ui .screen,
+  body.hide-all-ui .gal-modal,
+  body.hide-all-ui .hud,
+  body.hide-all-ui .left-panel,
+  body.hide-all-ui .right-panel,
+  body.hide-all-ui .minimap-box,
+  body.hide-all-ui .lights-box,
+  body.hide-all-ui .pit-banner,
+  body.hide-all-ui .spectate-banner,
+  body.hide-all-ui .music-btn,
+  body.hide-all-ui .hint,
+  body.hide-all-ui .alert-chip {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
   }
 
   .garage-screen {
@@ -1063,15 +1178,16 @@
         <div class="stat-tile"><span>СЕРИЯ</span><strong id="mStreak">x1.0</strong></div>
       </div>
       <div class="menu-nav" id="mainNav">
-        <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 ▶</span></button>
-        <button class="nav-btn" data-a="worlds" type="button"><span>ВСЕ МИРЫ (15 ЛОКАЦИЙ)</span><span class="meta" id="mWorldsMeta">Открыто 1 / 15</span></button>
+        <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">1/15 · Автодром Солнца</span></button>
+        <button class="nav-btn" data-a="pickWorld" type="button"><span>ВЫБОР МИРА (1–15)</span><span class="meta" id="mWorldPickMeta">◀ 1/15 · ВЫБРАНО ▶</span></button>
+        <button class="nav-btn" data-a="worlds" type="button"><span>ГАЛЕРЕЯ МИРОВ (15)</span><span class="meta" id="mWorldsMeta">5 фото каждого мира</span></button>
         <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta">Улучшить детали</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
       </div>
     </div>
     <div class="main-preview" id="mPreviewBox">
       <h4 id="mPreviewTitle">1. Автодром Солнца</h4>
-      <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Кругов: 3 · Привод: FWD</p>
+      <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Кругов: 3</p>
     </div>
   </div>
 
@@ -1079,8 +1195,8 @@
     <div class="worlds-card">
       <div class="worlds-head">
         <div>
-          <h2>КАРТА МИРОВ ЧЕМПИОНАТА (15 ЛОКАЦИЙ)</h2>
-          <p id="wSubHint" style="color:#cbd5e1;font-size:clamp(12px,1.05vw,15px);margin-top:2px">Выбор мира (◀ ▶ ▲ ▼) · OK — выбрать/купить · Повторный OK — старт</p>
+          <h2>ГАЛЕРЕЯ МИРОВ (15 ЛОКАЦИЙ)</h2>
+          <p id="wSubHint" style="color:#cbd5e1;font-size:clamp(12px,1.05vw,15px);margin-top:2px">Нажмите OK на плашке, чтобы посмотреть 5 фото мира · Покупка и выбор — в главном меню</p>
         </div>
         <div style="display:flex;gap:10px;align-items:center">
           <div class="pill track" id="wWinsPill">ПОБЕД #1: 0</div>
@@ -1089,8 +1205,26 @@
       </div>
       <div class="worlds-grid" id="worldsGrid"></div>
       <div style="display:flex;justify-content:center;gap:14px">
-        <button class="cta" id="wBtnRace" type="button">СТАРТ В ЭТОМ МИРЕ</button>
         <button class="cta secondary" id="wBtnBack" type="button">НАЗАД В МЕНЮ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="gal-modal" id="galleryModal">
+    <div class="gal-box">
+      <div class="gal-head">
+        <h3 id="galTitle">1. Автодром Солнца</h3>
+        <div class="pill track" id="galCount">1 / 5</div>
+      </div>
+      <div class="gal-stage">
+        <button class="gal-arrow" id="galPrev" type="button">◀</button>
+        <div class="gal-frame"><img id="galImg" src="" alt=""></div>
+        <button class="gal-arrow" id="galNext" type="button">▶</button>
+      </div>
+      <div class="gal-dots" id="galDots"></div>
+      <div class="gal-desc" id="galDesc"></div>
+      <div style="display:flex;justify-content:center">
+        <button class="cta focused" id="galClose" type="button">НАЗАД К ПЛИТКАМ</button>
       </div>
     </div>
   </div>
@@ -1243,6 +1377,7 @@
   var mWins = document.getElementById("mWins");
   var mStreak = document.getElementById("mStreak");
   var mTrackMeta = document.getElementById("mTrackMeta");
+  var mWorldPickMeta = document.getElementById("mWorldPickMeta");
   var mWorldsMeta = document.getElementById("mWorldsMeta");
   var mGfxMeta = document.getElementById("mGfxMeta");
   var mPreviewTitle = document.getElementById("mPreviewTitle");
@@ -1253,8 +1388,16 @@
   var wWinsPill = document.getElementById("wWinsPill");
   var wCashPill = document.getElementById("wCashPill");
   var wSubHint = document.getElementById("wSubHint");
-  var wBtnRace = document.getElementById("wBtnRace");
   var wBtnBack = document.getElementById("wBtnBack");
+  var galleryModal = document.getElementById("galleryModal");
+  var galTitle = document.getElementById("galTitle");
+  var galCount = document.getElementById("galCount");
+  var galImg = document.getElementById("galImg");
+  var galPrev = document.getElementById("galPrev");
+  var galNext = document.getElementById("galNext");
+  var galDots = document.getElementById("galDots");
+  var galDesc = document.getElementById("galDesc");
+  var galClose = document.getElementById("galClose");
 
   var garageTrackBox = document.getElementById("garageTrackBox");
   var gTrackName = document.getElementById("gTrackName");
@@ -2468,7 +2611,7 @@
 
     var eSP = [], eSN = [], eSU = [], eSI = [], eSC = [];
     var eGP = [], eGN = [], eGU = [], eGI = [], eGC = [];
-    var themeId = (CIRCUITS[career.trackIdx] || CIRCUITS[0]).id;
+    var themeId = (CIRCUITS[previewWorldIdx] || CIRCUITS[0]).id;
     var clearOfTrack = function (px, pz, minR) {
       var r2 = minR * minR;
       for (var tk = 0; tk < m; tk += 4) {
@@ -2806,8 +2949,27 @@
   var uiScreen = "main";
   var state = "menu";
   var mainIdx = 0, garageRow = 2, garageMode = 0, partCursor = 0, paintCursor = 0, gActionIdx = 0;
-  var worldCursor = 0, worldsFocusRow = 0, worldActionIdx = 0;
+  var mainWorldCursor = career.trackIdx, previewWorldIdx = career.trackIdx;
+  var worldCursor = 0, worldsFocusRow = 0, galleryOpen = false, galleryWorldIdx = 0, gallerySlide = 0;
   var settingsIdx = 0, pauseIdx = 0, podIdx = 0, returnFromSettings = "main";
+
+  var WORLD_STORIES = {
+    sunny: "Стартовый автодром с классическим асфальтом, зелёными трибунами и мягкими наклонными поворотами 14° — идеальная трасса для отработки дрифта и первых побед.",
+    dunes: "Прибрежный автодром среди песчаных дюн и морского бриза. Быстрые правые дуги проверяют держак шин на выезде из виражей.",
+    britain: "Классическая скоростная трасса с частым дождём и скользкими поребриками. Вовремя меняйте резину на WET на пит-стопе!",
+    sakura: "Вечерний этап у подножия Фудзи среди цветущих деревьев сакуры и быстрых S-образных связок.",
+    neon: "Первая ночная гонка сезона под неоновыми прожекторами и кибер-арками — отличная видимость за счёт светящихся поребриков.",
+    canyon: "Раскалённый асфальт посреди красных скал каньона Невады. Длинные прямые провоцируют жёсткие столкновения и вылеты.",
+    alps: "Высокогорный перевал среди заснеженных вершин Альп. Узкие быстрые выходы между скалами требуют точной траектории.",
+    nyc: "Уличный гран-при Манхэттена среди освещённых небоскрёбов и жёлтой разметки Таймс-Сквер.",
+    ocean: "Гонка внутри подводного стеклянного купола на дне океана среди светящихся коралловых рифов и воздушных пузырьков.",
+    sahara: "Песчаная буря пустыни Сахара с древними пирамидами на горизонте и слепящим золотым солнцем.",
+    tokyo: "Киберпанковый ночной хайвей Токио-2099: неоновые башни, розово-бирюзовые лазеры и затяжные дрифт-связки.",
+    volcano: "Адский кратер действующего вулкана с реками раскалённой магмы и базальтовыми уступами вокруг трассы.",
+    space: "Орбитальный трек в открытом космосе на фоне звёздного неба, колец Сатурна и дрейфующих астероидов.",
+    quantum: "Сюрреалистичная реальность квантового разлома с парящими кристальными монолитами и фиолетовой энергией.",
+    sun: "Финальная ИМБА-локация прямо в короне Солнца на 100-й победе: слепящая плазма и исполинские солнечные протуберанцы."
+  };
 
   var countdownTimer = 0, startBoostApplied = false, raceTime = 0, offTrackTime = 0, podiumTimer = 0;
   var weatherState = "sunny", weatherTimer = 34, pitOptIdx = 0, wrenchCd = 0;
@@ -3046,9 +3208,22 @@
 
   var hintBar = document.getElementById("hintBar");
 
+  function applyMenuWorldPreview(idx) {
+    if (previewWorldIdx === idx) return;
+    previewWorldIdx = idx;
+    if (gl && track.length > 0) buildTrackMeshes();
+    skyDirty = true;
+  }
+
   function showScreen(scr) {
     uiScreen = scr;
     skyDirty = true;
+    galleryOpen = false;
+    if (galleryModal) galleryModal.classList.remove("active");
+    if (scr === "main") {
+      mainWorldCursor = career.trackIdx;
+      applyMenuWorldPreview(career.trackIdx);
+    }
     if (scr !== "race") {
       silenceRaceAudio();
       spectateBanner.classList.remove("visible");
@@ -3066,8 +3241,10 @@
     rightPanel.classList.toggle("hidden", !inRace);
     minimapBox.classList.toggle("hidden", !inRace);
     hintBar.innerHTML = inRace
-      ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Задний ход</span><span><b>OK / 1</b> ТУРБО (ERS)</span><span><b>Пит-бокс #3</b> Справа · 4.2с</span><span><b>Назад</b> Пауза</span>'
-      : '<span><b>◀ ▶</b> Выбор / Мир</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>9</b> Звук + Музыка</span><span><b>Назад</b> Выход</span>';
+      ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Задний ход</span><span><b>OK / 1</b> ТУРБО (ERS)</span><span><b>Пит-бокс #3</b> Справа · 4.2с</span><span><b>7</b> Скрыть UI · <b>Назад</b> Пауза</span>'
+      : (scr === "worlds"
+        ? '<span><b>◀ ▶ ▲ ▼</b> Выбор плитки</span><span><b>OK</b> Смотреть 5 фото</span><span><b>7</b> Скрыть UI</span><span><b>Назад</b> В меню</span>'
+        : '<span><b>◀ ▶</b> Выбор мира (1–15)</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>');
   }
 
   function cycleOwnedWorld(delta) {
@@ -3079,8 +3256,9 @@
     var pos = ownedList.indexOf(career.trackIdx);
     if (pos < 0) pos = 0;
     career.trackIdx = ownedList[(pos + delta + ownedList.length) % ownedList.length];
+    mainWorldCursor = career.trackIdx;
     saveCareer();
-    if (gl && track.length > 0) { buildTrackMeshes(); skyDirty = true; }
+    applyMenuWorldPreview(career.trackIdx);
     refreshMainUI();
     playTone(delta > 0 ? 520 : 480, 0.05, "sine", 0.03);
   }
@@ -3097,13 +3275,26 @@
       if (!isTrackOwned(ci) && career.wins >= CIRCUITS[ci].reqWins && career.money >= trackCost(ci)) { canBuyNew = true; break; }
     }
     mTrackMeta.textContent = "◀ " + (career.trackIdx + 1) + "/" + CIRCUITS.length + " · " + circ.name.replace(/^\d+\.\s*/, "") + " ▶";
+    var wPickC = CIRCUITS[mainWorldCursor] || CIRCUITS[0];
+    var wPickOwned = isTrackOwned(mainWorldCursor);
+    var wPickCost = trackCost(mainWorldCursor);
+    var wPickBuyable = !wPickOwned && career.wins >= wPickC.reqWins && career.money >= wPickCost;
+    var wPickStatus = mainWorldCursor === career.trackIdx
+      ? "ВЫБРАНО ✓"
+      : (wPickOwned ? "ОТКРЫТО · OK" : (wPickBuyable ? ("КУПИТЬ $" + wPickCost) : (career.wins >= wPickC.reqWins ? ("НУЖНО $" + wPickCost) : ("🔒 " + career.wins + "/" + wPickC.reqWins + " поб. · $" + wPickCost))));
+    if (mWorldPickMeta) {
+      mWorldPickMeta.textContent = "◀ " + (mainWorldCursor + 1) + "/15 · " + wPickC.name.replace(/^\d+\.\s*/, "") + " (" + wPickStatus + ") ▶";
+      mWorldPickMeta.style.color = wPickOwned ? "#4ade80" : (wPickBuyable ? "#facc15" : "#fca5a5");
+    }
     if (mWorldsMeta) {
-      mWorldsMeta.textContent = canBuyNew ? ("Доступна покупка! (" + ownedCount + "/15)") : ("Открыто " + ownedCount + " / " + CIRCUITS.length);
+      mWorldsMeta.textContent = canBuyNew ? ("Доступен новый мир! (" + ownedCount + "/15)") : ("5 фото каждого мира (" + ownedCount + "/15)");
       mWorldsMeta.style.color = canBuyNew ? "#facc15" : "";
     }
     mGfxMeta.textContent = ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
-    mPreviewTitle.textContent = circ.name;
-    mPreviewDesc.textContent = circ.diff + " · Кругов: " + circ.laps + " · Нажмите «ВСЕ МИРЫ», чтобы открыть новые локации";
+    var showIdx = mainIdx === 1 ? mainWorldCursor : career.trackIdx;
+    var showC = CIRCUITS[showIdx] || CIRCUITS[0];
+    mPreviewTitle.textContent = showC.name;
+    mPreviewDesc.textContent = showC.diff + " · Кругов: " + showC.laps + " · " + (isTrackOwned(showIdx) ? (showIdx === career.trackIdx ? "Выбранный мир" : "Открыт · нажмите OK") : ("Побед #1: " + showC.reqWins + " · $" + trackCost(showIdx)));
     cashPill.textContent = "$" + career.money;
     trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
     if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
@@ -3233,6 +3424,34 @@
     return _worldThumbs[c.id];
   }
 
+  function buyOrSelectMainWorld(idx) {
+    if (isTrackOwned(idx)) {
+      career.trackIdx = idx;
+      mainWorldCursor = idx;
+      saveCareer();
+      applyMenuWorldPreview(idx);
+      refreshMainUI();
+      playTone(580, 0.08, "triangle", 0.05);
+      return true;
+    }
+    var c = CIRCUITS[idx];
+    var cost = trackCost(idx);
+    if (career.wins < c.reqWins || career.money < cost) {
+      playTone(140, 0.18, "sawtooth", 0.06);
+      refreshMainUI();
+      return false;
+    }
+    career.money -= cost;
+    career.ownedTracks.push(idx);
+    career.trackIdx = idx;
+    mainWorldCursor = idx;
+    saveCareer();
+    applyMenuWorldPreview(idx);
+    refreshMainUI();
+    playTone(660, 0.16, "triangle", 0.08, 990);
+    return true;
+  }
+
   function renderWorldsUI() {
     wWinsPill.textContent = "ПОБЕД #1: " + career.wins;
     wCashPill.textContent = "$" + career.money;
@@ -3243,9 +3462,9 @@
       var cost = trackCost(i);
       var buyable = !owned && career.wins >= c.reqWins && career.money >= cost;
       var cls = "w-card" + (owned ? "" : " locked") + (buyable ? " buyable" : "") + (i === career.trackIdx ? " selected" : "") + (worldsFocusRow === 0 && i === worldCursor ? " focused" : "");
-      var badge = i === career.trackIdx ? "ВЫБРАНО ✓" : (owned ? "ОТКРЫТО · OK" : (buyable ? ("КУПИТЬ $" + cost) : (career.wins >= c.reqWins ? ("НУЖНО $" + cost) : ("🔒 " + career.wins + "/" + c.reqWins + " поб. · $" + cost))));
+      var badge = i === career.trackIdx ? "В ИГРЕ ✓" : (owned ? "ОТКРЫТО · 5 ФОТО" : (buyable ? ("ДОСТУПЕН $" + cost) : ("🔒 " + career.wins + "/" + c.reqWins + " поб.")));
       html += '<button class="' + cls + '" data-wi="' + i + '" type="button">';
-      html += '<div class="w-art"><img src="' + getWorldThumb(c) + '" alt="' + c.name + '"></div>';
+      html += '<div class="w-art"><img src="shots/' + c.id + '_3.jpg" data-wi="' + i + '" alt="' + c.name + '"></div>';
       html += '<div class="w-body">';
       html += '<div class="w-title">' + c.name + '</div>';
       html += '<div class="w-sub">' + c.laps + ' круга · ' + (c.night ? 'Ночь' : 'День') + '</div>';
@@ -3254,11 +3473,19 @@
       html += '</button>';
     }
     worldsGrid.innerHTML = html;
-    wBtnRace.classList.toggle("focused", worldsFocusRow === 1 && worldActionIdx === 0);
-    wBtnBack.classList.toggle("focused", worldsFocusRow === 1 && worldActionIdx === 1);
+    wBtnBack.classList.toggle("focused", worldsFocusRow === 1);
 
     var curC = CIRCUITS[worldCursor] || CIRCUITS[0];
-    wSubHint.textContent = curC.diff + " · " + (isTrackOwned(worldCursor) ? "OK выбрать · повторный OK — старт" : ("Требуется побед #1: " + curC.reqWins + " · Цена $" + trackCost(worldCursor)));
+    wSubHint.textContent = curC.name + " · OK / клик — 5 фото мира (выбор и покупка только в главном меню)";
+
+    var imgs = worldsGrid.querySelectorAll(".w-art img");
+    for (var im = 0; im < imgs.length; im++) {
+      imgs[im].onerror = function () {
+        this.onerror = null;
+        var wiFb = Number(this.getAttribute("data-wi")) || 0;
+        this.src = getWorldThumb(CIRCUITS[wiFb] || CIRCUITS[0]);
+      };
+    }
 
     var cards = worldsGrid.querySelectorAll(".w-card");
     for (var j = 0; j < cards.length; j++) {
@@ -3267,40 +3494,56 @@
         var wi = Number(this.getAttribute("data-wi"));
         worldsFocusRow = 0;
         worldCursor = wi;
-        selectOrBuyWorld(wi, true);
+        renderWorldsUI();
+        openWorldGallery(wi);
       });
     }
   }
 
-  function selectOrBuyWorld(idx, allowRace) {
-    if (isTrackOwned(idx)) {
-      if (allowRace && career.trackIdx === idx) {
-        startRace(false);
-        return;
-      }
-      career.trackIdx = idx;
-      saveCareer();
-      if (gl && track.length > 0) { buildTrackMeshes(); skyDirty = true; }
-      refreshMainUI();
-      renderWorldsUI();
-      playTone(580, 0.08, "triangle", 0.05);
-      return;
+  function renderGalleryModal() {
+    var c = CIRCUITS[galleryWorldIdx] || CIRCUITS[0];
+    galTitle.textContent = c.name + " · " + c.laps + " круга · " + (c.night ? "Ночь" : "День");
+    galCount.textContent = (gallerySlide + 1) + " / 5";
+    galImg.onerror = function () {
+      galImg.onerror = null;
+      galImg.src = getWorldThumb(c);
+    };
+    galImg.src = "shots/" + c.id + "_" + (gallerySlide + 1) + ".jpg";
+    var dHtml = "";
+    for (var s = 0; s < 5; s++) dHtml += '<button class="gal-dot' + (s === gallerySlide ? ' active' : '') + '" data-s="' + s + '" type="button"></button>';
+    galDots.innerHTML = dHtml;
+    var dots = galDots.querySelectorAll(".gal-dot");
+    for (var k = 0; k < dots.length; k++) {
+      dots[k].addEventListener("click", function () {
+        ensureAudio();
+        gallerySlide = Number(this.getAttribute("data-s")) || 0;
+        renderGalleryModal();
+        playTone(500, 0.04, "sine", 0.03);
+      });
     }
-    var c = CIRCUITS[idx];
-    var cost = trackCost(idx);
-    if (career.wins < c.reqWins || career.money < cost) {
-      playTone(140, 0.18, "sawtooth", 0.06);
-      renderWorldsUI();
-      return;
-    }
-    career.money -= cost;
-    career.ownedTracks.push(idx);
-    career.trackIdx = idx;
-    saveCareer();
-    if (gl && track.length > 0) { buildTrackMeshes(); skyDirty = true; }
-    refreshMainUI();
-    renderWorldsUI();
-    playTone(660, 0.16, "triangle", 0.08, 990);
+    var st = isTrackOwned(galleryWorldIdx) ? "Открыто" : ("Откроется на " + c.reqWins + " поб. за $" + trackCost(galleryWorldIdx));
+    galDesc.textContent = (WORLD_STORIES[c.id] || c.diff) + " [" + st + "]";
+  }
+
+  function openWorldGallery(idx) {
+    galleryWorldIdx = idx;
+    gallerySlide = 0;
+    galleryOpen = true;
+    galleryModal.classList.add("active");
+    renderGalleryModal();
+    playTone(580, 0.08, "triangle", 0.05);
+  }
+
+  function stepGallerySlide(delta) {
+    gallerySlide = (gallerySlide + delta + 5) % 5;
+    renderGalleryModal();
+    playTone(delta > 0 ? 520 : 480, 0.04, "sine", 0.03);
+  }
+
+  function closeWorldGallery() {
+    galleryOpen = false;
+    galleryModal.classList.remove("active");
+    playTone(360, 0.05, "sine", 0.03);
   }
 
   function buildPartDots() {
@@ -3544,6 +3787,8 @@
   var _hud = { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lb: "" };
 
   function startRace(keepTrack) {
+    previewWorldIdx = career.trackIdx;
+    mainWorldCursor = career.trackIdx;
     if (!keepTrack || track.length === 0) {
       buildTrack(career.trackIdx);
       buildTrackMeshes();
@@ -4696,7 +4941,7 @@
     if (!skyDirty) return;
     skyDirty = false;
     var sw = skyCanvas.width, sh = skyCanvas.height;
-    var circ = CIRCUITS[career.trackIdx] || CIRCUITS[0];
+    var circ = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
     var skyGrd = skyCtx.createLinearGradient(0, 0, 0, sh * 0.65);
     if (uiScreen === "garage") {
       skyGrd.addColorStop(0, "#090d1a"); skyGrd.addColorStop(1, "#162036");
@@ -4845,7 +5090,7 @@
       mulMat4Into(_vpBuf, _projBuf, _viewBuf);
       var vp = _vpBuf;
 
-      var circR = CIRCUITS[career.trackIdx] || CIRCUITS[0];
+      var circR = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
       var rainDim = weatherState === "rain" ? 0.72 : 1.0;
       var grassCol = [circR.grassCol[0] * rainDim, circR.grassCol[1] * rainDim, circR.grassCol[2] * rainDim];
       var roadCol = [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim];
@@ -4975,15 +5220,19 @@
       ensureAudio();
       var act = this.getAttribute("data-a");
       if (act === "race") startRace(false);
+      else if (act === "pickWorld") { mainIdx = 1; buyOrSelectMainWorld(mainWorldCursor); }
       else if (act === "worlds") { worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); }
       else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
       else { returnFromSettings = "main"; settingsIdx = 0; showScreen("settings"); renderSettingsUI(); }
     });
   }
-  wBtnRace.addEventListener("click", function () { ensureAudio(); startRace(false); });
   wBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
+  galPrev.addEventListener("click", function () { ensureAudio(); stepGallerySlide(-1); });
+  galNext.addEventListener("click", function () { ensureAudio(); stepGallerySlide(1); });
+  galClose.addEventListener("click", function () { ensureAudio(); closeWorldGallery(); });
+  galleryModal.addEventListener("click", function (e) { if (e.target === galleryModal) { ensureAudio(); closeWorldGallery(); } });
   var mPreviewBox = document.getElementById("mPreviewBox");
-  if (mPreviewBox) mPreviewBox.addEventListener("click", function () { ensureAudio(); worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); });
+  if (mPreviewBox) mPreviewBox.addEventListener("click", function () { ensureAudio(); worldCursor = previewWorldIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); });
   for (var pb = 0; pb < pauseBtns.length; pb++) {
     pauseBtns[pb].addEventListener("click", function () {
       ensureAudio();
@@ -5019,25 +5268,63 @@
   document.addEventListener("keydown", function (e) {
     var code = e.keyCode || e.which, key = e.key || "";
 
+    if (key === "7" || code === 55 || code === 103) {
+      e.preventDefault();
+      document.body.classList.toggle("hide-all-ui");
+      return;
+    }
+
     if (uiScreen === "main") {
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); mainIdx = (mainIdx + 3) % 4; refreshMainUI(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); mainIdx = (mainIdx + 1) % 4; refreshMainUI(); }
-      else if ((key === "ArrowLeft" || code === 37) && (mainIdx === 0 || mainIdx === 1)) { e.preventDefault(); cycleOwnedWorld(-1); }
-      else if ((key === "ArrowRight" || code === 39) && (mainIdx === 0 || mainIdx === 1)) { e.preventDefault(); cycleOwnedWorld(1); }
-      else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
+      if (key === "ArrowUp" || code === 38) {
+        e.preventDefault();
+        mainIdx = (mainIdx + 4) % 5;
+        applyMenuWorldPreview(mainIdx === 1 ? mainWorldCursor : career.trackIdx);
+        refreshMainUI();
+      } else if (key === "ArrowDown" || code === 40) {
+        e.preventDefault();
+        mainIdx = (mainIdx + 1) % 5;
+        applyMenuWorldPreview(mainIdx === 1 ? mainWorldCursor : career.trackIdx);
+        refreshMainUI();
+      } else if (key === "ArrowLeft" || code === 37) {
+        e.preventDefault();
+        if (mainIdx === 0) cycleOwnedWorld(-1);
+        else if (mainIdx === 1) {
+          mainWorldCursor = (mainWorldCursor + CIRCUITS.length - 1) % CIRCUITS.length;
+          applyMenuWorldPreview(mainWorldCursor);
+          refreshMainUI();
+          playTone(480, 0.04, "sine", 0.03);
+        }
+      } else if (key === "ArrowRight" || code === 39) {
+        e.preventDefault();
+        if (mainIdx === 0) cycleOwnedWorld(1);
+        else if (mainIdx === 1) {
+          mainWorldCursor = (mainWorldCursor + 1) % CIRCUITS.length;
+          applyMenuWorldPreview(mainWorldCursor);
+          refreshMainUI();
+          playTone(520, 0.04, "sine", 0.03);
+        }
+      } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
         e.preventDefault(); ensureAudio(); mainBtns[mainIdx].click();
       }
       return;
     }
 
     if (uiScreen === "worlds") {
+      if (galleryOpen) {
+        if (key === "ArrowLeft" || code === 37) {
+          e.preventDefault(); stepGallerySlide(-1);
+        } else if (key === "ArrowRight" || code === 39) {
+          e.preventDefault(); stepGallerySlide(1);
+        } else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
+          e.preventDefault(); closeWorldGallery();
+        }
+        return;
+      }
       if (key === "ArrowLeft" || code === 37) {
         e.preventDefault();
         if (worldsFocusRow === 0) {
           var rowBaseL = Math.floor(worldCursor / 5) * 5;
           worldCursor = rowBaseL + (worldCursor - rowBaseL + 4) % 5;
-        } else {
-          worldActionIdx = 0;
         }
         renderWorldsUI(); playTone(480, 0.04, "sine", 0.03);
       } else if (key === "ArrowRight" || code === 39) {
@@ -5045,15 +5332,13 @@
         if (worldsFocusRow === 0) {
           var rowBaseR = Math.floor(worldCursor / 5) * 5;
           worldCursor = rowBaseR + (worldCursor - rowBaseR + 1) % 5;
-        } else {
-          worldActionIdx = 1;
         }
         renderWorldsUI(); playTone(520, 0.04, "sine", 0.03);
       } else if (key === "ArrowUp" || code === 38) {
         e.preventDefault();
         if (worldsFocusRow === 1) {
           worldsFocusRow = 0;
-          worldCursor = 10 + (worldActionIdx === 0 ? 1 : 3);
+          worldCursor = 12;
         } else if (worldCursor < 5) {
           worldsFocusRow = 1;
         } else {
@@ -5064,7 +5349,7 @@
         e.preventDefault();
         if (worldsFocusRow === 1) {
           worldsFocusRow = 0;
-          worldCursor = worldActionIdx === 0 ? 1 : 3;
+          worldCursor = 2;
         } else if (worldCursor >= 10) {
           worldsFocusRow = 1;
         } else {
@@ -5073,8 +5358,7 @@
         renderWorldsUI(); playTone(500, 0.04, "sine", 0.03);
       } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
-        if (worldsFocusRow === 0) selectOrBuyWorld(worldCursor, true);
-        else if (worldActionIdx === 0) startRace(false);
+        if (worldsFocusRow === 0) openWorldGallery(worldCursor);
         else { showScreen("main"); refreshMainUI(); }
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
         e.preventDefault(); showScreen("main"); refreshMainUI();
