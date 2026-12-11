@@ -1013,6 +1013,21 @@
     color: #facc15;
     font-weight: 900;
   }
+  .set-row.danger {
+    background: rgba(127, 29, 29, 0.45);
+    border-color: rgba(239, 68, 68, 0.35);
+    margin-top: 4px;
+  }
+  .set-row.danger .set-val {
+    color: #fca5a5;
+  }
+  .set-row.danger.active {
+    border-color: #f87171;
+    background: rgba(153, 27, 27, 0.85);
+  }
+  .set-row.danger.active .set-val {
+    color: #fff;
+  }
   .cta {
     padding: 12px 26px;
     border-radius: 14px;
@@ -1502,28 +1517,32 @@
     return Math.round((300 * Math.pow(1.62, idx - 1)) / 10) * 10;
   }
 
-  var career = {
-    money: 250,
-    trackIdx: 0,
-    unlockedTrack: 0,
-    ownedTracks: [0],
-    wins: 0,
-    totalRaces: 0,
-    takedowns: 0,
-    winStreak: 0,
-    bestLap: {},
-    upgrades: { frontWing: 0, suspension: 0, chassis: 0, cockpit: 0, aero: 0, engine: 0, drivetrain: 0, tires: 0, rearWing: 0 },
-    partColors: { frontWing: 0, nose: 0, halo: 9, sidepods: 0, engineCover: 2, rearWing: 0, rims: 2 },
-    tire: 1,
-    livery: 0,
-    weatherStart: 0,
-    gasMode: 0,
-    gasModeV3: true,
-    gfxQuality: 2,
-    aiDifficulty: 1,
-    camMode: 0,
-    soundVol: 2
-  };
+  function defaultCareer() {
+    return {
+      money: 250,
+      trackIdx: 0,
+      unlockedTrack: 0,
+      ownedTracks: [0],
+      wins: 0,
+      totalRaces: 0,
+      takedowns: 0,
+      winStreak: 0,
+      bestLap: {},
+      upgrades: { frontWing: 0, suspension: 0, chassis: 0, cockpit: 0, aero: 0, engine: 0, drivetrain: 0, tires: 0, rearWing: 0 },
+      partColors: { frontWing: 0, nose: 0, halo: 9, sidepods: 0, engineCover: 2, rearWing: 0, rims: 2 },
+      tire: 1,
+      livery: 0,
+      weatherStart: 0,
+      gasMode: 0,
+      gasModeV3: true,
+      gfxQuality: 2,
+      aiDifficulty: 1,
+      camMode: 0,
+      soundVol: 2
+    };
+  }
+
+  var career = defaultCareer();
 
   try {
     var savedCareer = JSON.parse(localStorage.getItem("f1_drift_career_v3") || "null");
@@ -3493,7 +3512,7 @@
   var mainIdx = 0, garageRow = 2, garageMode = 0, partCursor = 0, paintCursor = 0, gActionIdx = 0;
   var mainWorldCursor = career.trackIdx, previewWorldIdx = career.trackIdx;
   var worldCursor = 0, worldsFocusRow = 0, galleryOpen = false, galleryWorldIdx = 0, gallerySlide = 0;
-  var settingsIdx = 0, pauseIdx = 0, podIdx = 0, returnFromSettings = "main";
+  var settingsIdx = 0, pauseIdx = 0, podIdx = 0, returnFromSettings = "main", resetConfirm = false;
 
   var WORLD_STORIES = {
     sunny: "Стартовый автодром с классическим асфальтом, зелёными трибунами и мягкими наклонными поворотами 14° — идеальная трасса для отработки дрифта и первых побед.",
@@ -3770,6 +3789,7 @@
       silenceRaceAudio();
       spectateBanner.classList.remove("visible");
     }
+    if (scr !== "settings") resetConfirm = false;
     if (scr !== "garage" && gl) rebuildPlayerCarMeshes();
     mainScreen.classList.toggle("active", scr === "main");
     worldsScreen.classList.toggle("active", scr === "worlds");
@@ -4261,6 +4281,35 @@
     playTone(587, 0.12, "triangle", 0.06, 988);
   }
 
+  function resetCareerProgress() {
+    try {
+      localStorage.removeItem("f1_drift_career_v3");
+    } catch (err) {}
+    career = defaultCareer();
+    resetConfirm = false;
+    state = "menu";
+    returnFromSettings = "main";
+    mainIdx = 0;
+    mainWorldCursor = 0;
+    garageTrackCursor = 0;
+    if (gl) rebuildPlayerCarMeshes();
+    resize();
+    showScreen("main");
+    applyMenuWorldPreview(0);
+    refreshMainUI();
+    playTone(520, 0.14, "triangle", 0.08, 340);
+  }
+
+  function confirmOrResetCareer() {
+    if (!resetConfirm) {
+      resetConfirm = true;
+      renderSettingsUI();
+      playTone(440, 0.08, "triangle", 0.06);
+      return;
+    }
+    resetCareerProgress();
+  }
+
   function renderSettingsUI() {
     var rows = [
       { label: "Графика и сглаживание", val: ["Низкая (TV-Эконом)", "Средняя", "Высокая (AA + Туман)", "Ультра (Чёткая)"][career.gfxQuality] },
@@ -4269,11 +4318,14 @@
       { label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
       { label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
       { label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
-      { label: "Громкость эффектов", val: ["Выкл", "Тихо", "Норма", "Громко"][career.soundVol] }
+      { label: "Громкость эффектов", val: ["Выкл", "Тихо", "Норма", "Громко"][career.soundVol] },
+      { label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true }
     ];
     var html = "";
     for (var i = 0; i < rows.length; i++) {
-      html += '<div class="set-row' + (i === settingsIdx ? ' active' : '') + '" data-si="' + i + '"><span>' + rows[i].label + '</span><span class="set-val">◀ ' + rows[i].val + ' ▶</span></div>';
+      var r = rows[i];
+      var valHtml = r.action ? r.val : ('◀ ' + r.val + ' ▶');
+      html += '<div class="set-row' + (r.action ? ' danger' : '') + (i === settingsIdx ? ' active' : '') + '" data-si="' + i + '"><span>' + r.label + '</span><span class="set-val">' + valHtml + '</span></div>';
     }
     settingsRows.innerHTML = html;
     sBtnBack.classList.toggle("focused", settingsIdx === rows.length);
@@ -4282,7 +4334,8 @@
       rEls[j].addEventListener("click", function () {
         ensureAudio();
         settingsIdx = Number(this.getAttribute("data-si"));
-        adjustSetting(1);
+        if (settingsIdx === 7) confirmOrResetCareer();
+        else { resetConfirm = false; adjustSetting(1); }
       });
     }
   }
@@ -6039,7 +6092,7 @@
       }
       else if (act === "worlds") { worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); }
       else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
-      else { returnFromSettings = "main"; settingsIdx = 0; showScreen("settings"); renderSettingsUI(); }
+      else { returnFromSettings = "main"; settingsIdx = 0; resetConfirm = false; showScreen("settings"); renderSettingsUI(); }
     });
   }
   wBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
@@ -6064,7 +6117,7 @@
         }
       }
       else if (p === "restart") startRace(true);
-      else if (p === "settings") { returnFromSettings = "pause"; settingsIdx = 0; showScreen("settings"); renderSettingsUI(); }
+      else if (p === "settings") { returnFromSettings = "pause"; settingsIdx = 0; resetConfirm = false; showScreen("settings"); renderSettingsUI(); }
       else { state = "menu"; showScreen("main"); refreshMainUI(); }
     });
   }
@@ -6231,13 +6284,14 @@
     }
 
     if (uiScreen === "settings") {
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + 7) % 8; renderSettingsUI(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % 8; renderSettingsUI(); }
-      else if (key === "ArrowLeft" || code === 37) { e.preventDefault(); if (settingsIdx < 7) adjustSetting(-1); }
-      else if (key === "ArrowRight" || code === 39) { e.preventDefault(); if (settingsIdx < 7) adjustSetting(1); }
+      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + 8) % 9; if (settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
+      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % 9; if (settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
+      else if (key === "ArrowLeft" || code === 37) { e.preventDefault(); if (settingsIdx < 7) adjustSetting(-1); else if (settingsIdx === 7 && resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
+      else if (key === "ArrowRight" || code === 39) { e.preventDefault(); if (settingsIdx < 7) adjustSetting(1); else if (settingsIdx === 7 && resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
       else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
         if (settingsIdx < 7) adjustSetting(1);
+        else if (settingsIdx === 7) confirmOrResetCareer();
         else sBtnBack.click();
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
         e.preventDefault(); sBtnBack.click();
