@@ -1193,73 +1193,41 @@
     { id: "cockpit", paintKey: "halo", paintName: "Кокпит и Halo", name: "Кокпит и Защита Halo", lx: 0, ly: 0.66, lz: -0.25, camAngle: 1.65, camDist: 4.7, desc: "Карбоновая капсула защиты пилота", baseCost: 125, stepCost: 100 },
     { id: "aero", paintKey: "sidepods", paintName: "Понтоны и Аэро", name: "Понтоны / Аэро", lx: 0.62, ly: 0.42, lz: 0.15, camAngle: 1.38, camDist: 5.1, desc: "Дрифт-стабильность и заряд ERS", baseCost: 140, stepCost: 110 },
     { id: "engine", paintKey: "engineCover", paintName: "Капот мотора", name: "Мотор V6 Hybrid", lx: 0, ly: 0.62, lz: 0.65, camAngle: 1.05, camDist: 5.1, desc: "Максимальная скорость на прямых", baseCost: 160, stepCost: 130 },
-    { id: "drivetrain", paintKey: "engineCover", paintName: "Капот мотора", name: "Трансмиссия: FWD → AWD", lx: 0, ly: 0.40, lz: 1.15, camAngle: 0.72, camDist: 5.0, desc: "Ур. 1: ПОЛНЫЙ ПРИВОД 4x4 · Ур. 2–5: КПП и тяга", baseCost: 180, stepCost: 135 },
+    { id: "drivetrain", paintKey: "engineCover", paintName: "Капот мотора", name: "Трансмиссия: FWD → AWD", lx: 0, ly: 0.40, lz: 1.15, camAngle: 0.72, camDist: 5.0, desc: "Ур. 1: ПОЛНЫЙ ПРИВОД 4x4 · Ур. 2–7: КПП и тяга", baseCost: 180, stepCost: 135 },
     { id: "tires", paintKey: "rims", paintName: "Диски колёс", name: "Колёсный узел и Диски", lx: 0.96, ly: 0.36, lz: 1.25, camAngle: 0.58, camDist: 4.8, desc: "Ресурс шин (больше кругов до износа)", baseCost: 115, stepCost: 90 },
     { id: "rearWing", paintKey: "rearWing", paintName: "Заднее крыло DRS", name: "Заднее крыло DRS", lx: 0, ly: 0.98, lz: 1.76, camAngle: 0.35, camDist: 4.9, desc: "Мощь DRS и рывок на выходе", baseCost: 150, stepCost: 120 }
   ];
 
+  var MAX_PART_LV = 7;
+
   var CIRCUITS = [
-    {
-      name: "Трасса 1: Автодром Солнца",
-      diff: "★☆☆☆☆ · Наклонный овал 14°",
-      night: false,
-      laps: 3,
-      pts: [
-        [0, 200, 0], [0, 120, 0], [0, 40, 0], [0, -50, 0], [0, -145, 0],
-        [30, -225, 0.24], [120, -245, 0.24], [200, -180, 0.22], [225, -80, 0.14],
-        [165, -20, 0.08], [180, 70, 0.10], [250, 135, 0.22], [230, 225, 0.16], [130, 255, 0.08], [38, 220, 0]
-      ]
-    },
-    {
-      name: "Трасса 2: Зандворт Овал-Pro",
-      diff: "★★☆☆☆ · Двойной бэнкинг 20°",
-      night: false,
-      laps: 3,
-      pts: [
-        [0, 205, 0], [0, 120, 0], [0, 35, 0], [0, -60, 0], [-22, -135, 0.12],
-        [40, -215, 0.34], [148, -252, 0.36], [248, -160, 0.32], [210, -58, 0.18],
-        [128, -5, 0.20], [150, 82, 0.22], [255, 135, 0.34], [222, 240, 0.26], [105, 265, 0.12], [25, 228, 0]
-      ]
-    },
-    {
-      name: "Трасса 3: Сильверстоун Скорость",
-      diff: "★★★☆☆ · Связка S-поворотов",
-      night: false,
-      laps: 3,
-      pts: [
-        [0, 210, 0], [0, 125, 0], [0, 35, 0], [0, -65, 0], [-36, -150, 0.22],
-        [52, -230, 0.30], [175, -260, 0.32], [285, -165, 0.26], [205, -62, 0.24],
-        [292, 48, 0.34], [268, 175, 0.30], [165, 260, 0.22], [65, 242, 0.16], [18, 224, 0]
-      ]
-    },
-    {
-      name: "Трасса 4: Сузука Техник-GP",
-      diff: "★★★★☆ · Острые шпильки + 21°",
-      night: false,
-      laps: 3,
-      pts: [
-        [0, 210, 0], [0, 120, 0], [0, 30, 0], [0, -65, 0], [18, -140, 0.14],
-        [-75, -205, 0.28], [-12, -285, 0.34], [140, -270, 0.37], [265, -190, 0.30],
-        [152, -85, 0.26], [282, 18, 0.34], [175, 118, 0.26], [260, 230, 0.37], [118, 272, 0.20], [32, 232, 0]
-      ]
-    },
-    {
-      name: "Трасса 5: Ночной Неон Гран-При",
-      diff: "★★★★★ · Финал Чемпионата 23°",
-      night: true,
-      laps: 4,
-      pts: [
-        [0, 215, 0], [0, 125, 0], [0, 35, 0], [0, -70, 0], [-48, -165, 0.24],
-        [38, -268, 0.40], [195, -285, 0.40], [312, -165, 0.36], [205, -65, 0.28],
-        [318, 45, 0.38], [215, 145, 0.30], [282, 248, 0.38], [135, 286, 0.26], [42, 238, 0]
-      ]
-    }
+    { id: "sunny", name: "1. Автодром Солнца", diff: "★☆☆☆☆ · Учебный автодром", reqWins: 0, laps: 3, night: false, stars: false, skyTop: "#0f1e42", skyBot: "#38bdf8", fogCol: [0.22, 0.74, 0.97], grassCol: [0.10, 0.36, 0.16], roadCol: [0.17, 0.19, 0.23], curbA: [0.88, 0.16, 0.18], curbAE: null, curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.5, 0.2] },
+    { id: "dunes", name: "2. Зандворт Дюны-Pro", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, skyTop: "#134e6f", skyBot: "#67e8f9", fogCol: [0.40, 0.85, 0.96], grassCol: [0.58, 0.48, 0.26], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
+    { id: "britain", name: "3. Сильверстоун Дождь", diff: "★★☆☆☆ · Туманный Альбион", reqWins: 2, laps: 3, night: false, stars: false, skyTop: "#152038", skyBot: "#64748b", fogCol: [0.32, 0.38, 0.48], grassCol: [0.08, 0.28, 0.14], roadCol: [0.13, 0.15, 0.19], curbA: [0.16, 0.56, 0.92], curbAE: null, curbB: [0.92, 0.95, 0.98], glowEm: [0.2, 0.4, 0.7] },
+    { id: "sakura", name: "4. Сузука Сакура-GP", diff: "★★★☆☆ · Закат над Фудзи", reqWins: 4, laps: 3, night: false, stars: false, skyTop: "#3b173c", skyBot: "#fb7185", fogCol: [0.65, 0.35, 0.48], grassCol: [0.16, 0.32, 0.22], roadCol: [0.15, 0.16, 0.20], curbA: [0.98, 0.42, 0.64], curbAE: [0.18, 0.04, 0.10], curbB: [0.98, 0.94, 0.96], glowEm: [0.7, 0.3, 0.45] },
+    { id: "neon", name: "5. Ночной Неон Гран-При", diff: "★★★☆☆ · Ночной свет огней", reqWins: 6, laps: 3, night: true, stars: true, skyTop: "#09061e", skyBot: "#311042", fogCol: [0.19, 0.06, 0.26], grassCol: [0.05, 0.14, 0.18], roadCol: [0.11, 0.13, 0.18], curbA: [0.14, 0.84, 0.96], curbAE: [0.04, 0.24, 0.30], curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.75, 0.95] },
+    { id: "canyon", name: "6. Пыльный Каньон Невады", diff: "★★★★☆ · Красные скалы", reqWins: 9, laps: 4, night: false, stars: false, skyTop: "#451a03", skyBot: "#fb923c", fogCol: [0.72, 0.42, 0.22], grassCol: [0.56, 0.24, 0.12], roadCol: [0.22, 0.18, 0.16], curbA: [0.98, 0.72, 0.16], curbAE: null, curbB: [0.96, 0.90, 0.82], glowEm: [0.6, 0.3, 0.1] },
+    { id: "alps", name: "7. Альпийский Ледник", diff: "★★★★☆ · Снежный перевал", reqWins: 13, laps: 4, night: false, stars: false, skyTop: "#0c4a6e", skyBot: "#bae6fd", fogCol: [0.65, 0.84, 0.96], grassCol: [0.78, 0.88, 0.96], roadCol: [0.22, 0.26, 0.34], curbA: [0.12, 0.68, 0.98], curbAE: [0.04, 0.14, 0.24], curbB: [0.98, 0.99, 1.0], glowEm: [0.35, 0.75, 0.98] },
+    { id: "nyc", name: "8. Нью-Йорк Манхэттен", diff: "★★★★★ · Небоскрёбы и Таймс-Сквер", reqWins: 18, laps: 4, night: true, stars: true, skyTop: "#060b19", skyBot: "#1e293b", fogCol: [0.10, 0.14, 0.22], grassCol: [0.10, 0.12, 0.16], roadCol: [0.14, 0.15, 0.18], curbA: [0.98, 0.80, 0.14], curbAE: [0.25, 0.18, 0.02], curbB: [0.92, 0.94, 0.98], glowEm: [0.95, 0.78, 0.25] },
+    { id: "ocean", name: "9. Подводный Купол Атлантиды", diff: "★★★★★ · Глубина океана и кораллы", reqWins: 24, laps: 4, night: false, stars: false, skyTop: "#021e28", skyBot: "#0891b2", fogCol: [0.04, 0.36, 0.46], grassCol: [0.32, 0.36, 0.28], roadCol: [0.08, 0.18, 0.24], curbA: [0.12, 0.92, 0.86], curbAE: [0.06, 0.32, 0.30], curbB: [0.96, 0.45, 0.72], glowEm: [0.18, 0.92, 0.85] },
+    { id: "sahara", name: "10. Огненная Буря Сахары", diff: "★★★★★ · Песчаные барханы", reqWins: 32, laps: 4, night: false, stars: false, skyTop: "#7c2d12", skyBot: "#fde047", fogCol: [0.85, 0.62, 0.26], grassCol: [0.76, 0.56, 0.24], roadCol: [0.24, 0.19, 0.15], curbA: [0.92, 0.24, 0.14], curbAE: null, curbB: [0.98, 0.92, 0.74], glowEm: [0.75, 0.45, 0.12] },
+    { id: "tokyo", name: "11. Кибер-Токио 2099", diff: "★★★★★★ · Лазерный мегаполис", reqWins: 42, laps: 4, night: true, stars: true, skyTop: "#130428", skyBot: "#831843", fogCol: [0.28, 0.06, 0.34], grassCol: [0.06, 0.06, 0.12], roadCol: [0.09, 0.10, 0.15], curbA: [0.96, 0.18, 0.72], curbAE: [0.42, 0.06, 0.28], curbB: [0.14, 0.92, 0.98], glowEm: [0.92, 0.22, 0.75] },
+    { id: "volcano", name: "12. Кратер Вулкана (Лава)", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, skyTop: "#1a0402", skyBot: "#9a3412", fogCol: [0.36, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.12, 0.11, 0.13], curbA: [0.98, 0.34, 0.06], curbAE: [0.65, 0.16, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [0.98, 0.36, 0.05] },
+    { id: "space", name: "13. Орбита Сатурна (Космос)", diff: "★★★★★★★ · Вакуум, астероиды и кольца", reqWins: 68, laps: 5, night: true, stars: true, skyTop: "#000105", skyBot: "#0f172a", fogCol: [0.03, 0.04, 0.09], grassCol: [0.11, 0.13, 0.18], roadCol: [0.18, 0.20, 0.26], curbA: [0.38, 0.78, 0.98], curbAE: [0.14, 0.34, 0.55], curbB: [0.85, 0.88, 0.96], glowEm: [0.35, 0.78, 0.98] },
+    { id: "quantum", name: "14. Квантовый Горизонт", diff: "★★★★★★★★ · Мир кристаллов", reqWins: 84, laps: 5, night: true, stars: true, skyTop: "#0d0221", skyBot: "#4c1d95", fogCol: [0.22, 0.08, 0.42], grassCol: [0.08, 0.05, 0.16], roadCol: [0.12, 0.10, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.38, 0.12, 0.65], curbB: [0.22, 0.96, 0.78], glowEm: [0.68, 0.28, 0.98] },
+    { id: "sun", name: "15. Корона Солнца · ИМБА", diff: "👑 ФИНАЛ 100 ПОБЕД · Поверхность Звезды", reqWins: 100, laps: 5, night: false, stars: false, skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.58, 0.14], grassCol: [0.68, 0.26, 0.04], roadCol: [0.26, 0.16, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.78, 0.56, 0.12], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.76, 0.18] }
   ];
+
+  function trackCost(idx) {
+    if (idx <= 0) return 0;
+    return Math.round((240 * Math.pow(1.62, idx - 1)) / 10) * 10;
+  }
 
   var career = {
     money: 250,
     trackIdx: 0,
     unlockedTrack: 0,
+    ownedTracks: [0],
     wins: 0,
     totalRaces: 0,
     takedowns: 0,
@@ -1270,8 +1238,8 @@
     tire: 1,
     livery: 0,
     weatherStart: 0,
-    autoGas: false,
-    controlsV2: true,
+    gasMode: 0,
+    gasModeV3: true,
     gfxQuality: 2,
     aiDifficulty: 1,
     camMode: 0,
@@ -1290,16 +1258,28 @@
           for (var pk in career.partColors) {
             if (typeof savedCareer.partColors[pk] === "number") career.partColors[pk] = savedCareer.partColors[pk];
           }
+        } else if (k === "ownedTracks" && Array.isArray(savedCareer.ownedTracks)) {
+          career.ownedTracks = savedCareer.ownedTracks.slice();
         } else if (Object.prototype.hasOwnProperty.call(career, k)) {
           career[k] = savedCareer[k];
         }
       }
-      if (!savedCareer.controlsV2) {
-        career.autoGas = false;
-        career.controlsV2 = true;
+      if (!savedCareer.gasModeV3) {
+        career.gasMode = savedCareer.autoGas ? 2 : 0;
+        career.gasModeV3 = true;
       }
+      if (!Array.isArray(career.ownedTracks) || career.ownedTracks.length === 0) career.ownedTracks = [0];
+      if (career.ownedTracks.indexOf(0) < 0) career.ownedTracks.push(0);
+      for (var uli = 1; uli <= Math.min(4, career.unlockedTrack || 0); uli++) {
+        if (career.ownedTracks.indexOf(uli) < 0) career.ownedTracks.push(uli);
+      }
+      if (career.trackIdx >= CIRCUITS.length || career.ownedTracks.indexOf(career.trackIdx) < 0) career.trackIdx = 0;
     }
   } catch (err) {}
+
+  function isTrackOwned(idx) {
+    return career.ownedTracks.indexOf(idx) >= 0;
+  }
 
   function saveCareer() {
     try {
@@ -1312,14 +1292,16 @@
   function partCost(pIdx) {
     var pt = PARTS[pIdx];
     var lv = career.upgrades[pt.id];
-    if (lv >= 5) return 0;
-    return Math.round((pt.baseCost * Math.pow(2.05, lv)) / 5) * 5;
+    if (lv >= MAX_PART_LV) return 0;
+    return Math.round((pt.baseCost * Math.pow(2.38, lv)) / 5) * 5;
   }
 
   function rankLabel() {
-    if (career.wins >= 12) return "ЛЕГЕНДА F1";
-    if (career.wins >= 7) return "ЧЕМПИОН";
-    if (career.wins >= 4) return "АС ТРАССЫ";
+    if (career.wins >= 100) return "БОГ СКОРОСТИ";
+    if (career.wins >= 50) return "ИМПЕРАТОР F1";
+    if (career.wins >= 25) return "ЛЕГЕНДА F1";
+    if (career.wins >= 12) return "ЧЕМПИОН";
+    if (career.wins >= 5) return "АС ТРАССЫ";
     if (career.wins >= 2) return "ПРОФИ";
     if (career.wins >= 1) return "ПИЛОТ";
     return "НОВИЧОК";
@@ -1584,6 +1566,8 @@
   var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pWheelMeshes = [];
   var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, parkLotMesh = null;
   var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null;
+  var envSolidMesh = null, envGlowMesh = null;
+  var garageTrackCursor = career.trackIdx;
   var teamCrewLeft = [], teamCrewRight = [];
 
   var _mBuf = new Float32Array(16);
@@ -2138,6 +2122,7 @@
   function buildTrackMeshes() {
     disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(parkLotMesh);
     disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh); disposeMesh(barriersMesh);
+    disposeMesh(envSolidMesh); disposeMesh(envGlowMesh);
     for (var tc = 0; tc < teamCrewLeft.length; tc++) { disposeMesh(teamCrewLeft[tc]); disposeMesh(teamCrewRight[tc]); }
     teamCrewLeft = []; teamCrewRight = [];
     standColliders = [];
@@ -2349,6 +2334,84 @@
     crowdMeshB = createMesh(crBP, crBN, crBU, crBI, crBC, false);
     lightsPolesMesh = createMesh(lpP, lpN, lpU, lpI, lpC, false);
     lightsBulbsMesh = createMesh(lbP, lbN, lbU, lbI, lbC, false);
+
+    var eSP = [], eSN = [], eSU = [], eSI = [], eSC = [];
+    var eGP = [], eGN = [], eGU = [], eGI = [], eGC = [];
+    var themeId = (CIRCUITS[career.trackIdx] || CIRCUITS[0]).id;
+    var clearOfTrack = function (px, pz, minR) {
+      var r2 = minR * minR;
+      for (var tk = 0; tk < m; tk += 4) {
+        var dx = px - track[tk].x, dz = pz - track[tk].z;
+        if (dx * dx + dz * dz < r2) return false;
+      }
+      return true;
+    };
+    for (var ei = 0; ei < 36; ei++) {
+      var eIdx = (ei * 17 + 12) % m;
+      var eTp = track[eIdx];
+      var eSide = (ei % 2 === 0) ? -1 : 1;
+      var eDist = 34 + ((ei * 13) % 28);
+      var ex = eTp.x + eTp.nx * eSide * eDist;
+      var ez = eTp.z + eTp.nz * eSide * eDist;
+      if (!clearOfTrack(ex, ez, 32)) continue;
+      var eRy = ((ei * 47) % 100) / 100 * Math.PI * 2;
+      if (themeId === "nyc") {
+        var bh = 16 + ((ei * 19) % 34);
+        var bw = 8 + ((ei * 7) % 8);
+        var colB = (ei % 3 === 0) ? [0.16, 0.20, 0.28] : ((ei % 3 === 1) ? [0.22, 0.25, 0.32] : [0.14, 0.17, 0.24]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, bh * 0.5, ez, 0, bw, bh, bw, colB);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, bh * 0.55, ez, 0, bw + 0.2, 2.2, bw + 0.2, (ei % 2 === 0) ? [0.98, 0.85, 0.28] : [0.28, 0.86, 0.98]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, bh + 1.2, ez, 0, 1.2, 2.4, 1.2, [0.96, 0.28, 0.32]);
+      } else if (themeId === "tokyo" || themeId === "neon") {
+        var th = 14 + ((ei * 17) % 28);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, th * 0.5, ez, 0, 7.5, th, 7.5, [0.09, 0.08, 0.16]);
+        var nCol = (ei % 2 === 0) ? [0.96, 0.18, 0.72] : [0.14, 0.92, 0.98];
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, th * 0.5, ez, 0, 7.8, 0.8, 7.8, nCol);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, th * 0.82, ez, 0, 7.8, 0.8, 7.8, nCol);
+      } else if (themeId === "ocean") {
+        var ch = 6 + ((ei * 11) % 10);
+        var corC = (ei % 3 === 0) ? [0.96, 0.32, 0.62] : ((ei % 3 === 1) ? [0.14, 0.90, 0.84] : [0.98, 0.64, 0.24]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, ch * 0.5, ez, eRy, 2.6, ch, 2.6, corC);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, ch + 1.4, ez, eRy, 1.6, 1.6, 1.6, [0.24, 0.98, 0.92]);
+        if (ei % 4 === 0) {
+          pushBoxTo(eGP, eGN, eGU, eGI, eGC, eTp.x, 19, eTp.z, Math.atan2(-eTp.tx, -eTp.tz), 36, 0.6, 0.8, [0.16, 0.78, 0.88]);
+        }
+      } else if (themeId === "volcano") {
+        var vh = 9 + ((ei * 13) % 16);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, vh * 0.45, ez, eRy, 11, vh, 11, [0.16, 0.12, 0.12]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, 0.25, ez, eRy, 7.5, 0.5, 7.5, [0.98, 0.36, 0.04]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, vh + 0.4, ez, eRy, 3.8, 1.2, 3.8, [1.0, 0.48, 0.08]);
+      } else if (themeId === "space") {
+        var ay = 6 + ((ei * 7) % 18);
+        var asz = 3.2 + (ei % 5) * 1.4;
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, ay, ez, eRy, asz, asz * 0.8, asz * 1.1, [0.34, 0.37, 0.45]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, 1.2, ez, eRy, 1.4, 2.4, 1.4, [0.32, 0.82, 0.98]);
+      } else if (themeId === "quantum") {
+        var qh = 12 + ((ei * 11) % 18);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, qh * 0.5 + 2.5, ez, eRy, 3.4, qh, 3.4, [0.14, 0.08, 0.26]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, qh + 3.2, ez, eRy, 2.2, 2.2, 2.2, (ei % 2 === 0) ? [0.76, 0.32, 0.98] : [0.22, 0.96, 0.78]);
+      } else if (themeId === "sun") {
+        var sh = 14 + ((ei * 15) % 24);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, sh * 0.4, ez, eRy, 6.2, sh * 0.8, 6.2, [0.88, 0.36, 0.06]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, sh * 0.85, ez, eRy, 4.6, 5.5, 4.6, [1.0, 0.92, 0.34]);
+      } else if (themeId === "alps") {
+        var mh = 14 + ((ei * 13) % 22);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, mh * 0.45, ez, eRy, 14, mh, 14, [0.34, 0.42, 0.52]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, mh * 0.92, ez, eRy, 7.5, mh * 0.35, 7.5, [0.94, 0.97, 1.0]);
+      } else if (themeId === "canyon" || themeId === "sahara" || themeId === "dunes") {
+        var dh = 8 + ((ei * 11) % 16);
+        var dCol = themeId === "canyon" ? [0.68, 0.28, 0.14] : [0.78, 0.58, 0.26];
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, dh * 0.5, ez, eRy, 9.5, dh, 7.5, dCol);
+      } else {
+        var trH = 4.2 + (ei % 4) * 1.1;
+        var canC = themeId === "sakura" ? [0.98, 0.62, 0.78] : [0.12, 0.44, 0.18];
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, trH * 0.35, ez, eRy, 0.9, trH * 0.7, 0.9, [0.38, 0.24, 0.14]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, trH * 0.85, ez, eRy, 4.2, 3.6, 4.2, canC);
+      }
+    }
+    envSolidMesh = eSP.length ? createMesh(eSP, eSN, eSU, eSI, eSC, false) : null;
+    envGlowMesh = eGP.length ? createMesh(eGP, eGN, eGU, eGI, eGC, false) : null;
+
     drawnCircuitIdx = career.trackIdx;
   }
 
@@ -2962,13 +3025,52 @@
     playTone(620, 0.08, "triangle", 0.06, 860);
   }
 
+  function buyOrSelectTrack() {
+    var idx = garageTrackCursor;
+    if (isTrackOwned(idx)) {
+      career.trackIdx = idx;
+      saveCareer();
+      renderGarageUI();
+      playTone(540, 0.08, "triangle", 0.05);
+      return true;
+    }
+    var circ = CIRCUITS[idx];
+    var cost = trackCost(idx);
+    if (career.wins < circ.reqWins || career.money < cost) {
+      playTone(140, 0.18, "sawtooth", 0.06);
+      renderGarageUI();
+      return false;
+    }
+    career.money -= cost;
+    career.ownedTracks.push(idx);
+    career.trackIdx = idx;
+    saveCareer();
+    renderGarageUI();
+    playTone(660, 0.15, "triangle", 0.08, 990);
+    return true;
+  }
+
   function renderGarageUI() {
     refreshMainUI();
     gCashPill.textContent = "$" + career.money;
-    var circ = CIRCUITS[career.trackIdx];
-    var locked = career.trackIdx > career.unlockedTrack;
-    gTrackName.textContent = "◀ " + circ.name + (locked ? " 🔒" : "") + " ▶";
-    gTrackDiff.textContent = locked ? "Откроется после ТОП-3" : circ.diff;
+    if (garageTrackCursor >= CIRCUITS.length) garageTrackCursor = 0;
+    var circ = CIRCUITS[garageTrackCursor];
+    var owned = isTrackOwned(garageTrackCursor);
+    var cost = trackCost(garageTrackCursor);
+    gTrackName.textContent = "◀ " + circ.name + (owned ? "" : " 🔒") + " ▶";
+    if (owned) {
+      gTrackDiff.textContent = circ.diff + (garageTrackCursor === career.trackIdx ? " · ВЫБРАНО" : " · OK ВЫБРАТЬ");
+      gTrackDiff.style.color = "#4ade80";
+    } else if (career.wins < circ.reqWins) {
+      gTrackDiff.textContent = "🔒 Побед #1: " + career.wins + "/" + circ.reqWins + " · $" + cost;
+      gTrackDiff.style.color = "#fb7185";
+    } else if (career.money < cost) {
+      gTrackDiff.textContent = "🔓 Нужно $" + cost + " (Побед хватит!)";
+      gTrackDiff.style.color = "#facc15";
+    } else {
+      gTrackDiff.textContent = "🔓 ЖМИ OK КУПИТЬ ТРАССУ ($" + cost + ")!";
+      gTrackDiff.style.color = "#38bdf8";
+    }
     garageTrackBox.classList.toggle("active", garageRow === 0);
 
     var awdOn = career.upgrades.drivetrain >= 1;
@@ -2987,18 +3089,18 @@
 
     var pt = PARTS[partCursor];
     var lv = career.upgrades[pt.id];
-    var cost = partCost(partCursor);
-    var lvLabel = (pt.id === "drivetrain") ? (lv === 0 ? "FWD" : "AWD Ур." + lv + "/5") : ("Ур. " + lv + "/5");
+    var pCost = partCost(partCursor);
+    var lvLabel = (pt.id === "drivetrain") ? (lv === 0 ? "FWD" : "AWD Ур." + lv + "/" + MAX_PART_LV) : ("Ур. " + lv + "/" + MAX_PART_LV);
     gPartTitle.textContent = (partCursor + 1) + "/" + PARTS.length + " · " + pt.name + " [" + lvLabel + "]";
     gPartDesc.textContent = garageMode === 1 ? ("Покраска ($" + PAINT_COST + "): " + pt.paintName + " (" + PAINT_SWATCHES[paintCursor % PAINT_SWATCHES.length].name + ")") : (pt.desc + " · Бонус: +" + (lv * 8) + "%");
     gPartBuy.style.display = garageMode === 0 ? "block" : "none";
     gPartBuy.classList.remove("maxed", "broke");
-    if (lv >= 5) {
+    if (lv >= MAX_PART_LV) {
       gPartBuy.textContent = "МАКС. УРОВЕНЬ"; gPartBuy.classList.add("maxed");
-    } else if (career.money < cost) {
-      gPartBuy.textContent = "НУЖНО $" + cost; gPartBuy.classList.add("broke");
+    } else if (career.money < pCost) {
+      gPartBuy.textContent = "НУЖНО $" + pCost; gPartBuy.classList.add("broke");
     } else {
-      gPartBuy.textContent = pt.id === "drivetrain" && lv === 0 ? ("КУПИТЬ AWD ($" + cost + ")") : ("ПРОКАЧАТЬ ($" + cost + ")");
+      gPartBuy.textContent = pt.id === "drivetrain" && lv === 0 ? ("КУПИТЬ AWD ($" + pCost + ")") : ("ПРОКАЧАТЬ ($" + pCost + ")");
     }
     buildPartDots();
 
@@ -3027,7 +3129,7 @@
     var pt = PARTS[partCursor];
     var lv = career.upgrades[pt.id];
     var cost = partCost(partCursor);
-    if (lv >= 5) { playTone(220, 0.1, "sine", 0.04); return; }
+    if (lv >= MAX_PART_LV) { playTone(220, 0.1, "sine", 0.04); return; }
     if (career.money < cost) { playTone(140, 0.18, "sawtooth", 0.06); return; }
     career.money -= cost;
     career.upgrades[pt.id] = lv + 1;
@@ -3042,7 +3144,7 @@
       { label: "Сложность ботов AI", val: ["Новичок", "Профи", "Чемпион F1"][career.aiDifficulty] },
       { label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
       { label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
-      { label: "Режим газа", val: career.autoGas ? "Авто-газ (круиз)" : "Ручной (▲ Газ / OK Турбо)" },
+      { label: "Режим газа", val: ["Ручной (▲ Газ)", "Фикс. скорость (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
       { label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
       { label: "Громкость эффектов", val: ["Выкл", "Тихо", "Норма", "Громко"][career.soundVol] }
     ];
@@ -3067,7 +3169,7 @@
     else if (settingsIdx === 1) career.aiDifficulty = (career.aiDifficulty + delta + 3) % 3;
     else if (settingsIdx === 2) career.weatherStart = (career.weatherStart + delta + 3) % 3;
     else if (settingsIdx === 3) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
-    else if (settingsIdx === 4) career.autoGas = !career.autoGas;
+    else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
     else if (settingsIdx === 5) career.camMode = (career.camMode + delta + 3) % 3;
     else if (settingsIdx === 6) career.soundVol = (career.soundVol + delta + 4) % 4;
     saveCareer();
@@ -3467,7 +3569,7 @@
     var revOn = keys.down;
     var turboBtn = keys.drift || keys.ers;
     var wantErs = turboBtn && c.ers > 2 && !c.rwLost && !revOn;
-    var gasOn = career.autoGas ? !revOn : ((keys.up || wantErs) && !revOn);
+    var gasOn = career.gasMode === 2 ? !revOn : ((keys.up || wantErs) && !revOn);
     var driftTurn = Math.abs(c.steer) > 0.35 && c.speed > 26;
 
     if (inPitLane && c.pitCooldown <= 0) {
@@ -3546,6 +3648,10 @@
     } else if (gasOn) {
       if (c.speed < 0) c.speed = Math.min(0, c.speed + 54 * dt);
       else c.speed += (maxSpd - c.speed) * Math.min(1, dt * (c.ersActive ? 2.95 * drivetrainAccel : drivetrainAccel) * fwdWetPenalty);
+    } else if (career.gasMode === 1) {
+      if (c.speed < 0) c.speed = Math.min(0, c.speed + 18 * dt);
+      else if (onGrass) c.speed = Math.max(0, c.speed - 28 * dt);
+      else if (c.speed > maxSpd) c.speed = Math.max(maxSpd, c.speed - 14 * dt);
     } else {
       if (c.speed > 0) c.speed = Math.max(0, c.speed - 5.2 * dt);
       else c.speed = Math.min(0, c.speed + 18 * dt);
@@ -3904,9 +4010,10 @@
     if (myRank === 1) { career.wins++; career.winStreak++; }
     else if (myRank > 3) career.winStreak = 0;
     var unlockMsg = "";
-    if (myRank <= 3 && career.trackIdx === career.unlockedTrack && career.unlockedTrack < CIRCUITS.length - 1) {
-      career.unlockedTrack++;
-      unlockMsg = "<br><b>ОТКРЫТА СЛЕДУЮЩАЯ ТРАССА ЧЕМПИОНАТА!</b>";
+    for (var ciu = 1; ciu < CIRCUITS.length; ciu++) {
+      if (!isTrackOwned(ciu) && career.wins >= CIRCUITS[ciu].reqWins && career.money >= trackCost(ciu)) {
+        unlockMsg = "<br><b>ДОСТУПНА ПОКУПКА ТРАССЫ: " + CIRCUITS[ciu].name + " ($" + trackCost(ciu) + ")!</b>";
+      }
     }
     saveCareer();
     refreshMainUI();
@@ -4239,26 +4346,59 @@
     if (!skyDirty) return;
     skyDirty = false;
     var sw = skyCanvas.width, sh = skyCanvas.height;
-    var isNight = CIRCUITS[career.trackIdx].night;
+    var circ = CIRCUITS[career.trackIdx] || CIRCUITS[0];
     var skyGrd = skyCtx.createLinearGradient(0, 0, 0, sh * 0.65);
     if (uiScreen === "garage") {
       skyGrd.addColorStop(0, "#090d1a"); skyGrd.addColorStop(1, "#162036");
       _fogColBuf[0] = 0.09; _fogColBuf[1] = 0.13; _fogColBuf[2] = 0.21;
-    } else if (weatherState === "rain") {
+    } else if (weatherState === "rain" && circ.id !== "space" && circ.id !== "ocean" && circ.id !== "sun") {
       skyGrd.addColorStop(0, "#090f1c"); skyGrd.addColorStop(1, "#1e293b");
       _fogColBuf[0] = 0.12; _fogColBuf[1] = 0.16; _fogColBuf[2] = 0.23;
-    } else if (isNight) {
-      skyGrd.addColorStop(0, "#09061e"); skyGrd.addColorStop(1, "#311042");
-      _fogColBuf[0] = 0.19; _fogColBuf[1] = 0.06; _fogColBuf[2] = 0.26;
-    } else if (weatherState === "cloudy") {
+    } else if (weatherState === "cloudy" && !circ.night && circ.id !== "sun" && circ.id !== "ocean") {
       skyGrd.addColorStop(0, "#152038"); skyGrd.addColorStop(1, "#334155");
       _fogColBuf[0] = 0.20; _fogColBuf[1] = 0.25; _fogColBuf[2] = 0.33;
     } else {
-      skyGrd.addColorStop(0, "#0f1e42"); skyGrd.addColorStop(1, "#38bdf8");
-      _fogColBuf[0] = 0.22; _fogColBuf[1] = 0.74; _fogColBuf[2] = 0.97;
+      skyGrd.addColorStop(0, circ.skyTop); skyGrd.addColorStop(1, circ.skyBot);
+      _fogColBuf[0] = circ.fogCol[0]; _fogColBuf[1] = circ.fogCol[1]; _fogColBuf[2] = circ.fogCol[2];
     }
     skyCtx.fillStyle = skyGrd;
     skyCtx.fillRect(0, 0, sw, sh);
+    if (uiScreen !== "garage" && circ.stars) {
+      skyCtx.fillStyle = "rgba(255,255,255,0.75)";
+      for (var si = 0; si < 95; si++) {
+        var sx = ((si * 173 + 41) % 997) / 997 * sw;
+        var sy = ((si * 311 + 17) % 613) / 613 * (sh * 0.56);
+        var sr = (si % 3 === 0) ? 2 : 1.2;
+        skyCtx.fillRect(sx, sy, sr, sr);
+      }
+      if (circ.id === "space") {
+        skyCtx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+        skyCtx.lineWidth = 4;
+        skyCtx.beginPath();
+        skyCtx.ellipse(sw * 0.78, sh * 0.18, 86, 20, -0.22, 0, Math.PI * 2);
+        skyCtx.stroke();
+        skyCtx.fillStyle = "rgba(253, 224, 71, 0.45)";
+        skyCtx.beginPath();
+        skyCtx.arc(sw * 0.78, sh * 0.18, 28, 0, Math.PI * 2);
+        skyCtx.fill();
+      }
+    } else if (uiScreen !== "garage" && circ.id === "sun") {
+      var sunG = skyCtx.createRadialGradient(sw * 0.5, sh * 0.22, 10, sw * 0.5, sh * 0.22, sw * 0.28);
+      sunG.addColorStop(0, "rgba(255,255,235,0.95)");
+      sunG.addColorStop(0.35, "rgba(253,224,71,0.45)");
+      sunG.addColorStop(1, "rgba(251,146,60,0)");
+      skyCtx.fillStyle = sunG;
+      skyCtx.fillRect(0, 0, sw, sh * 0.65);
+    } else if (uiScreen !== "garage" && circ.id === "ocean") {
+      skyCtx.fillStyle = "rgba(165, 243, 252, 0.22)";
+      for (var bi = 0; bi < 40; bi++) {
+        var bx = ((bi * 197 + 29) % 887) / 887 * sw;
+        var by = ((bi * 251 + 13) % 523) / 523 * (sh * 0.58);
+        skyCtx.beginPath();
+        skyCtx.arc(bx, by, 2 + (bi % 4), 0, Math.PI * 2);
+        skyCtx.fill();
+      }
+    }
   }
 
   function render(ts) {
@@ -4355,15 +4495,16 @@
       mulMat4Into(_vpBuf, _projBuf, _viewBuf);
       var vp = _vpBuf;
 
-      var isNight = CIRCUITS[career.trackIdx].night;
-      var grassCol = weatherState === "rain" ? [0.06, 0.16, 0.1] : (isNight ? [0.05, 0.14, 0.18] : [0.1, 0.36, 0.16]);
-      var roadCol = weatherState === "rain" ? [0.09, 0.11, 0.15] : [0.17, 0.19, 0.23];
+      var circR = CIRCUITS[career.trackIdx] || CIRCUITS[0];
+      var rainDim = weatherState === "rain" ? 0.72 : 1.0;
+      var grassCol = [circR.grassCol[0] * rainDim, circR.grassCol[1] * rainDim, circR.grassCol[2] * rainDim];
+      var roadCol = [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim];
       _baseGrassCol[0] = grassCol[0] * 0.85; _baseGrassCol[1] = grassCol[1] * 0.85; _baseGrassCol[2] = grassCol[2] * 0.85;
       drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false);
       drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, grassCol, null, false);
       drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, roadCol, null, true);
-      drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, isNight ? [0.14, 0.84, 0.96] : [0.88, 0.16, 0.18], isNight ? [0.04, 0.24, 0.3] : null, false);
-      drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.94, 0.96, 0.98], null, false);
+      drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbA, circR.curbAE, false);
+      drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbB, null, false);
       drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.12, 0.20, 0.24], [0.01, 0.04, 0.04], false);
       drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
       drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
@@ -4374,6 +4515,8 @@
         drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(lightsPolesMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(lightsBulbsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.48, 0.2], false);
+        if (envSolidMesh) drawMesh(envSolidMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        if (envGlowMesh) drawMesh(envGlowMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.glowEm, false);
       }
 
       for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
@@ -4482,7 +4625,7 @@
       ensureAudio();
       var act = this.getAttribute("data-a");
       if (act === "race") startRace(false);
-      else if (act === "garage") { garageRow = 2; showScreen("garage"); renderGarageUI(); }
+      else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
       else { returnFromSettings = "main"; settingsIdx = 0; showScreen("settings"); renderSettingsUI(); }
     });
   }
@@ -4506,14 +4649,15 @@
     });
   }
 
+  garageTrackBox.addEventListener("click", function () { ensureAudio(); garageRow = 0; buyOrSelectTrack(); });
   gModeUpgrade.addEventListener("click", function () { ensureAudio(); garageMode = 0; garageRow = 2; renderGarageUI(); });
   gModePaint.addEventListener("click", function () { ensureAudio(); garageMode = 1; garageRow = 3; paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0; renderGarageUI(); });
   gPartBuy.addEventListener("click", function () { ensureAudio(); buySelectedPart(); });
-  gBtnRace.addEventListener("click", function () { ensureAudio(); startRace(false); });
+  gBtnRace.addEventListener("click", function () { ensureAudio(); if (isTrackOwned(garageTrackCursor)) { career.trackIdx = garageTrackCursor; saveCareer(); startRace(false); } else { if (buyOrSelectTrack()) startRace(false); else { garageRow = 0; renderGarageUI(); } } });
   gBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
   sBtnBack.addEventListener("click", function () { ensureAudio(); showScreen(returnFromSettings); if (returnFromSettings === "main") refreshMainUI(); });
   podNextBtn.addEventListener("click", function () { ensureAudio(); startRace(false); });
-  podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageRow = 2; showScreen("garage"); renderGarageUI(); });
+  podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
 
@@ -4542,8 +4686,7 @@
       } else if (key === "ArrowLeft" || code === 37) {
         e.preventDefault();
         if (garageRow === 0) {
-          var maxA = Math.min(CIRCUITS.length - 1, career.unlockedTrack);
-          career.trackIdx = (career.trackIdx + maxA) % (maxA + 1); saveCareer();
+          garageTrackCursor = (garageTrackCursor + CIRCUITS.length - 1) % CIRCUITS.length;
         } else if (garageRow === 1) {
           garageMode = (garageMode + 1) % 2;
         } else if (garageRow === 2) {
@@ -4558,8 +4701,7 @@
       } else if (key === "ArrowRight" || code === 39) {
         e.preventDefault();
         if (garageRow === 0) {
-          var maxB = Math.min(CIRCUITS.length - 1, career.unlockedTrack);
-          career.trackIdx = (career.trackIdx + 1) % (maxB + 1); saveCareer();
+          garageTrackCursor = (garageTrackCursor + 1) % CIRCUITS.length;
         } else if (garageRow === 1) {
           garageMode = (garageMode + 1) % 2;
         } else if (garageRow === 2) {
@@ -4574,8 +4716,7 @@
       } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
         if (garageRow === 0) {
-          var maxC = Math.min(CIRCUITS.length - 1, career.unlockedTrack);
-          career.trackIdx = (career.trackIdx + 1) % (maxC + 1); saveCareer(); renderGarageUI();
+          buyOrSelectTrack();
         } else if (garageRow === 1) {
           garageMode = (garageMode + 1) % 2; renderGarageUI();
         } else if (garageRow === 2) {
@@ -4584,7 +4725,7 @@
         } else if (garageMode === 1 && garageRow === 3) {
           applyPartPaint(paintCursor);
         } else if (gActionIdx === 0) {
-          startRace(false);
+          gBtnRace.click();
         } else {
           showScreen("main"); refreshMainUI();
         }
