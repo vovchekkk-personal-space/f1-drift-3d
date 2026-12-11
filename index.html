@@ -1185,8 +1185,7 @@
         <div class="stat-tile"><span>СЕРИЯ</span><strong id="mStreak">x1.0</strong></div>
       </div>
       <div class="menu-nav" id="mainNav">
-        <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">1/15 · Автодром Солнца</span></button>
-        <button class="nav-btn" data-a="pickWorld" type="button"><span>ВЫБОР МИРА (1–15)</span><span class="meta" id="mWorldPickMeta">◀ 1/15 · ВЫБРАНО ▶</span></button>
+        <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
         <button class="nav-btn" data-a="worlds" type="button"><span>ГАЛЕРЕЯ МИРОВ (15)</span><span class="meta" id="mWorldsMeta">5 фото каждого мира</span></button>
         <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta">Улучшить детали</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
@@ -1384,7 +1383,6 @@
   var mWins = document.getElementById("mWins");
   var mStreak = document.getElementById("mStreak");
   var mTrackMeta = document.getElementById("mTrackMeta");
-  var mWorldPickMeta = document.getElementById("mWorldPickMeta");
   var mWorldsMeta = document.getElementById("mWorldsMeta");
   var mGfxMeta = document.getElementById("mGfxMeta");
   var mPreviewTitle = document.getElementById("mPreviewTitle");
@@ -3721,18 +3719,13 @@
         : '<span><b>◀ ▶</b> Выбор мира (1–15)</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>');
   }
 
-  function cycleOwnedWorld(delta) {
-    var ownedList = [];
-    for (var i = 0; i < CIRCUITS.length; i++) {
-      if (isTrackOwned(i)) ownedList.push(i);
+  function stepMainWorld(delta) {
+    mainWorldCursor = (mainWorldCursor + delta + CIRCUITS.length) % CIRCUITS.length;
+    if (isTrackOwned(mainWorldCursor)) {
+      career.trackIdx = mainWorldCursor;
+      saveCareer();
     }
-    if (ownedList.length <= 1) return;
-    var pos = ownedList.indexOf(career.trackIdx);
-    if (pos < 0) pos = 0;
-    career.trackIdx = ownedList[(pos + delta + ownedList.length) % ownedList.length];
-    mainWorldCursor = career.trackIdx;
-    saveCareer();
-    applyMenuWorldPreview(career.trackIdx);
+    applyMenuWorldPreview(mainWorldCursor);
     refreshMainUI();
     playTone(delta > 0 ? 520 : 480, 0.05, "sine", 0.03);
   }
@@ -3742,13 +3735,11 @@
     mRank.textContent = rankLabel();
     mWins.textContent = String(career.wins);
     mStreak.textContent = "x" + (1 + Math.min(1.0, career.winStreak * 0.25)).toFixed(1);
-    var circ = CIRCUITS[career.trackIdx] || CIRCUITS[0];
     var ownedCount = career.ownedTracks.length;
     var canBuyNew = false;
     for (var ci = 1; ci < CIRCUITS.length; ci++) {
       if (!isTrackOwned(ci) && career.money >= trackCost(ci)) { canBuyNew = true; break; }
     }
-    mTrackMeta.textContent = "◀ " + (career.trackIdx + 1) + "/" + CIRCUITS.length + " · " + circ.name.replace(/^\d+\.\s*/, "") + " ▶";
     var wPickC = CIRCUITS[mainWorldCursor] || CIRCUITS[0];
     var wPickOwned = isTrackOwned(mainWorldCursor);
     var wPickCost = trackCost(mainWorldCursor);
@@ -3756,16 +3747,14 @@
     var wPickStatus = mainWorldCursor === career.trackIdx
       ? "ВЫБРАНО ✓"
       : (wPickOwned ? "КУПЛЕНО · OK" : (wPickBuyable ? ("КУПИТЬ $" + wPickCost) : ("НУЖНО $" + wPickCost)));
-    if (mWorldPickMeta) {
-      mWorldPickMeta.textContent = "◀ " + (mainWorldCursor + 1) + "/15 · " + wPickC.name.replace(/^\d+\.\s*/, "") + " (" + wPickStatus + ") ▶";
-      mWorldPickMeta.style.color = wPickOwned ? "#4ade80" : (wPickBuyable ? "#facc15" : "#fca5a5");
-    }
+    mTrackMeta.textContent = "◀ " + (mainWorldCursor + 1) + "/" + CIRCUITS.length + " · " + wPickC.name.replace(/^\d+\.\s*/, "") + " (" + wPickStatus + ") ▶";
+    mTrackMeta.style.color = wPickOwned ? "#4ade80" : (wPickBuyable ? "#facc15" : "#fca5a5");
     if (mWorldsMeta) {
       mWorldsMeta.textContent = canBuyNew ? ("Доступен новый мир! (" + ownedCount + "/15)") : ("5 фото каждого мира (" + ownedCount + "/15)");
       mWorldsMeta.style.color = canBuyNew ? "#facc15" : "";
     }
     mGfxMeta.textContent = ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
-    var showIdx = mainIdx === 1 ? mainWorldCursor : career.trackIdx;
+    var showIdx = mainIdx === 0 ? mainWorldCursor : career.trackIdx;
     var showC = CIRCUITS[showIdx] || CIRCUITS[0];
     mPreviewTitle.textContent = showC.name;
     mPreviewDesc.textContent = showC.diff + " · Кругов: " + showC.laps + " · " + (isTrackOwned(showIdx) ? (showIdx === career.trackIdx ? "Выбранный мир" : "Куплен · нажмите OK") : ("Цена: $" + trackCost(showIdx)));
@@ -4717,8 +4706,7 @@
       else c.speed += (maxSpd - c.speed) * Math.min(1, dt * (c.ersActive ? 2.95 * drivetrainAccel : drivetrainAccel) * fwdWetPenalty);
     } else {
       if (c.speed < 0) c.speed = Math.min(0, c.speed + 18 * dt);
-      else if (onGrass) c.speed = Math.max(0, c.speed - 18 * dt);
-      else if (career.gasMode !== 1) c.speed = Math.max(0, c.speed - 5.2 * dt);
+      else if (career.gasMode !== 1 || onGrass) c.speed = Math.max(0, c.speed - 5.2 * dt);
     }
 
     var latLoad = (c.speed > 0 ? (c.speed * c.speed / 2520) : 0) * Math.abs(c.steer) * (weatherState === "rain" ? 1.52 : 1.0);
@@ -5939,8 +5927,15 @@
     mainBtns[mb].addEventListener("click", function () {
       ensureAudio();
       var act = this.getAttribute("data-a");
-      if (act === "race") startRace(false);
-      else if (act === "pickWorld") { mainIdx = 1; buyOrSelectMainWorld(mainWorldCursor); }
+      if (act === "race") {
+        if (isTrackOwned(mainWorldCursor)) {
+          career.trackIdx = mainWorldCursor;
+          saveCareer();
+          startRace(false);
+        } else {
+          buyOrSelectMainWorld(mainWorldCursor);
+        }
+      }
       else if (act === "worlds") { worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); }
       else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
       else { returnFromSettings = "main"; settingsIdx = 0; showScreen("settings"); renderSettingsUI(); }
@@ -5997,32 +5992,18 @@
     if (uiScreen === "main") {
       if (key === "ArrowUp" || code === 38) {
         e.preventDefault();
-        mainIdx = (mainIdx + 4) % 5;
-        applyMenuWorldPreview(mainIdx === 1 ? mainWorldCursor : career.trackIdx);
+        mainIdx = (mainIdx + 3) % 4;
+        if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowDown" || code === 40) {
         e.preventDefault();
-        mainIdx = (mainIdx + 1) % 5;
-        applyMenuWorldPreview(mainIdx === 1 ? mainWorldCursor : career.trackIdx);
+        mainIdx = (mainIdx + 1) % 4;
+        if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowLeft" || code === 37) {
-        e.preventDefault();
-        if (mainIdx === 0) cycleOwnedWorld(-1);
-        else if (mainIdx === 1) {
-          mainWorldCursor = (mainWorldCursor + CIRCUITS.length - 1) % CIRCUITS.length;
-          applyMenuWorldPreview(mainWorldCursor);
-          refreshMainUI();
-          playTone(480, 0.04, "sine", 0.03);
-        }
+        if (mainIdx === 0) { e.preventDefault(); stepMainWorld(-1); }
       } else if (key === "ArrowRight" || code === 39) {
-        e.preventDefault();
-        if (mainIdx === 0) cycleOwnedWorld(1);
-        else if (mainIdx === 1) {
-          mainWorldCursor = (mainWorldCursor + 1) % CIRCUITS.length;
-          applyMenuWorldPreview(mainWorldCursor);
-          refreshMainUI();
-          playTone(520, 0.04, "sine", 0.03);
-        }
+        if (mainIdx === 0) { e.preventDefault(); stepMainWorld(1); }
       } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
         e.preventDefault(); ensureAudio(); mainBtns[mainIdx].click();
       }
