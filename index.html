@@ -4356,10 +4356,10 @@
   function pickSponsor() {
     var tMult = 1 + career.trackIdx * 0.35;
     var pool = [
-      { id: "drift", title: "ДРИФТ-ШОУ", desc: "Набрать 350 дрифта (+$" + Math.round(140 * tMult) + ")", target: 350, reward: Math.round(140 * tMult), done: false },
-      { id: "ko", title: "ПОДБИТЬ БОЛИД", desc: "Устроить 1 аварию сопернику (+$" + Math.round(160 * tMult) + ")", target: 1, reward: Math.round(160 * tMult), done: false },
-      { id: "clean", title: "ЧИСТЫЙ ПИЛОТАЖ", desc: "ТОП-3 без вылетов (+$" + Math.round(190 * tMult) + ")", target: 3, reward: Math.round(190 * tMult), done: false },
-      { id: "speed", title: "ОХОТА НА ЛИДЕРА", desc: "Обогнать цель гонки (+$" + Math.round(180 * tMult) + ")", target: 1, reward: Math.round(180 * tMult), done: false }
+      { id: "drift", title: "ДРИФТ-ШОУ", desc: "Набрать 350 дрифта (+$" + Math.round(40 * tMult) + ")", target: 350, reward: Math.round(40 * tMult), done: false },
+      { id: "ko", title: "ПОДБИТЬ БОЛИД", desc: "Устроить 1 аварию сопернику (+$" + Math.round(45 * tMult) + ")", target: 1, reward: Math.round(45 * tMult), done: false },
+      { id: "clean", title: "ЧИСТЫЙ ПИЛОТАЖ", desc: "ТОП-3 без вылетов (+$" + Math.round(55 * tMult) + ")", target: 3, reward: Math.round(55 * tMult), done: false },
+      { id: "speed", title: "ОХОТА НА ЛИДЕРА", desc: "Обогнать цель гонки (+$" + Math.round(50 * tMult) + ")", target: 1, reward: Math.round(50 * tMult), done: false }
     ];
     sponsorGoal = pool[(career.totalRaces + Math.floor(Math.random() * 2)) % pool.length];
     sponsorCard.classList.remove("done");
@@ -4927,8 +4927,8 @@
     c.pitCooldown = 8.0;
     pitBanner.classList.remove("visible");
     if (fast) {
-      raceEarnedBonus += 75;
-      showAlert("БЫСТРЫЙ ПИТ + РЕМОНТ! +$75", "#4ade80");
+      raceEarnedBonus += 20;
+      showAlert("БЫСТРЫЙ ПИТ + РЕМОНТ! +$20", "#4ade80");
       playSfx("boost", 0.25, 1.25);
       playTone(784, 0.22, "triangle", 0.08, 1046);
     } else {
@@ -5127,7 +5127,7 @@
               if (other.isPlayer && !car.isPlayer) {
                 raceTakedowns++;
                 career.takedowns++;
-                var expReward = car.isBounty ? 200 : 120;
+                var expReward = car.isBounty ? 60 : 30;
                 if (car.isBounty) car.bountyClaimed = true;
                 raceEarnedBonus += expReward;
                 showAlert("ВЗРЫВ СОПЕРНИКА! +$" + expReward, "#fb7185");
@@ -5139,7 +5139,7 @@
               if (other.isPlayer && !car.isPlayer) {
                 raceTakedowns++;
                 career.takedowns++;
-                var koReward = car.isBounty ? 140 : 70;
+                var koReward = car.isBounty ? 35 : 15;
                 if (car.isBounty) car.bountyClaimed = true;
                 raceEarnedBonus += koReward;
                 showAlert("ЗАНОС СОПЕРНИКА! +$" + koReward, "#fb923c");
@@ -5170,9 +5170,9 @@
     var basePrizes = [500, 320, 220, 150, 100, 60];
     var placeCash = Math.round((basePrizes[myRank - 1] || 60) * tierMult);
     var streakMult = 1 + Math.min(1.0, career.winStreak * 0.25);
-    var driftCash = Math.min(200, Math.floor(playerCar.driftScore / 10));
+    var driftCash = Math.min(60, Math.floor(playerCar.driftScore / 40));
     var bountyCar = bots[0];
-    if (!bountyCar.bountyClaimed && playerCar.progress > bountyCar.progress) raceEarnedBonus += 100;
+    if (!bountyCar.bountyClaimed && playerCar.progress > bountyCar.progress) raceEarnedBonus += 25;
     if (sponsorGoal && !sponsorGoal.done) {
       if (sponsorGoal.id === "clean" && myRank <= 3 && offTrackTime < 1.5) sponsorGoal.done = true;
       if (sponsorGoal.id === "speed" && playerCar.progress > bountyCar.progress) sponsorGoal.done = true;
@@ -5381,8 +5381,8 @@
       if (countdownTimer <= 0.4 && !startBoostApplied && (keys.up || keys.drift)) {
         startBoostApplied = true;
         playerCar.speed = 38;
-        raceEarnedBonus += 40;
-        showAlert("ИДЕАЛЬНЫЙ СТАРТ! +$40", "#4ade80");
+        raceEarnedBonus += 15;
+        showAlert("ИДЕАЛЬНЫЙ СТАРТ! +$15", "#4ade80");
         playSfx("boost", 0.35, 1.0);
       }
       if (countdownTimer <= 0) {
@@ -5421,7 +5421,7 @@
       overtakeCombo = Math.min(5, overtakeCombo + 1);
       overtakeTimer = 6.0;
       crowdBoostTimer = 3.0;
-      var oPay = 25 * overtakeCombo;
+      var oPay = 5 * overtakeCombo;
       raceEarnedBonus += oPay;
       showAlert("ОБГОН x" + overtakeCombo + "! +$" + oPay, "#38bdf8");
       playTone(620 + overtakeCombo * 60, 0.1, "triangle", 0.05);
