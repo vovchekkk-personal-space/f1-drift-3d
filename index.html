@@ -422,29 +422,30 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    padding-bottom: 8.5vh;
   }
   .main-col {
     width: min(560px, 50vw);
     display: flex;
     flex-direction: column;
-    gap: 1.8vh;
+    gap: 1.15vh;
   }
   .main-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     align-self: flex-start;
-    padding: 6px 14px;
+    padding: 5px 13px;
     border-radius: 999px;
     background: rgba(239, 68, 68, 0.18);
     border: 1px solid rgba(239, 68, 68, 0.48);
     color: #fca5a5;
     font-weight: 800;
-    font-size: clamp(11px, 1.05vw, 14px);
+    font-size: clamp(11px, 1.0vw, 13px);
     letter-spacing: 0.08em;
   }
   .main-logo {
-    font-size: clamp(36px, 4.5vw, 64px);
+    font-size: clamp(32px, 3.9vw, 56px);
     font-weight: 950;
     line-height: 1.02;
     letter-spacing: -0.02em;
@@ -454,17 +455,17 @@
   }
   .main-sub {
     color: #cbd5e1;
-    font-size: clamp(14px, 1.35vw, 19px);
-    line-height: 1.4;
+    font-size: clamp(12px, 1.18vw, 16px);
+    line-height: 1.35;
   }
   .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
+    gap: 9px;
   }
   .stat-tile {
-    padding: 10px 12px;
-    border-radius: 14px;
+    padding: 8px 11px;
+    border-radius: 13px;
     background: rgba(15, 23, 42, 0.85);
     border: 1px solid rgba(148, 163, 184, 0.25);
   }
@@ -475,26 +476,26 @@
     font-weight: 700;
   }
   .stat-tile strong {
-    font-size: clamp(16px, 1.55vw, 22px);
+    font-size: clamp(15px, 1.4vw, 20px);
     color: #4ade80;
     font-weight: 900;
   }
   .menu-nav {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: 6px;
+    gap: 8px;
+    margin-top: 2px;
   }
   .nav-btn {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 20px;
-    border-radius: 14px;
+    padding: 11px 18px;
+    border-radius: 13px;
     background: rgba(15, 23, 42, 0.88);
     border: 2px solid rgba(148, 163, 184, 0.25);
     color: #f8fafc;
-    font-size: clamp(16px, 1.55vw, 22px);
+    font-size: clamp(15px, 1.4vw, 20px);
     font-weight: 800;
     cursor: pointer;
     text-align: left;
@@ -532,6 +533,86 @@
   .main-preview p {
     color: #cbd5e1;
     font-size: clamp(12px, 1.05vw, 14px);
+  }
+  .worlds-card {
+    width: min(1160px, 94vw);
+    background: rgba(8, 12, 24, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 22px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+  }
+  .worlds-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .worlds-head h2 {
+    color: #38bdf8;
+    font-size: clamp(20px, 2.2vw, 30px);
+    font-weight: 950;
+  }
+  .worlds-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  .w-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 2px solid rgba(148, 163, 184, 0.22);
+    color: #f8fafc;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    min-height: 92px;
+  }
+  .w-card.locked {
+    opacity: 0.74;
+  }
+  .w-card.selected {
+    border-color: #22c55e;
+    background: rgba(20, 48, 36, 0.9);
+  }
+  .w-card.focused {
+    border-color: #facc15;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35);
+    transform: translateY(-2px);
+  }
+  .w-stripe {
+    height: 6px;
+    margin: -10px -12px 4px -12px;
+  }
+  .w-title {
+    font-size: clamp(12px, 1.02vw, 15px);
+    font-weight: 900;
+    line-height: 1.2;
+  }
+  .w-sub {
+    font-size: clamp(10px, 0.85vw, 12px);
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .w-badge {
+    font-size: clamp(10px, 0.88vw, 12px);
+    font-weight: 900;
+    color: #4ade80;
+  }
+  .w-card.buyable .w-badge {
+    color: #facc15;
+  }
+  .w-card.locked:not(.buyable) .w-badge {
+    color: #fb7185;
   }
 
   .garage-screen {
@@ -962,14 +1043,35 @@
         <div class="stat-tile"><span>СЕРИЯ</span><strong id="mStreak">x1.0</strong></div>
       </div>
       <div class="menu-nav" id="mainNav">
-        <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">Трасса 1</span></button>
+        <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 ▶</span></button>
+        <button class="nav-btn" data-a="worlds" type="button"><span>ВСЕ МИРЫ (15 ЛОКАЦИЙ)</span><span class="meta" id="mWorldsMeta">Открыто 1 / 15</span></button>
         <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta">Улучшить детали</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
       </div>
     </div>
-    <div class="main-preview">
-      <h4 id="mPreviewTitle">Трасса 1: Автодром Солнца</h4>
-      <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Наклонный вираж 14° · Линия пит-стопа открыта. Шины стираются за 2.2–2.7 круга!</p>
+    <div class="main-preview" id="mPreviewBox">
+      <h4 id="mPreviewTitle">1. Автодром Солнца</h4>
+      <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Кругов: 3 · Привод: FWD</p>
+    </div>
+  </div>
+
+  <div class="screen modal-screen" id="worldsScreen">
+    <div class="worlds-card">
+      <div class="worlds-head">
+        <div>
+          <h2>КАРТА МИРОВ ЧЕМПИОНАТА (15 ЛОКАЦИЙ)</h2>
+          <p id="wSubHint" style="color:#cbd5e1;font-size:clamp(12px,1.05vw,15px);margin-top:2px">Выбор мира (◀ ▶ ▲ ▼) · OK — выбрать/купить · Повторный OK — старт</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="pill track" id="wWinsPill">ПОБЕД #1: 0</div>
+          <div class="pill cash" id="wCashPill" style="font-size:17px;padding:7px 16px">$250</div>
+        </div>
+      </div>
+      <div class="worlds-grid" id="worldsGrid"></div>
+      <div style="display:flex;justify-content:center;gap:14px">
+        <button class="cta" id="wBtnRace" type="button">СТАРТ В ЭТОМ МИРЕ</button>
+        <button class="cta secondary" id="wBtnBack" type="button">НАЗАД В МЕНЮ</button>
+      </div>
     </div>
   </div>
 
@@ -1110,6 +1212,7 @@
   var musicBtn = document.getElementById("musicBtn");
 
   var mainScreen = document.getElementById("mainScreen");
+  var worldsScreen = document.getElementById("worldsScreen");
   var garageScreen = document.getElementById("garageScreen");
   var settingsScreen = document.getElementById("settingsScreen");
   var pauseScreen = document.getElementById("pauseScreen");
@@ -1120,10 +1223,18 @@
   var mWins = document.getElementById("mWins");
   var mStreak = document.getElementById("mStreak");
   var mTrackMeta = document.getElementById("mTrackMeta");
+  var mWorldsMeta = document.getElementById("mWorldsMeta");
   var mGfxMeta = document.getElementById("mGfxMeta");
   var mPreviewTitle = document.getElementById("mPreviewTitle");
   var mPreviewDesc = document.getElementById("mPreviewDesc");
   var mainBtns = document.querySelectorAll("#mainNav .nav-btn");
+
+  var worldsGrid = document.getElementById("worldsGrid");
+  var wWinsPill = document.getElementById("wWinsPill");
+  var wCashPill = document.getElementById("wCashPill");
+  var wSubHint = document.getElementById("wSubHint");
+  var wBtnRace = document.getElementById("wBtnRace");
+  var wBtnBack = document.getElementById("wBtnBack");
 
   var garageTrackBox = document.getElementById("garageTrackBox");
   var gTrackName = document.getElementById("gTrackName");
@@ -2675,6 +2786,7 @@
   var uiScreen = "main";
   var state = "menu";
   var mainIdx = 0, garageRow = 2, garageMode = 0, partCursor = 0, paintCursor = 0, gActionIdx = 0;
+  var worldCursor = 0, worldsFocusRow = 0, worldActionIdx = 0;
   var settingsIdx = 0, pauseIdx = 0, podIdx = 0, returnFromSettings = "main";
 
   var countdownTimer = 0, startBoostApplied = false, raceTime = 0, offTrackTime = 0, podiumTimer = 0;
@@ -2923,6 +3035,7 @@
     }
     if (scr !== "garage" && gl) rebuildPlayerCarMeshes();
     mainScreen.classList.toggle("active", scr === "main");
+    worldsScreen.classList.toggle("active", scr === "worlds");
     garageScreen.classList.toggle("active", scr === "garage");
     settingsScreen.classList.toggle("active", scr === "settings");
     pauseScreen.classList.toggle("active", scr === "pause");
@@ -2934,7 +3047,22 @@
     minimapBox.classList.toggle("hidden", !inRace);
     hintBar.innerHTML = inRace
       ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Задний ход</span><span><b>OK / 1</b> ТУРБО (ERS)</span><span><b>Пит-бокс #3</b> Справа · 4.2с</span><span><b>Назад</b> Пауза</span>'
-      : '<span><b>◀ ▶</b> Выбор / Переключение</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Купить / Подтвердить</span><span><b>9</b> Звук + Музыка</span><span><b>Назад</b> Выход</span>';
+      : '<span><b>◀ ▶</b> Выбор / Мир</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>9</b> Звук + Музыка</span><span><b>Назад</b> Выход</span>';
+  }
+
+  function cycleOwnedWorld(delta) {
+    var ownedList = [];
+    for (var i = 0; i < CIRCUITS.length; i++) {
+      if (isTrackOwned(i)) ownedList.push(i);
+    }
+    if (ownedList.length <= 1) return;
+    var pos = ownedList.indexOf(career.trackIdx);
+    if (pos < 0) pos = 0;
+    career.trackIdx = ownedList[(pos + delta + ownedList.length) % ownedList.length];
+    saveCareer();
+    if (gl && track.length > 0) { buildTrackMeshes(); skyDirty = true; }
+    refreshMainUI();
+    playTone(delta > 0 ? 520 : 480, 0.05, "sine", 0.03);
   }
 
   function refreshMainUI() {
@@ -2942,15 +3070,92 @@
     mRank.textContent = rankLabel();
     mWins.textContent = String(career.wins);
     mStreak.textContent = "x" + (1 + Math.min(1.0, career.winStreak * 0.25)).toFixed(1);
-    var circ = CIRCUITS[career.trackIdx];
-    mTrackMeta.textContent = "Трасса " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
+    var circ = CIRCUITS[career.trackIdx] || CIRCUITS[0];
+    var ownedCount = career.ownedTracks.length;
+    var canBuyNew = false;
+    for (var ci = 1; ci < CIRCUITS.length; ci++) {
+      if (!isTrackOwned(ci) && career.wins >= CIRCUITS[ci].reqWins && career.money >= trackCost(ci)) { canBuyNew = true; break; }
+    }
+    mTrackMeta.textContent = "◀ " + (career.trackIdx + 1) + "/" + CIRCUITS.length + " · " + circ.name.replace(/^\d+\.\s*/, "") + " ▶";
+    if (mWorldsMeta) {
+      mWorldsMeta.textContent = canBuyNew ? ("Доступна покупка! (" + ownedCount + "/15)") : ("Открыто " + ownedCount + " / " + CIRCUITS.length);
+      mWorldsMeta.style.color = canBuyNew ? "#facc15" : "";
+    }
     mGfxMeta.textContent = ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
     mPreviewTitle.textContent = circ.name;
-    mPreviewDesc.textContent = circ.diff + " · Кругов: " + circ.laps + " · Привод: " + (career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD");
+    mPreviewDesc.textContent = circ.diff + " · Кругов: " + circ.laps + " · Нажмите «ВСЕ МИРЫ», чтобы открыть новые локации";
     cashPill.textContent = "$" + career.money;
     trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
     if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
     for (var i = 0; i < mainBtns.length; i++) mainBtns[i].classList.toggle("focused", i === mainIdx);
+  }
+
+  function renderWorldsUI() {
+    wWinsPill.textContent = "ПОБЕД #1: " + career.wins;
+    wCashPill.textContent = "$" + career.money;
+    var html = "";
+    for (var i = 0; i < CIRCUITS.length; i++) {
+      var c = CIRCUITS[i];
+      var owned = isTrackOwned(i);
+      var cost = trackCost(i);
+      var buyable = !owned && career.wins >= c.reqWins && career.money >= cost;
+      var cls = "w-card" + (owned ? "" : " locked") + (buyable ? " buyable" : "") + (i === career.trackIdx ? " selected" : "") + (worldsFocusRow === 0 && i === worldCursor ? " focused" : "");
+      var badge = i === career.trackIdx ? "ВЫБРАНО ✓" : (owned ? "ОТКРЫТО · OK" : (buyable ? ("КУПИТЬ $" + cost) : (career.wins >= c.reqWins ? ("НУЖНО $" + cost) : ("🔒 " + career.wins + "/" + c.reqWins + " поб. · $" + cost))));
+      html += '<button class="' + cls + '" data-wi="' + i + '" type="button">';
+      html += '<div class="w-stripe" style="background:linear-gradient(90deg,' + c.skyTop + ',' + c.skyBot + ')"></div>';
+      html += '<div class="w-title">' + c.name + '</div>';
+      html += '<div class="w-sub">' + c.laps + ' круга · ' + (c.night ? 'Ночь' : 'День') + '</div>';
+      html += '<div class="w-badge">' + badge + '</div>';
+      html += '</button>';
+    }
+    worldsGrid.innerHTML = html;
+    wBtnRace.classList.toggle("focused", worldsFocusRow === 1 && worldActionIdx === 0);
+    wBtnBack.classList.toggle("focused", worldsFocusRow === 1 && worldActionIdx === 1);
+
+    var curC = CIRCUITS[worldCursor] || CIRCUITS[0];
+    wSubHint.textContent = curC.diff + " · " + (isTrackOwned(worldCursor) ? "OK выбрать · повторный OK — старт" : ("Требуется побед #1: " + curC.reqWins + " · Цена $" + trackCost(worldCursor)));
+
+    var cards = worldsGrid.querySelectorAll(".w-card");
+    for (var j = 0; j < cards.length; j++) {
+      cards[j].addEventListener("click", function () {
+        ensureAudio();
+        var wi = Number(this.getAttribute("data-wi"));
+        worldsFocusRow = 0;
+        worldCursor = wi;
+        selectOrBuyWorld(wi, true);
+      });
+    }
+  }
+
+  function selectOrBuyWorld(idx, allowRace) {
+    if (isTrackOwned(idx)) {
+      if (allowRace && career.trackIdx === idx) {
+        startRace(false);
+        return;
+      }
+      career.trackIdx = idx;
+      saveCareer();
+      if (gl && track.length > 0) { buildTrackMeshes(); skyDirty = true; }
+      refreshMainUI();
+      renderWorldsUI();
+      playTone(580, 0.08, "triangle", 0.05);
+      return;
+    }
+    var c = CIRCUITS[idx];
+    var cost = trackCost(idx);
+    if (career.wins < c.reqWins || career.money < cost) {
+      playTone(140, 0.18, "sawtooth", 0.06);
+      renderWorldsUI();
+      return;
+    }
+    career.money -= cost;
+    career.ownedTracks.push(idx);
+    career.trackIdx = idx;
+    saveCareer();
+    if (gl && track.length > 0) { buildTrackMeshes(); skyDirty = true; }
+    refreshMainUI();
+    renderWorldsUI();
+    playTone(660, 0.16, "triangle", 0.08, 990);
   }
 
   function buildPartDots() {
@@ -4625,10 +4830,15 @@
       ensureAudio();
       var act = this.getAttribute("data-a");
       if (act === "race") startRace(false);
+      else if (act === "worlds") { worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); }
       else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
       else { returnFromSettings = "main"; settingsIdx = 0; showScreen("settings"); renderSettingsUI(); }
     });
   }
+  wBtnRace.addEventListener("click", function () { ensureAudio(); startRace(false); });
+  wBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
+  var mPreviewBox = document.getElementById("mPreviewBox");
+  if (mPreviewBox) mPreviewBox.addEventListener("click", function () { ensureAudio(); worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); });
   for (var pb = 0; pb < pauseBtns.length; pb++) {
     pauseBtns[pb].addEventListener("click", function () {
       ensureAudio();
@@ -4665,10 +4875,64 @@
     var code = e.keyCode || e.which, key = e.key || "";
 
     if (uiScreen === "main") {
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); mainIdx = (mainIdx + 2) % 3; refreshMainUI(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); mainIdx = (mainIdx + 1) % 3; refreshMainUI(); }
+      if (key === "ArrowUp" || code === 38) { e.preventDefault(); mainIdx = (mainIdx + 3) % 4; refreshMainUI(); }
+      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); mainIdx = (mainIdx + 1) % 4; refreshMainUI(); }
+      else if ((key === "ArrowLeft" || code === 37) && (mainIdx === 0 || mainIdx === 1)) { e.preventDefault(); cycleOwnedWorld(-1); }
+      else if ((key === "ArrowRight" || code === 39) && (mainIdx === 0 || mainIdx === 1)) { e.preventDefault(); cycleOwnedWorld(1); }
       else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
         e.preventDefault(); ensureAudio(); mainBtns[mainIdx].click();
+      }
+      return;
+    }
+
+    if (uiScreen === "worlds") {
+      if (key === "ArrowLeft" || code === 37) {
+        e.preventDefault();
+        if (worldsFocusRow === 0) {
+          var rowBaseL = Math.floor(worldCursor / 5) * 5;
+          worldCursor = rowBaseL + (worldCursor - rowBaseL + 4) % 5;
+        } else {
+          worldActionIdx = 0;
+        }
+        renderWorldsUI(); playTone(480, 0.04, "sine", 0.03);
+      } else if (key === "ArrowRight" || code === 39) {
+        e.preventDefault();
+        if (worldsFocusRow === 0) {
+          var rowBaseR = Math.floor(worldCursor / 5) * 5;
+          worldCursor = rowBaseR + (worldCursor - rowBaseR + 1) % 5;
+        } else {
+          worldActionIdx = 1;
+        }
+        renderWorldsUI(); playTone(520, 0.04, "sine", 0.03);
+      } else if (key === "ArrowUp" || code === 38) {
+        e.preventDefault();
+        if (worldsFocusRow === 1) {
+          worldsFocusRow = 0;
+          worldCursor = 10 + (worldActionIdx === 0 ? 1 : 3);
+        } else if (worldCursor < 5) {
+          worldsFocusRow = 1;
+        } else {
+          worldCursor -= 5;
+        }
+        renderWorldsUI(); playTone(500, 0.04, "sine", 0.03);
+      } else if (key === "ArrowDown" || code === 40) {
+        e.preventDefault();
+        if (worldsFocusRow === 1) {
+          worldsFocusRow = 0;
+          worldCursor = worldActionIdx === 0 ? 1 : 3;
+        } else if (worldCursor >= 10) {
+          worldsFocusRow = 1;
+        } else {
+          worldCursor += 5;
+        }
+        renderWorldsUI(); playTone(500, 0.04, "sine", 0.03);
+      } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
+        e.preventDefault(); ensureAudio();
+        if (worldsFocusRow === 0) selectOrBuyWorld(worldCursor, true);
+        else if (worldActionIdx === 0) startRace(false);
+        else { showScreen("main"); refreshMainUI(); }
+      } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
+        e.preventDefault(); showScreen("main"); refreshMainUI();
       }
       return;
     }
