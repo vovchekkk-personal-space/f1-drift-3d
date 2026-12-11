@@ -597,10 +597,10 @@
     justify-content: space-between;
   }
   .w-card.locked .w-art img {
-    filter: saturate(0.88) brightness(0.92);
+    filter: none;
   }
   .w-card.locked {
-    opacity: 0.84;
+    opacity: 1;
   }
   .w-card.selected {
     border-color: #22c55e;
@@ -1489,12 +1489,12 @@
     { id: "volcano", name: "12. Кратер Вулкана (Лава)", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, skyTop: "#1a0402", skyBot: "#9a3412", fogCol: [0.36, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.12, 0.11, 0.13], curbA: [0.98, 0.34, 0.06], curbAE: [0.65, 0.16, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [0.98, 0.36, 0.05] },
     { id: "space", name: "13. Орбита Сатурна (Космос)", diff: "★★★★★★★ · Вакуум, астероиды и кольца", reqWins: 68, laps: 5, night: true, stars: true, skyTop: "#000105", skyBot: "#0f172a", fogCol: [0.03, 0.04, 0.09], grassCol: [0.11, 0.13, 0.18], roadCol: [0.18, 0.20, 0.26], curbA: [0.38, 0.78, 0.98], curbAE: [0.14, 0.34, 0.55], curbB: [0.85, 0.88, 0.96], glowEm: [0.35, 0.78, 0.98] },
     { id: "quantum", name: "14. Квантовый Горизонт", diff: "★★★★★★★★ · Мир кристаллов", reqWins: 84, laps: 5, night: true, stars: true, skyTop: "#0d0221", skyBot: "#4c1d95", fogCol: [0.22, 0.08, 0.42], grassCol: [0.08, 0.05, 0.16], roadCol: [0.12, 0.10, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.38, 0.12, 0.65], curbB: [0.22, 0.96, 0.78], glowEm: [0.68, 0.28, 0.98] },
-    { id: "sun", name: "15. Корона Солнца · ИМБА", diff: "👑 ФИНАЛ 100 ПОБЕД · Поверхность Звезды", reqWins: 100, laps: 5, night: false, stars: false, skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.58, 0.14], grassCol: [0.68, 0.26, 0.04], roadCol: [0.26, 0.16, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.78, 0.56, 0.12], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.76, 0.18] }
+    { id: "sun", name: "15. Корона Солнца · ИМБА", diff: "👑 ФИНАЛ · Поверхность Звезды (~100 побед)", reqWins: 0, laps: 5, night: false, stars: false, skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.58, 0.14], grassCol: [0.68, 0.26, 0.04], roadCol: [0.26, 0.16, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.78, 0.56, 0.12], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.76, 0.18] }
   ];
 
   function trackCost(idx) {
     if (idx <= 0) return 0;
-    return Math.round((240 * Math.pow(1.62, idx - 1)) / 10) * 10;
+    return Math.round((300 * Math.pow(1.62, idx - 1)) / 10) * 10;
   }
 
   var career = {
@@ -3272,16 +3272,16 @@
     var ownedCount = career.ownedTracks.length;
     var canBuyNew = false;
     for (var ci = 1; ci < CIRCUITS.length; ci++) {
-      if (!isTrackOwned(ci) && career.wins >= CIRCUITS[ci].reqWins && career.money >= trackCost(ci)) { canBuyNew = true; break; }
+      if (!isTrackOwned(ci) && career.money >= trackCost(ci)) { canBuyNew = true; break; }
     }
     mTrackMeta.textContent = "◀ " + (career.trackIdx + 1) + "/" + CIRCUITS.length + " · " + circ.name.replace(/^\d+\.\s*/, "") + " ▶";
     var wPickC = CIRCUITS[mainWorldCursor] || CIRCUITS[0];
     var wPickOwned = isTrackOwned(mainWorldCursor);
     var wPickCost = trackCost(mainWorldCursor);
-    var wPickBuyable = !wPickOwned && career.wins >= wPickC.reqWins && career.money >= wPickCost;
+    var wPickBuyable = !wPickOwned && career.money >= wPickCost;
     var wPickStatus = mainWorldCursor === career.trackIdx
       ? "ВЫБРАНО ✓"
-      : (wPickOwned ? "ОТКРЫТО · OK" : (wPickBuyable ? ("КУПИТЬ $" + wPickCost) : (career.wins >= wPickC.reqWins ? ("НУЖНО $" + wPickCost) : ("🔒 " + career.wins + "/" + wPickC.reqWins + " поб. · $" + wPickCost))));
+      : (wPickOwned ? "КУПЛЕНО · OK" : (wPickBuyable ? ("КУПИТЬ $" + wPickCost) : ("НУЖНО $" + wPickCost)));
     if (mWorldPickMeta) {
       mWorldPickMeta.textContent = "◀ " + (mainWorldCursor + 1) + "/15 · " + wPickC.name.replace(/^\d+\.\s*/, "") + " (" + wPickStatus + ") ▶";
       mWorldPickMeta.style.color = wPickOwned ? "#4ade80" : (wPickBuyable ? "#facc15" : "#fca5a5");
@@ -3294,7 +3294,7 @@
     var showIdx = mainIdx === 1 ? mainWorldCursor : career.trackIdx;
     var showC = CIRCUITS[showIdx] || CIRCUITS[0];
     mPreviewTitle.textContent = showC.name;
-    mPreviewDesc.textContent = showC.diff + " · Кругов: " + showC.laps + " · " + (isTrackOwned(showIdx) ? (showIdx === career.trackIdx ? "Выбранный мир" : "Открыт · нажмите OK") : ("Побед #1: " + showC.reqWins + " · $" + trackCost(showIdx)));
+    mPreviewDesc.textContent = showC.diff + " · Кругов: " + showC.laps + " · " + (isTrackOwned(showIdx) ? (showIdx === career.trackIdx ? "Выбранный мир" : "Куплен · нажмите OK") : ("Цена: $" + trackCost(showIdx)));
     cashPill.textContent = "$" + career.money;
     trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
     if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
@@ -3436,7 +3436,7 @@
     }
     var c = CIRCUITS[idx];
     var cost = trackCost(idx);
-    if (career.wins < c.reqWins || career.money < cost) {
+    if (career.money < cost) {
       playTone(140, 0.18, "sawtooth", 0.06);
       refreshMainUI();
       return false;
@@ -3460,9 +3460,9 @@
       var c = CIRCUITS[i];
       var owned = isTrackOwned(i);
       var cost = trackCost(i);
-      var buyable = !owned && career.wins >= c.reqWins && career.money >= cost;
+      var buyable = !owned && career.money >= cost;
       var cls = "w-card" + (owned ? "" : " locked") + (buyable ? " buyable" : "") + (i === career.trackIdx ? " selected" : "") + (worldsFocusRow === 0 && i === worldCursor ? " focused" : "");
-      var badge = i === career.trackIdx ? "В ИГРЕ ✓" : (owned ? "ОТКРЫТО · 5 ФОТО" : (buyable ? ("ДОСТУПЕН $" + cost) : ("🔒 " + career.wins + "/" + c.reqWins + " поб.")));
+      var badge = i === career.trackIdx ? "В ИГРЕ ✓ · 5 ФОТО" : (owned ? "КУПЛЕНО · 5 ФОТО" : (buyable ? ("ДОСТУПЕН $" + cost + " · 5 ФОТО") : ("$" + cost + " · СМОТРЕТЬ 5 ФОТО")));
       html += '<button class="' + cls + '" data-wi="' + i + '" type="button">';
       html += '<div class="w-art"><img src="shots/' + c.id + '_3.jpg" data-wi="' + i + '" alt="' + c.name + '"></div>';
       html += '<div class="w-body">';
@@ -3476,7 +3476,7 @@
     wBtnBack.classList.toggle("focused", worldsFocusRow === 1);
 
     var curC = CIRCUITS[worldCursor] || CIRCUITS[0];
-    wSubHint.textContent = curC.name + " · OK / клик — 5 фото мира (выбор и покупка только в главном меню)";
+    wSubHint.textContent = curC.name + " · OK / клик — 5 фото любого мира (покупка за деньги только в главном меню)";
 
     var imgs = worldsGrid.querySelectorAll(".w-art img");
     for (var im = 0; im < imgs.length; im++) {
@@ -3521,7 +3521,7 @@
         playTone(500, 0.04, "sine", 0.03);
       });
     }
-    var st = isTrackOwned(galleryWorldIdx) ? "Открыто" : ("Откроется на " + c.reqWins + " поб. за $" + trackCost(galleryWorldIdx));
+    var st = isTrackOwned(galleryWorldIdx) ? "Куплено · выбор в главном меню" : ("Покупка за деньги в главном меню: $" + trackCost(galleryWorldIdx));
     galDesc.textContent = (WORLD_STORIES[c.id] || c.diff) + " [" + st + "]";
   }
 
@@ -3629,7 +3629,7 @@
     }
     var circ = CIRCUITS[idx];
     var cost = trackCost(idx);
-    if (career.wins < circ.reqWins || career.money < cost) {
+    if (career.money < cost) {
       playTone(140, 0.18, "sawtooth", 0.06);
       renderGarageUI();
       return false;
@@ -3654,11 +3654,8 @@
     if (owned) {
       gTrackDiff.textContent = circ.diff + (garageTrackCursor === career.trackIdx ? " · ВЫБРАНО" : " · OK ВЫБРАТЬ");
       gTrackDiff.style.color = "#4ade80";
-    } else if (career.wins < circ.reqWins) {
-      gTrackDiff.textContent = "🔒 Побед #1: " + career.wins + "/" + circ.reqWins + " · $" + cost;
-      gTrackDiff.style.color = "#fb7185";
     } else if (career.money < cost) {
-      gTrackDiff.textContent = "🔓 Нужно $" + cost + " (Побед хватит!)";
+      gTrackDiff.textContent = "🔒 Нужно $" + cost;
       gTrackDiff.style.color = "#facc15";
     } else {
       gTrackDiff.textContent = "🔓 ЖМИ OK КУПИТЬ ТРАССУ ($" + cost + ")!";
@@ -3737,7 +3734,7 @@
       { label: "Сложность ботов AI", val: ["Новичок", "Профи", "Чемпион F1"][career.aiDifficulty] },
       { label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
       { label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
-      { label: "Режим газа", val: ["Ручной (▲ Газ)", "Фикс. скорость (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
+      { label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
       { label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
       { label: "Громкость эффектов", val: ["Выкл", "Тихо", "Норма", "Громко"][career.soundVol] }
     ];
@@ -4243,13 +4240,10 @@
     } else if (gasOn) {
       if (c.speed < 0) c.speed = Math.min(0, c.speed + 54 * dt);
       else c.speed += (maxSpd - c.speed) * Math.min(1, dt * (c.ersActive ? 2.95 * drivetrainAccel : drivetrainAccel) * fwdWetPenalty);
-    } else if (career.gasMode === 1) {
-      if (c.speed < 0) c.speed = Math.min(0, c.speed + 18 * dt);
-      else if (onGrass) c.speed = Math.max(0, c.speed - 28 * dt);
-      else if (c.speed > maxSpd) c.speed = Math.max(maxSpd, c.speed - 14 * dt);
     } else {
-      if (c.speed > 0) c.speed = Math.max(0, c.speed - 5.2 * dt);
-      else c.speed = Math.min(0, c.speed + 18 * dt);
+      if (c.speed < 0) c.speed = Math.min(0, c.speed + 18 * dt);
+      else if (onGrass) c.speed = Math.max(0, c.speed - 18 * dt);
+      else if (career.gasMode !== 1) c.speed = Math.max(0, c.speed - 5.2 * dt);
     }
 
     var latLoad = (c.speed > 0 ? (c.speed * c.speed / 2520) : 0) * Math.abs(c.steer) * (weatherState === "rain" ? 1.52 : 1.0);
@@ -4606,7 +4600,7 @@
     else if (myRank > 3) career.winStreak = 0;
     var unlockMsg = "";
     for (var ciu = 1; ciu < CIRCUITS.length; ciu++) {
-      if (!isTrackOwned(ciu) && career.wins >= CIRCUITS[ciu].reqWins && career.money >= trackCost(ciu)) {
+      if (!isTrackOwned(ciu) && career.money >= trackCost(ciu)) {
         unlockMsg = "<br><b>ДОСТУПНА ПОКУПКА ТРАССЫ: " + CIRCUITS[ciu].name + " ($" + trackCost(ciu) + ")!</b>";
       }
     }
