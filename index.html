@@ -38,6 +38,12 @@
   #skyCanvas {
     pointer-events: none;
   }
+  #worldOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: background 0.25s ease;
+  }
   .hud {
     position: absolute;
     top: 1.5vh;
@@ -1085,6 +1091,7 @@
 <div class="stage">
   <canvas id="skyCanvas"></canvas>
   <canvas id="glCanvas"></canvas>
+  <div id="worldOverlay"></div>
 
   <div class="hud hidden" id="raceHud">
     <div class="brand">
@@ -1475,21 +1482,21 @@
   var MAX_PART_LV = 7;
 
   var CIRCUITS = [
-    { id: "sunny", name: "1. Автодром Солнца", diff: "★☆☆☆☆ · Учебный автодром", reqWins: 0, laps: 3, night: false, stars: false, skyTop: "#0f1e42", skyBot: "#38bdf8", fogCol: [0.22, 0.74, 0.97], grassCol: [0.10, 0.36, 0.16], roadCol: [0.17, 0.19, 0.23], curbA: [0.88, 0.16, 0.18], curbAE: null, curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.5, 0.2] },
-    { id: "dunes", name: "2. Зандворт Дюны-Pro", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, skyTop: "#134e6f", skyBot: "#67e8f9", fogCol: [0.40, 0.85, 0.96], grassCol: [0.58, 0.48, 0.26], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
-    { id: "britain", name: "3. Сильверстоун Дождь", diff: "★★☆☆☆ · Туманный Альбион", reqWins: 2, laps: 3, night: false, stars: false, skyTop: "#152038", skyBot: "#64748b", fogCol: [0.32, 0.38, 0.48], grassCol: [0.08, 0.28, 0.14], roadCol: [0.13, 0.15, 0.19], curbA: [0.16, 0.56, 0.92], curbAE: null, curbB: [0.92, 0.95, 0.98], glowEm: [0.2, 0.4, 0.7] },
-    { id: "sakura", name: "4. Сузука Сакура-GP", diff: "★★★☆☆ · Закат над Фудзи", reqWins: 4, laps: 3, night: false, stars: false, skyTop: "#3b173c", skyBot: "#fb7185", fogCol: [0.65, 0.35, 0.48], grassCol: [0.16, 0.32, 0.22], roadCol: [0.15, 0.16, 0.20], curbA: [0.98, 0.42, 0.64], curbAE: [0.18, 0.04, 0.10], curbB: [0.98, 0.94, 0.96], glowEm: [0.7, 0.3, 0.45] },
-    { id: "neon", name: "5. Ночной Неон Гран-При", diff: "★★★☆☆ · Ночной свет огней", reqWins: 6, laps: 3, night: true, stars: true, skyTop: "#09061e", skyBot: "#311042", fogCol: [0.19, 0.06, 0.26], grassCol: [0.05, 0.14, 0.18], roadCol: [0.11, 0.13, 0.18], curbA: [0.14, 0.84, 0.96], curbAE: [0.04, 0.24, 0.30], curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.75, 0.95] },
-    { id: "canyon", name: "6. Пыльный Каньон Невады", diff: "★★★★☆ · Красные скалы", reqWins: 9, laps: 4, night: false, stars: false, skyTop: "#451a03", skyBot: "#fb923c", fogCol: [0.72, 0.42, 0.22], grassCol: [0.56, 0.24, 0.12], roadCol: [0.22, 0.18, 0.16], curbA: [0.98, 0.72, 0.16], curbAE: null, curbB: [0.96, 0.90, 0.82], glowEm: [0.6, 0.3, 0.1] },
-    { id: "alps", name: "7. Альпийский Ледник", diff: "★★★★☆ · Снежный перевал", reqWins: 13, laps: 4, night: false, stars: false, skyTop: "#0c4a6e", skyBot: "#bae6fd", fogCol: [0.65, 0.84, 0.96], grassCol: [0.78, 0.88, 0.96], roadCol: [0.22, 0.26, 0.34], curbA: [0.12, 0.68, 0.98], curbAE: [0.04, 0.14, 0.24], curbB: [0.98, 0.99, 1.0], glowEm: [0.35, 0.75, 0.98] },
-    { id: "nyc", name: "8. Нью-Йорк Манхэттен", diff: "★★★★★ · Небоскрёбы и Таймс-Сквер", reqWins: 18, laps: 4, night: true, stars: true, skyTop: "#060b19", skyBot: "#1e293b", fogCol: [0.10, 0.14, 0.22], grassCol: [0.10, 0.12, 0.16], roadCol: [0.14, 0.15, 0.18], curbA: [0.98, 0.80, 0.14], curbAE: [0.25, 0.18, 0.02], curbB: [0.92, 0.94, 0.98], glowEm: [0.95, 0.78, 0.25] },
-    { id: "ocean", name: "9. Подводный Купол Атлантиды", diff: "★★★★★ · Глубина океана и кораллы", reqWins: 24, laps: 4, night: false, stars: false, skyTop: "#021e28", skyBot: "#0891b2", fogCol: [0.04, 0.36, 0.46], grassCol: [0.32, 0.36, 0.28], roadCol: [0.08, 0.18, 0.24], curbA: [0.12, 0.92, 0.86], curbAE: [0.06, 0.32, 0.30], curbB: [0.96, 0.45, 0.72], glowEm: [0.18, 0.92, 0.85] },
-    { id: "sahara", name: "10. Огненная Буря Сахары", diff: "★★★★★ · Песчаные барханы", reqWins: 32, laps: 4, night: false, stars: false, skyTop: "#7c2d12", skyBot: "#fde047", fogCol: [0.85, 0.62, 0.26], grassCol: [0.76, 0.56, 0.24], roadCol: [0.24, 0.19, 0.15], curbA: [0.92, 0.24, 0.14], curbAE: null, curbB: [0.98, 0.92, 0.74], glowEm: [0.75, 0.45, 0.12] },
-    { id: "tokyo", name: "11. Кибер-Токио 2099", diff: "★★★★★★ · Лазерный мегаполис", reqWins: 42, laps: 4, night: true, stars: true, skyTop: "#130428", skyBot: "#831843", fogCol: [0.28, 0.06, 0.34], grassCol: [0.06, 0.06, 0.12], roadCol: [0.09, 0.10, 0.15], curbA: [0.96, 0.18, 0.72], curbAE: [0.42, 0.06, 0.28], curbB: [0.14, 0.92, 0.98], glowEm: [0.92, 0.22, 0.75] },
-    { id: "volcano", name: "12. Кратер Вулкана (Лава)", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, skyTop: "#1a0402", skyBot: "#9a3412", fogCol: [0.36, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.12, 0.11, 0.13], curbA: [0.98, 0.34, 0.06], curbAE: [0.65, 0.16, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [0.98, 0.36, 0.05] },
-    { id: "space", name: "13. Орбита Сатурна (Космос)", diff: "★★★★★★★ · Вакуум, астероиды и кольца", reqWins: 68, laps: 5, night: true, stars: true, skyTop: "#000105", skyBot: "#0f172a", fogCol: [0.03, 0.04, 0.09], grassCol: [0.11, 0.13, 0.18], roadCol: [0.18, 0.20, 0.26], curbA: [0.38, 0.78, 0.98], curbAE: [0.14, 0.34, 0.55], curbB: [0.85, 0.88, 0.96], glowEm: [0.35, 0.78, 0.98] },
-    { id: "quantum", name: "14. Квантовый Горизонт", diff: "★★★★★★★★ · Мир кристаллов", reqWins: 84, laps: 5, night: true, stars: true, skyTop: "#0d0221", skyBot: "#4c1d95", fogCol: [0.22, 0.08, 0.42], grassCol: [0.08, 0.05, 0.16], roadCol: [0.12, 0.10, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.38, 0.12, 0.65], curbB: [0.22, 0.96, 0.78], glowEm: [0.68, 0.28, 0.98] },
-    { id: "sun", name: "15. Корона Солнца · ИМБА", diff: "👑 ФИНАЛ · Поверхность Звезды (~100 побед)", reqWins: 0, laps: 5, night: false, stars: false, skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.58, 0.14], grassCol: [0.68, 0.26, 0.04], roadCol: [0.26, 0.16, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.78, 0.56, 0.12], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.76, 0.18] }
+    { id: "sunny", name: "1. Автодром Солнца", diff: "★☆☆☆☆ · Учебный автодром", reqWins: 0, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0e2954", skyBot: "#60a5fa", fogCol: [0.32, 0.72, 0.96], grassCol: [0.11, 0.38, 0.16], roadCol: [0.17, 0.19, 0.23], curbA: [0.88, 0.16, 0.18], curbAE: null, curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.5, 0.2] },
+    { id: "dunes", name: "2. Зандворт Дюны-Pro", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0c4a6e", skyBot: "#7dd3fc", fogCol: [0.42, 0.80, 0.96], grassCol: [0.64, 0.52, 0.28], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
+    { id: "britain", name: "3. Сильверстоун Дождь", diff: "★★☆☆☆ · Туманный Альбион", reqWins: 2, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0f172a", skyBot: "#475569", fogCol: [0.24, 0.30, 0.39], grassCol: [0.08, 0.26, 0.14], roadCol: [0.12, 0.14, 0.18], curbA: [0.16, 0.56, 0.92], curbAE: null, curbB: [0.92, 0.95, 0.98], glowEm: [0.2, 0.4, 0.7] },
+    { id: "sakura", name: "4. Сузука Сакура-GP", diff: "★★★☆☆ · Закат над Фудзи", reqWins: 4, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#311036", skyBot: "#fb7185", fogCol: [0.68, 0.36, 0.50], grassCol: [0.16, 0.32, 0.22], roadCol: [0.15, 0.16, 0.20], curbA: [0.98, 0.42, 0.64], curbAE: [0.18, 0.04, 0.10], curbB: [0.98, 0.94, 0.96], glowEm: [0.7, 0.3, 0.45] },
+    { id: "neon", name: "5. Ночной Неон Гран-При", diff: "★★★☆☆ · Ночной свет огней", reqWins: 6, laps: 3, night: true, stars: true, groundMode: "grass", skyTop: "#08041c", skyBot: "#2e1065", fogCol: [0.16, 0.05, 0.28], grassCol: [0.05, 0.11, 0.18], roadCol: [0.10, 0.12, 0.18], curbA: [0.14, 0.86, 0.98], curbAE: [0.06, 0.32, 0.40], curbB: [0.94, 0.96, 0.98], glowEm: [0.25, 0.85, 1.0] },
+    { id: "canyon", name: "6. Пыльный Каньон Невады", diff: "★★★★☆ · Красные скалы", reqWins: 9, laps: 4, night: false, stars: false, groundMode: "grass", skyTop: "#451a03", skyBot: "#fb923c", fogCol: [0.76, 0.42, 0.20], grassCol: [0.58, 0.24, 0.11], roadCol: [0.22, 0.18, 0.16], curbA: [0.98, 0.72, 0.16], curbAE: null, curbB: [0.96, 0.90, 0.82], glowEm: [0.6, 0.3, 0.1] },
+    { id: "alps", name: "7. Альпийский Ледник", diff: "★★★★☆ · Снежный перевал", reqWins: 13, laps: 4, night: false, stars: true, groundMode: "grass", skyTop: "#082f49", skyBot: "#bae6fd", fogCol: [0.62, 0.82, 0.96], grassCol: [0.80, 0.90, 0.98], roadCol: [0.20, 0.25, 0.34], curbA: [0.12, 0.68, 0.98], curbAE: [0.04, 0.16, 0.28], curbB: [0.98, 0.99, 1.0], glowEm: [0.35, 0.75, 0.98] },
+    { id: "nyc", name: "8. Нью-Йорк Манхэттен", diff: "★★★★★ · Небоскрёбы и Таймс-Сквер", reqWins: 18, laps: 4, night: true, stars: true, groundMode: "grass", skyTop: "#040814", skyBot: "#172554", fogCol: [0.07, 0.10, 0.18], grassCol: [0.08, 0.09, 0.13], roadCol: [0.13, 0.14, 0.17], curbA: [0.98, 0.80, 0.14], curbAE: [0.28, 0.20, 0.03], curbB: [0.92, 0.94, 0.98], glowEm: [0.95, 0.78, 0.25] },
+    { id: "ocean", name: "9. Глубина Океана (Под водой)", diff: "★★★★★ · Подводная трасса, акулы и каустика", reqWins: 24, laps: 4, night: false, stars: false, groundMode: "water_submerged", skyTop: "#022c3a", skyBot: "#0891b2", fogCol: [0.03, 0.34, 0.45], grassCol: [0.26, 0.34, 0.32], roadCol: [0.08, 0.22, 0.28], curbA: [0.14, 0.96, 0.88], curbAE: [0.08, 0.38, 0.36], curbB: [0.98, 0.46, 0.74], glowEm: [0.22, 0.96, 0.90] },
+    { id: "sahara", name: "10. Огненная Буря Сахары", diff: "★★★★★ · Пирамиды и буря", reqWins: 32, laps: 4, night: false, stars: false, groundMode: "grass", skyTop: "#7c2d12", skyBot: "#fde047", fogCol: [0.88, 0.66, 0.28], grassCol: [0.78, 0.58, 0.24], roadCol: [0.25, 0.20, 0.15], curbA: [0.92, 0.24, 0.14], curbAE: null, curbB: [0.98, 0.92, 0.74], glowEm: [0.75, 0.45, 0.12] },
+    { id: "tokyo", name: "11. Кибер-Токио 2099", diff: "★★★★★★ · Лазерный мегаполис", reqWins: 42, laps: 4, night: true, stars: true, groundMode: "grass", skyTop: "#110324", skyBot: "#701a75", fogCol: [0.24, 0.05, 0.32], grassCol: [0.05, 0.05, 0.10], roadCol: [0.08, 0.09, 0.14], curbA: [0.96, 0.18, 0.72], curbAE: [0.46, 0.08, 0.32], curbB: [0.14, 0.92, 0.98], glowEm: [0.94, 0.24, 0.78] },
+    { id: "volcano", name: "12. Кратер Вулкана (Лава)", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, groundMode: "grass", skyTop: "#180302", skyBot: "#9a3412", fogCol: [0.38, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.11, 0.10, 0.12], curbA: [0.98, 0.34, 0.06], curbAE: [0.68, 0.18, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [1.0, 0.38, 0.06] },
+    { id: "space", name: "13. Орбита Сатурна (Космос)", diff: "★★★★★★★ · Вакуум без земли, Сатурн и кольца", reqWins: 68, laps: 5, night: true, stars: true, groundMode: "void_stars", skyTop: "#000105", skyBot: "#090f24", fogCol: [0.02, 0.03, 0.08], grassCol: [0.08, 0.10, 0.16], roadCol: [0.16, 0.19, 0.28], curbA: [0.38, 0.78, 0.98], curbAE: [0.18, 0.42, 0.65], curbB: [0.85, 0.88, 0.96], glowEm: [0.40, 0.82, 1.0] },
+    { id: "quantum", name: "14. Квантовый Горизонт", diff: "★★★★★★★★ · Энерго-матрица и порталы", reqWins: 84, laps: 5, night: true, stars: true, groundMode: "void_hex", skyTop: "#090118", skyBot: "#4c1d95", fogCol: [0.20, 0.07, 0.40], grassCol: [0.06, 0.03, 0.14], roadCol: [0.10, 0.08, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.42, 0.14, 0.72], curbB: [0.22, 0.96, 0.78], glowEm: [0.72, 0.30, 1.0] },
+    { id: "sun", name: "15. Корона Солнца · ИМБА", diff: "👑 ФИНАЛ · Плазма Звезды и протуберанцы (~100 побед)", reqWins: 0, laps: 5, night: false, stars: false, groundMode: "plasma", skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.56, 0.12], grassCol: [0.78, 0.32, 0.04], roadCol: [0.22, 0.14, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.88, 0.62, 0.14], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.78, 0.22] }
   ];
 
   function trackCost(idx) {
@@ -1829,18 +1836,22 @@
 
   var gl = null;
   var program = null;
-  var uMvpLoc = null, uModelLoc = null, uColorLoc = null, uEmissiveLoc = null, uLightDirLoc = null, uFogColLoc = null, uFogRangeLoc = null, uTexLoc = null, uUseTexLoc = null, uAlphaLoc = null;
+  var uMvpLoc = null, uModelLoc = null, uColorLoc = null, uEmissiveLoc = null, uLightDirLoc = null, uFogColLoc = null, uFogRangeLoc = null, uTexLoc = null, uUseTexLoc = null, uAlphaLoc = null, uTimeLoc = null, uEnvModeLoc = null, uintIdxExt = null;
   var posLoc = -1, normLoc = -1, uvLoc = -1, colLoc = -1;
   var roadTex = null, solidWhiteTex = null;
   var lastMesh = null;
 
   var cubeMesh = null, octMesh = null, wheelMesh = null, drsFlapMesh = null, tailMesh = null, bountyMesh = null, highlightRingMesh = null, spherePartMesh = null, podiumBaseMesh = null;
+  var coneMesh = null, pyramidMesh = null, cylMesh = null, archMesh = null, sphereLowMesh = null, waterRoofMesh = null, plasmaFloorMesh = null;
+  var sharkMesh = null, jellyMesh = null, chopperMesh = null, balloonMesh = null;
   var rainMesh = null, garageEnvMesh = null, garageLightsMesh = null, garageTurnMesh = null, barriersMesh = null;
   var carCoreMeshes = [], carFrontWingMeshes = [], carRearWingMeshes = [], carSideMeshes = [], carWreckMeshes = [], wheelCompoundMeshes = [];
   var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pWheelMeshes = [];
   var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, parkLotMesh = null;
   var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null;
-  var envSolidMesh = null, envGlowMesh = null;
+  var envSolidMesh = null, envFarMesh = null, envShaderMesh = null, envWaterMesh = null, envGlowMesh = null;
+  var worldAnimList = [], ambientParticles = [], MAX_AMBIENT = 135, lightningFlash = 0;
+  var worldOverlay = document.getElementById("worldOverlay");
   var garageTrackCursor = career.trackIdx;
   var teamCrewLeft = [], teamCrewRight = [];
 
@@ -1869,6 +1880,8 @@
   var _lastEm = [-1, -1, -1];
   var _lastTex = null;
   var _lastAlpha = 1.0;
+  var _lastEnvMode = -1;
+  var _forceEnvMode = 0;
   var skyDirty = true;
   var drawnCircuitIdx = -1;
 
@@ -2015,9 +2028,10 @@
 
     var idxBuf = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+    var useU32 = !!(uintIdxExt && vCnt > 65000);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, useU32 ? new Uint32Array(indices) : new Uint16Array(indices), gl.STATIC_DRAW);
 
-    return { posBuf: posBuf, normBuf: normBuf, uvBuf: uvBuf, colBuf: colBuf, idxBuf: idxBuf, count: indices.length, _raw: { p: positions, n: normals, u: uvArr, c: colArr, idx: indices } };
+    return { posBuf: posBuf, normBuf: normBuf, uvBuf: uvBuf, colBuf: colBuf, idxBuf: idxBuf, idxType: useU32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, count: indices.length, _raw: { p: positions, n: normals, u: uvArr, c: colArr, idx: indices } };
   }
 
   function mergeMeshes(parts) {
@@ -2160,6 +2174,81 @@
       idx.push(b2, b2 + 2, b2 + 1);
     }
     return createMesh(p, n, null, idx, null, true);
+  }
+
+  function makeConeMesh(segs) {
+    var p = [], n = [], idx = [];
+    for (var i = 0; i < segs; i++) {
+      var a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+      var x0 = Math.cos(a0) * 0.5, z0 = Math.sin(a0) * 0.5;
+      var x1 = Math.cos(a1) * 0.5, z1 = Math.sin(a1) * 0.5;
+      var nx = Math.cos((a0 + a1) * 0.5), nz = Math.sin((a0 + a1) * 0.5);
+      var b0 = p.length / 3;
+      p.push(0, 0.5, 0, x1, -0.5, z1, x0, -0.5, z0);
+      for (var k = 0; k < 3; k++) n.push(nx * 0.89, 0.45, nz * 0.89);
+      idx.push(b0, b0 + 1, b0 + 2);
+      var b1 = p.length / 3;
+      p.push(0, -0.5, 0, x0, -0.5, z0, x1, -0.5, z1);
+      for (var k2 = 0; k2 < 3; k2++) n.push(0, -1, 0);
+      idx.push(b1, b1 + 1, b1 + 2);
+    }
+    return createMesh(p, n, null, idx, null, true);
+  }
+
+  function makeCylMesh(segs) {
+    var p = [], n = [], idx = [];
+    for (var i = 0; i < segs; i++) {
+      var a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+      var x0 = Math.cos(a0) * 0.5, z0 = Math.sin(a0) * 0.5;
+      var x1 = Math.cos(a1) * 0.5, z1 = Math.sin(a1) * 0.5;
+      var nx = Math.cos((a0 + a1) * 0.5), nz = Math.sin((a0 + a1) * 0.5);
+      var b0 = p.length / 3;
+      p.push(x0, -0.5, z0, x0, 0.5, z0, x1, 0.5, z1, x1, -0.5, z1);
+      for (var k = 0; k < 4; k++) n.push(nx, 0, nz);
+      idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3);
+    }
+    return createMesh(p, n, null, idx, null, true);
+  }
+
+  function makeArchMesh(maj, min, R, r) {
+    var p = [], n = [], idx = [];
+    for (var i = 0; i <= maj; i++) {
+      var u = (i / maj) * Math.PI, cu = Math.cos(u), su = Math.sin(u);
+      for (var j = 0; j <= min; j++) {
+        var v = (j / min) * Math.PI * 2, cv = Math.cos(v), sv = Math.sin(v);
+        p.push((R + r * cv) * cu, (R + r * cv) * su, r * sv);
+        n.push(cv * cu, cv * su, sv);
+      }
+    }
+    var st = min + 1;
+    for (var ia = 0; ia < maj; ia++) {
+      for (var ja = 0; ja < min; ja++) {
+        var a = ia * st + ja, b = (ia + 1) * st + ja;
+        idx.push(a, b, b + 1, a, b + 1, a + 1);
+      }
+    }
+    return createMesh(p, n, null, idx, null, true);
+  }
+
+  function makePlaneMesh(x0, x1, z0, z1, yVal, segX, segZ) {
+    var p = [], n = [], u = [], idx = [];
+    for (var iz = 0; iz <= segZ; iz++) {
+      var tz = iz / segZ, pz = z0 + (z1 - z0) * tz;
+      for (var ix = 0; ix <= segX; ix++) {
+        var tx = ix / segX, px = x0 + (x1 - x0) * tx;
+        p.push(px, yVal, pz);
+        n.push(0, 1, 0);
+        u.push(tx * 12, tz * 12);
+      }
+    }
+    var st = segX + 1;
+    for (var jz = 0; jz < segZ; jz++) {
+      for (var jx = 0; jx < segX; jx++) {
+        var a = jz * st + jx, b = (jz + 1) * st + jx;
+        idx.push(a, b, b + 1, a, b + 1, a + 1);
+      }
+    }
+    return createMesh(p, n, u, idx, null, false);
   }
 
   function makeF1LoftNose(pal) {
@@ -2373,13 +2462,13 @@
     idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
-  function pushBoxTo(p, n, u, idx, c, cx, cy, cz, ry, sx, sy, sz, col) {
+  function pushShapeTo(srcMesh, p, n, u, idx, c, cx, cy, cz, rx, ry, rz, sx, sy, sz, col) {
     var base = p.length / 3;
-    fillModelMat(_mBuf, cx, cy, cz, 0, ry, 0, sx, sy, sz);
-    fillModelMat(_nBuf, 0, 0, 0, 0, ry, 0, 1 / sx, 1 / sy, 1 / sz);
+    fillModelMat(_mBuf, cx, cy, cz, rx, ry, rz, sx, sy, sz);
+    fillModelMat(_nBuf, 0, 0, 0, rx, ry, rz, 1 / sx, 1 / sy, 1 / sz);
     var m0 = _mBuf[0], m1 = _mBuf[1], m2 = _mBuf[2], m4 = _mBuf[4], m5 = _mBuf[5], m6 = _mBuf[6], m8 = _mBuf[8], m9 = _mBuf[9], m10 = _mBuf[10], m12 = _mBuf[12], m13 = _mBuf[13], m14 = _mBuf[14];
     var n0 = _nBuf[0], n1 = _nBuf[1], n2 = _nBuf[2], n4 = _nBuf[4], n5 = _nBuf[5], n6 = _nBuf[6], n8 = _nBuf[8], n9 = _nBuf[9], n10 = _nBuf[10];
-    var mp = cubeMesh._raw.p, mn = cubeMesh._raw.n, mu = cubeMesh._raw.u, mi = cubeMesh._raw.idx;
+    var mp = srcMesh._raw.p, mn = srcMesh._raw.n, mu = srcMesh._raw.u, mi = srcMesh._raw.idx;
     for (var vi = 0; vi < mp.length; vi += 3) {
       var vx = mp[vi], vy = mp[vi + 1], vz = mp[vi + 2];
       p.push(m0 * vx + m4 * vy + m8 * vz + m12, m1 * vx + m5 * vy + m9 * vz + m13, m2 * vx + m6 * vy + m10 * vz + m14);
@@ -2389,14 +2478,23 @@
       n.push(tnx / nl, tny / nl, tnz / nl);
       c.push(col[0], col[1], col[2]);
     }
-    for (var ui = 0; ui < mu.length; ui++) u.push(mu[ui]);
+    var uvNeed = (mp.length / 3) * 2;
+    if (mu && mu.length >= uvNeed) {
+      for (var ui = 0; ui < uvNeed; ui++) u.push(mu[ui]);
+    } else {
+      for (var ui2 = 0; ui2 < uvNeed; ui2++) u.push(0);
+    }
     for (var ii = 0; ii < mi.length; ii++) idx.push(base + mi[ii]);
+  }
+
+  function pushBoxTo(p, n, u, idx, c, cx, cy, cz, ry, sx, sy, sz, col) {
+    pushShapeTo(cubeMesh, p, n, u, idx, c, cx, cy, cz, 0, ry, 0, sx, sy, sz, col);
   }
 
   function buildTrackMeshes() {
     disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(parkLotMesh);
     disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh); disposeMesh(barriersMesh);
-    disposeMesh(envSolidMesh); disposeMesh(envGlowMesh);
+    disposeMesh(envSolidMesh); disposeMesh(envFarMesh); disposeMesh(envShaderMesh); disposeMesh(envWaterMesh); disposeMesh(envGlowMesh);
     for (var tc = 0; tc < teamCrewLeft.length; tc++) { disposeMesh(teamCrewLeft[tc]); disposeMesh(teamCrewRight[tc]); }
     teamCrewLeft = []; teamCrewRight = [];
     standColliders = [];
@@ -2610,8 +2708,12 @@
     lightsBulbsMesh = createMesh(lbP, lbN, lbU, lbI, lbC, false);
 
     var eSP = [], eSN = [], eSU = [], eSI = [], eSC = [];
+    var eFP = [], eFN = [], eFU = [], eFI = [], eFC = [];
+    var eShP = [], eShN = [], eShU = [], eShI = [], eShC = [];
+    var eWP = [], eWN = [], eWU = [], eWI = [], eWC = [];
     var eGP = [], eGN = [], eGU = [], eGI = [], eGC = [];
     var themeId = (CIRCUITS[previewWorldIdx] || CIRCUITS[0]).id;
+
     var clearOfTrack = function (px, pz, minR) {
       var r2 = minR * minR;
       for (var tk = 0; tk < m; tk += 4) {
@@ -2620,71 +2722,363 @@
       }
       return true;
     };
-    for (var ei = 0; ei < 36; ei++) {
-      var eIdx = (ei * 17 + 12) % m;
-      var eTp = track[eIdx];
-      var eSide = (ei % 2 === 0) ? -1 : 1;
-      var eDist = 34 + ((ei * 13) % 28);
-      var ex = eTp.x + eTp.nx * eSide * eDist;
-      var ez = eTp.z + eTp.nz * eSide * eDist;
-      if (!clearOfTrack(ex, ez, 32)) continue;
-      var eRy = ((ei * 47) % 100) / 100 * Math.PI * 2;
-      if (themeId === "nyc") {
-        var bh = 16 + ((ei * 19) % 34);
-        var bw = 8 + ((ei * 7) % 8);
-        var colB = (ei % 3 === 0) ? [0.16, 0.20, 0.28] : ((ei % 3 === 1) ? [0.22, 0.25, 0.32] : [0.14, 0.17, 0.24]);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, bh * 0.5, ez, 0, bw, bh, bw, colB);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, bh * 0.55, ez, 0, bw + 0.2, 2.2, bw + 0.2, (ei % 2 === 0) ? [0.98, 0.85, 0.28] : [0.28, 0.86, 0.98]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, bh + 1.2, ez, 0, 1.2, 2.4, 1.2, [0.96, 0.28, 0.32]);
-      } else if (themeId === "tokyo" || themeId === "neon") {
-        var th = 14 + ((ei * 17) % 28);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, th * 0.5, ez, 0, 7.5, th, 7.5, [0.09, 0.08, 0.16]);
-        var nCol = (ei % 2 === 0) ? [0.96, 0.18, 0.72] : [0.14, 0.92, 0.98];
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, th * 0.5, ez, 0, 7.8, 0.8, 7.8, nCol);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, th * 0.82, ez, 0, 7.8, 0.8, 7.8, nCol);
-      } else if (themeId === "ocean") {
-        var ch = 6 + ((ei * 11) % 10);
-        var corC = (ei % 3 === 0) ? [0.96, 0.32, 0.62] : ((ei % 3 === 1) ? [0.14, 0.90, 0.84] : [0.98, 0.64, 0.24]);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, ch * 0.5, ez, eRy, 2.6, ch, 2.6, corC);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, ch + 1.4, ez, eRy, 1.6, 1.6, 1.6, [0.24, 0.98, 0.92]);
-        if (ei % 4 === 0) {
-          pushBoxTo(eGP, eGN, eGU, eGI, eGC, eTp.x, 19, eTp.z, Math.atan2(-eTp.tx, -eTp.tz), 36, 0.6, 0.8, [0.16, 0.78, 0.88]);
+
+    var addSpanArch = function (p, n, u, idx, c, segIdx, height, span, thick, col, rxTilt) {
+      var tpA = track[segIdx % m];
+      var ryA = Math.atan2(-tpA.tx, -tpA.tz);
+      pushShapeTo(archMesh, p, n, u, idx, c, tpA.x, 0, tpA.z, rxTilt || 0, ryA, 0, span, height, thick, col);
+    };
+
+    var addPeak = function (p, n, u, idx, c, x, z, baseW, h, rockCol, capCol, ry) {
+      pushShapeTo(coneMesh, p, n, u, idx, c, x, h * 0.45, z, 0, ry, 0, baseW, h, baseW, rockCol);
+      if (capCol) {
+        pushShapeTo(coneMesh, p, n, u, idx, c, x, h * 0.78, z, 0, ry, 0, baseW * 0.52, h * 0.46, baseW * 0.52, capCol);
+      }
+    };
+
+    var addTree = function (p, n, u, idx, c, x, z, h, trunkCol, leafCol, ry) {
+      pushShapeTo(cylMesh, p, n, u, idx, c, x, h * 0.28, z, 0, ry, 0, 0.75, h * 0.56, 0.75, trunkCol);
+      pushShapeTo(sphereLowMesh, p, n, u, idx, c, x, h * 0.68, z, 0, ry, 0, h * 0.78, h * 0.62, h * 0.78, leafCol);
+    };
+
+    if (themeId === "nyc" || themeId === "tokyo") {
+      var isNyc = themeId === "nyc";
+      var bCols = isNyc
+        ? [[0.14, 0.18, 0.26], [0.18, 0.21, 0.29], [0.11, 0.14, 0.21], [0.22, 0.24, 0.30]]
+        : [[0.07, 0.06, 0.14], [0.10, 0.08, 0.18], [0.05, 0.08, 0.15]];
+      for (var nb = 0; nb < m; nb += 7) {
+        var bTp = track[nb];
+        for (var sd = -1; sd <= 1; sd += 2) {
+          var bDist = (sd > 0 && nb >= 10 && nb <= 112) ? 27.5 : (21.0 + ((nb * 5 + (sd > 0 ? 3 : 0)) % 7));
+          var bx = bTp.x + bTp.nx * sd * bDist;
+          var bz = bTp.z + bTp.nz * sd * bDist;
+          if (!clearOfTrack(bx, bz, 19.5)) continue;
+          var bh = 68 + ((nb * 17 + (sd > 0 ? 29 : 7)) % 105);
+          var bw = 9.5 + ((nb * 3) % 5);
+          var bRy = Math.atan2(-bTp.tx, -bTp.tz);
+          var bc = bCols[(nb + (sd > 0 ? 1 : 0)) % bCols.length];
+          pushShapeTo(cubeMesh, eShP, eShN, eShU, eShI, eShC, bx, bh * 0.5, bz, 0, bRy, 0, bw, bh, bw * 1.15, bc);
+          if (!isNyc) {
+            var nEdge = ((nb + sd) % 2 === 0) ? [0.98, 0.16, 0.78] : [0.10, 0.96, 1.0];
+            pushShapeTo(cubeMesh, eGP, eGN, eGU, eGI, eGC, bx, bh * 0.45, bz, 0, bRy, 0, bw + 0.5, 2.0, bw * 1.15 + 0.5, nEdge);
+            pushShapeTo(cubeMesh, eGP, eGN, eGU, eGI, eGC, bx, bh * 0.78, bz, 0, bRy, 0, bw + 0.5, 2.0, bw * 1.15 + 0.5, nEdge);
+            if (nb % 14 === 0) {
+              pushShapeTo(cubeMesh, eGP, eGN, eGU, eGI, eGC, bx - bTp.nx * sd * (bw * 0.58), 11, bz - bTp.nz * sd * (bw * 0.58), 0, bRy, 0, 1.4, 14, 2.2, nEdge);
+            }
+          } else {
+            pushShapeTo(cubeMesh, eSP, eSN, eSU, eSI, eSC, bx, bh + 3.0, bz, 0, bRy, 0, bw * 0.55, 6.0, bw * 0.55, bc);
+            pushShapeTo(cubeMesh, eGP, eGN, eGU, eGI, eGC, bx, bh + 7.5, bz, 0, bRy, 0, 0.65, 3.0, 0.65, [0.98, 0.26, 0.28]);
+          }
         }
-      } else if (themeId === "volcano") {
-        var vh = 9 + ((ei * 13) % 16);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, vh * 0.45, ez, eRy, 11, vh, 11, [0.16, 0.12, 0.12]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, 0.25, ez, eRy, 7.5, 0.5, 7.5, [0.98, 0.36, 0.04]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, vh + 0.4, ez, eRy, 3.8, 1.2, 3.8, [1.0, 0.48, 0.08]);
-      } else if (themeId === "space") {
-        var ay = 6 + ((ei * 7) % 18);
-        var asz = 3.2 + (ei % 5) * 1.4;
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, ay, ez, eRy, asz, asz * 0.8, asz * 1.1, [0.34, 0.37, 0.45]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, 1.2, ez, eRy, 1.4, 2.4, 1.4, [0.32, 0.82, 0.98]);
-      } else if (themeId === "quantum") {
-        var qh = 12 + ((ei * 11) % 18);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, qh * 0.5 + 2.5, ez, eRy, 3.4, qh, 3.4, [0.14, 0.08, 0.26]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, qh + 3.2, ez, eRy, 2.2, 2.2, 2.2, (ei % 2 === 0) ? [0.76, 0.32, 0.98] : [0.22, 0.96, 0.78]);
-      } else if (themeId === "sun") {
-        var sh = 14 + ((ei * 15) % 24);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, sh * 0.4, ez, eRy, 6.2, sh * 0.8, 6.2, [0.88, 0.36, 0.06]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, ex, sh * 0.85, ez, eRy, 4.6, 5.5, 4.6, [1.0, 0.92, 0.34]);
-      } else if (themeId === "alps") {
-        var mh = 14 + ((ei * 13) % 22);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, mh * 0.45, ez, eRy, 14, mh, 14, [0.34, 0.42, 0.52]);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, mh * 0.92, ez, eRy, 7.5, mh * 0.35, 7.5, [0.94, 0.97, 1.0]);
-      } else if (themeId === "canyon" || themeId === "sahara" || themeId === "dunes") {
-        var dh = 8 + ((ei * 11) % 16);
-        var dCol = themeId === "canyon" ? [0.68, 0.28, 0.14] : [0.78, 0.58, 0.26];
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, dh * 0.5, ez, eRy, 9.5, dh, 7.5, dCol);
-      } else {
-        var trH = 4.2 + (ei % 4) * 1.1;
-        var canC = themeId === "sakura" ? [0.98, 0.62, 0.78] : [0.12, 0.44, 0.18];
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, trH * 0.35, ez, eRy, 0.9, trH * 0.7, 0.9, [0.38, 0.24, 0.14]);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, ex, trH * 0.85, ez, eRy, 4.2, 3.6, 4.2, canC);
+      }
+      for (var nf = 0; nf < m; nf += 14) {
+        var fTp = track[nf];
+        for (var fsd = -1; fsd <= 1; fsd += 2) {
+          var fDist = 52 + ((nf * 11) % 38);
+          var fx = fTp.x + fTp.nx * fsd * fDist, fz = fTp.z + fTp.nz * fsd * fDist;
+          if (!clearOfTrack(fx, fz, 36)) continue;
+          var fh = 135 + ((nf * 23 + (fsd > 0 ? 41 : 13)) % 130);
+          var fw = 15 + ((nf * 5) % 8);
+          pushShapeTo(cubeMesh, eFP, eFN, eFU, eFI, eFC, fx, fh * 0.5, fz, 0, 0, 0, fw, fh, fw, bCols[0]);
+          if (nf % 28 === 0) {
+            pushShapeTo(cylMesh, eGP, eGN, eGU, eGI, eGC, fx, fh + 10, fz, 0, 0, 0, 1.2, 20, 1.2, isNyc ? [0.98, 0.85, 0.32] : [0.22, 0.95, 0.98]);
+          }
+        }
+      }
+      for (var ggi = 0; ggi < 8; ggi++) {
+        var gSeg = (ggi * 58 + 25) % m;
+        var gTp = track[gSeg];
+        var gRy = Math.atan2(-gTp.tx, -gTp.tz);
+        var gCol = isNyc ? [0.98, 0.82, 0.22] : ((ggi % 2 === 0) ? [0.96, 0.20, 0.74] : [0.14, 0.94, 0.98]);
+        pushShapeTo(cubeMesh, eSP, eSN, eSU, eSI, eSC, gTp.x - gTp.nx * 14, 7.5, gTp.z - gTp.nz * 14, 0, gRy, 0, 0.9, 15, 0.9, [0.16, 0.20, 0.26]);
+        pushShapeTo(cubeMesh, eSP, eSN, eSU, eSI, eSC, gTp.x + gTp.nx * 14, 7.5, gTp.z + gTp.nz * 14, 0, gRy, 0, 0.9, 15, 0.9, [0.16, 0.20, 0.26]);
+        pushShapeTo(cubeMesh, eGP, eGN, eGU, eGI, eGC, gTp.x, 12.2, gTp.z, 0, gRy, 0, 29, 3.2, 1.1, gCol);
+      }
+    } else if (themeId === "sun") {
+      for (var sp = 0; sp < 10; sp++) {
+        var spSeg = (sp * 46 + 18) % m;
+        addSpanArch(eShP, eShN, eShU, eShI, eShC, spSeg, 22 + (sp % 4) * 7, 17 + (sp % 3) * 4, 8 + (sp % 3) * 2, [1.0, 0.82, 0.34], (sp % 2 === 0 ? 0.16 : -0.16));
+      }
+      for (var sp2 = 0; sp2 < 24; sp2++) {
+        var sSeg = (sp2 * 19 + 8) % m;
+        var sTp = track[sSeg];
+        var sSd = (sp2 % 2 === 0) ? 1 : -1;
+        var sDst = 32 + ((sp2 * 13) % 44);
+        var sx0 = sTp.x + sTp.nx * sSd * sDst, sz0 = sTp.z + sTp.nz * sSd * sDst;
+        if (!clearOfTrack(sx0, sz0, 26)) continue;
+        var sRy = ((sp2 * 57) % 100) / 100 * Math.PI * 2;
+        var sScale = 14 + (sp2 % 5) * 6;
+        pushShapeTo(archMesh, eShP, eShN, eShU, eShI, eShC, sx0, -1.5, sz0, 0.12, sRy, 0, sScale, sScale * 1.4, 7 + (sp2 % 4) * 2, [1.0, 0.72, 0.22]);
+        pushShapeTo(sphereLowMesh, eGP, eGN, eGU, eGI, eGC, sx0, 2.5, sz0, 0, sRy, 0, 10, 4.5, 10, [1.0, 0.92, 0.42]);
+      }
+    } else if (themeId === "ocean") {
+      var corCols = [[0.98, 0.32, 0.64], [0.12, 0.92, 0.86], [0.98, 0.62, 0.20], [0.68, 0.34, 0.96]];
+      for (var oi = 0; oi < m; oi += 6) {
+        var oTp = track[oi];
+        for (var osd = -1; osd <= 1; osd += 2) {
+          var oDist = (osd > 0 && oi >= 10 && oi <= 112) ? 28 : (18.5 + ((oi * 7) % 16));
+          var ox = oTp.x + oTp.nx * osd * oDist, oz = oTp.z + oTp.nz * osd * oDist;
+          if (!clearOfTrack(ox, oz, 17.5)) continue;
+          var oRy = ((oi * 43 + osd * 19) % 100) / 100 * Math.PI * 2;
+          var cc = corCols[(oi + (osd > 0 ? 1 : 0)) % corCols.length];
+          if (oi % 12 === 0) {
+            var kh = 14 + (oi % 12);
+            pushShapeTo(cylMesh, eShP, eShN, eShU, eShI, eShC, ox, kh * 0.48, oz, 0.08, oRy, 0.06, 1.3, kh, 1.3, [0.06, 0.56, 0.42]);
+          } else {
+            var cs = 3.5 + (oi % 5) * 1.1;
+            pushShapeTo(sphereLowMesh, eShP, eShN, eShU, eShI, eShC, ox, cs * 0.45, oz, 0, oRy, 0, cs * 1.2, cs, cs * 1.2, cc);
+            pushShapeTo(cylMesh, eGP, eGN, eGU, eGI, eGC, ox + 1.2, cs * 0.7, oz - 0.8, 0.14, oRy, 0, 0.9, cs * 1.4, 0.9, [0.22, 0.96, 0.92]);
+          }
+          if (oi % 18 === 0) {
+            pushShapeTo(cubeMesh, eWP, eWN, eWU, eWI, eWC, ox, 13.5, oz, 0.24, oRy, 0.18, 4.2, 29, 0.9, [0.65, 0.95, 1.0]);
+          }
+        }
+      }
+      for (var oa = 0; oa < 6; oa++) {
+        addSpanArch(eSP, eSN, eSU, eSI, eSC, (oa * 76 + 22) % m, 18, 17, 14, [0.18, 0.44, 0.50], 0);
+      }
+    } else if (themeId === "volcano") {
+      for (var vi = 0; vi < m; vi += 4) {
+        var vTp = track[vi], vTpN = track[(vi + 4) % m];
+        for (var vsd = -1; vsd <= 1; vsd += 2) {
+          var rIn = 15.5, rOut = 24.0;
+          if (vsd > 0 && vi >= 10 && vi <= 112) { rIn = 23.5; rOut = 31.0; }
+          pushQuadN(eShP, eShN, eShU, eShI, eShC,
+            vTp.x + vTp.nx * vsd * rIn, 0.06, vTp.z + vTp.nz * vsd * rIn,
+            vTp.x + vTp.nx * vsd * rOut, 0.06, vTp.z + vTp.nz * vsd * rOut,
+            vTpN.x + vTpN.nx * vsd * rOut, 0.06, vTpN.z + vTpN.nz * vsd * rOut,
+            vTpN.x + vTpN.nx * vsd * rIn, 0.06, vTpN.z + vTpN.nz * vsd * rIn, 0, 1, 0, [1.0, 0.48, 0.08]);
+        }
+        if (vi % 12 === 0) {
+          var vSide = ((vi / 12) % 2 === 0) ? 1 : -1;
+          var vx = vTp.x + vTp.nx * vSide * 42, vz = vTp.z + vTp.nz * vSide * 42;
+          if (clearOfTrack(vx, vz, 30)) {
+            var vh = 22 + ((vi * 13) % 38);
+            addPeak(eSP, eSN, eSU, eSI, eSC, vx, vz, 28 + (vi % 14), vh, [0.15, 0.11, 0.12], null, vi * 0.4);
+            pushShapeTo(sphereLowMesh, eGP, eGN, eGU, eGI, eGC, vx, vh * 0.92, vz, 0, 0, 0, 8, 3, 8, [1.0, 0.44, 0.06]);
+          }
+        }
+      }
+      for (var vc = 0; vc < 8; vc++) {
+        var cTp = track[(vc * 59 + 15) % m];
+        var cx0 = cTp.x + cTp.nx * (vc % 2 === 0 ? 1 : -1) * 110, cz0 = cTp.z + cTp.nz * (vc % 2 === 0 ? 1 : -1) * 110;
+        if (clearOfTrack(cx0, cz0, 55)) {
+          addPeak(eFP, eFN, eFU, eFI, eFC, cx0, cz0, 75, 88, [0.14, 0.09, 0.10], [0.98, 0.36, 0.06], vc);
+        }
+      }
+    } else if (themeId === "space") {
+      for (var sa = 0; sa < 6; sa++) {
+        addSpanArch(eGP, eGN, eGU, eGI, eGC, (sa * 78 + 14) % m, 14, 15, 4, [0.28, 0.82, 0.98], 0);
+      }
+      for (var ast = 0; ast < 84; ast++) {
+        var aTp = track[(ast * 5 + 3) % m];
+        var aSd = (ast % 2 === 0) ? 1 : -1;
+        var aDist = 20 + ((ast * 17) % 58);
+        var ax = aTp.x + aTp.nx * aSd * aDist, az = aTp.z + aTp.nz * aSd * aDist;
+        if (!clearOfTrack(ax, az, 19)) continue;
+        var ay = (ast % 3 === 0) ? (-14 - (ast % 16)) : (4 + (ast % 28));
+        var asz = 3.5 + (ast % 6) * 1.9;
+        var aRy = ast * 0.9;
+        pushShapeTo(octMesh, eSP, eSN, eSU, eSI, eSC, ax, ay, az, aRy * 0.4, aRy, aRy * 0.2, asz, asz * 0.8, asz * 1.15, (ast % 4 === 0) ? [0.42, 0.56, 0.68] : [0.32, 0.35, 0.42]);
+        if (ast % 7 === 0) {
+          pushShapeTo(cylMesh, eGP, eGN, eGU, eGI, eGC, ax, 1.5, az, 0, aRy, 0, 0.9, 6, 0.9, [0.36, 0.84, 1.0]);
+        }
+      }
+    } else if (themeId === "quantum") {
+      for (var qa = 0; qa < 8; qa++) {
+        addSpanArch(eShP, eShN, eShU, eShI, eShC, (qa * 59 + 12) % m, 16, 15, 5, (qa % 2 === 0) ? [0.76, 0.34, 0.98] : [0.22, 0.96, 0.78], 0);
+      }
+      for (var qi = 0; qi < m; qi += 9) {
+        var qTp = track[qi];
+        for (var qsd = -1; qsd <= 1; qsd += 2) {
+          var qx = qTp.x + qTp.nx * qsd * (22 + (qi % 18)), qz = qTp.z + qTp.nz * qsd * (22 + (qi % 18));
+          if (!clearOfTrack(qx, qz, 19)) continue;
+          var qh = 10 + (qi % 18);
+          var qc = ((qi + qsd) % 2 === 0) ? [0.78, 0.32, 0.98] : [0.20, 0.96, 0.80];
+          pushShapeTo(octMesh, eSP, eSN, eSU, eSI, eSC, qx, 7 + (qi % 11), qz, 0.2, qi * 0.5, 0.15, 4.5, qh, 4.5, [0.16, 0.08, 0.28]);
+          pushShapeTo(octMesh, eGP, eGN, eGU, eGI, eGC, qx, 14 + (qi % 11), qz, 0, qi, 0, 2.8, 3.6, 2.8, qc);
+        }
+      }
+    } else if (themeId === "canyon") {
+      for (var ca = 0; ca < 5; ca++) {
+        addSpanArch(eSP, eSN, eSU, eSI, eSC, (ca * 92 + 24) % m, 24, 19, 28, [0.66, 0.28, 0.14], 0);
+      }
+      for (var ci = 0; ci < m; ci += 7) {
+        var cTp = track[ci];
+        for (var csd = -1; csd <= 1; csd += 2) {
+          var cDist = (csd > 0 && ci >= 10 && ci <= 112) ? 29 : (21 + (ci % 9));
+          var cx0 = cTp.x + cTp.nx * csd * cDist, cz0 = cTp.z + cTp.nz * csd * cDist;
+          if (!clearOfTrack(cx0, cz0, 19)) continue;
+          var ch = 26 + ((ci * 13) % 44);
+          var cRy = Math.atan2(-cTp.tx, -cTp.tz);
+          pushBoxTo(eSP, eSN, eSU, eSI, eSC, cx0, ch * 0.45, cz0, cRy, 14, ch, 15, [0.68, 0.28, 0.13]);
+          pushBoxTo(eSP, eSN, eSU, eSI, eSC, cx0, ch * 0.88, cz0, cRy, 9, ch * 0.35, 10, [0.82, 0.42, 0.18]);
+        }
+      }
+      for (var cm = 0; cm < 14; cm++) {
+        var mTp = track[(cm * 34 + 10) % m];
+        var mx = mTp.x + mTp.nx * (cm % 2 === 0 ? 1 : -1) * 90, mz = mTp.z + mTp.nz * (cm % 2 === 0 ? 1 : -1) * 90;
+        if (clearOfTrack(mx, mz, 48)) {
+          pushBoxTo(eFP, eFN, eFU, eFI, eFC, mx, 48, mz, cm * 0.5, 42, 96, 36, [0.58, 0.24, 0.12]);
+        }
+      }
+    } else if (themeId === "alps") {
+      for (var ai = 0; ai < m; ai += 9) {
+        var aTp = track[ai];
+        for (var asd = -1; asd <= 1; asd += 2) {
+          var aDist = 20 + (ai % 11);
+          var ax = aTp.x + aTp.nx * asd * aDist, az = aTp.z + aTp.nz * asd * aDist;
+          if (!clearOfTrack(ax, az, 18.5)) continue;
+          if (ai % 18 === 0) {
+            addPeak(eSP, eSN, eSU, eSI, eSC, ax, az, 12, 16 + (ai % 10), [0.34, 0.72, 0.94], [0.94, 0.98, 1.0], ai);
+          } else {
+            var ph = 7 + (ai % 5);
+            pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, ax, ph * 0.2, az, 0, 0, 0, 0.8, ph * 0.4, 0.8, [0.36, 0.24, 0.16]);
+            pushShapeTo(coneMesh, eSP, eSN, eSU, eSI, eSC, ax, ph * 0.65, az, 0, ai, 0, 4.4, ph * 0.85, 4.4, [0.12, 0.34, 0.24]);
+            pushShapeTo(coneMesh, eSP, eSN, eSU, eSI, eSC, ax, ph * 0.95, az, 0, ai, 0, 2.8, ph * 0.45, 2.8, [0.95, 0.98, 1.0]);
+          }
+        }
+      }
+      for (var am = 0; am < 22; am++) {
+        var amTp = track[(am * 21 + 5) % m];
+        var amX = amTp.x + amTp.nx * (am % 2 === 0 ? 1 : -1) * (72 + (am % 4) * 18);
+        var amZ = amTp.z + amTp.nz * (am % 2 === 0 ? 1 : -1) * (72 + (am % 4) * 18);
+        if (clearOfTrack(amX, amZ, 44)) {
+          addPeak(eFP, eFN, eFU, eFI, eFC, amX, amZ, 56 + (am % 20), 95 + (am % 60), [0.36, 0.44, 0.56], [0.96, 0.98, 1.0], am);
+        }
+      }
+    } else if (themeId === "sahara") {
+      for (var pi0 = 0; pi0 < 4; pi0++) {
+        var pTp0 = track[(pi0 * 115 + 32) % m];
+        var pSide0 = (pi0 % 2 === 0) ? 1 : -1;
+        var px0 = pTp0.x + pTp0.nx * pSide0 * (88 + pi0 * 8), pz0 = pTp0.z + pTp0.nz * pSide0 * (88 + pi0 * 8);
+        var ph0 = 72 + (pi0 % 3) * 20;
+        if (clearOfTrack(px0, pz0, 50)) {
+          pushShapeTo(pyramidMesh, eFP, eFN, eFU, eFI, eFC, px0, ph0 * 0.45, pz0, 0, 0.4 + pi0 * 0.3, 0, ph0 * 1.45, ph0, ph0 * 1.45, [0.86, 0.65, 0.28]);
+        }
+      }
+      for (var si0 = 0; si0 < m; si0 += 12) {
+        var sTp0 = track[si0];
+        var sx1 = sTp0.x + sTp0.nx * (si0 % 24 === 0 ? 1 : -1) * 23, sz1 = sTp0.z + sTp0.nz * (si0 % 24 === 0 ? 1 : -1) * 23;
+        if (!clearOfTrack(sx1, sz1, 19)) continue;
+        if (si0 % 24 === 0) {
+          pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, sx1, 6, sz1, 0, 0, 0, 2.2, 12, 2.2, [0.78, 0.60, 0.30]);
+          pushShapeTo(pyramidMesh, eGP, eGN, eGU, eGI, eGC, sx1, 13.5, sz1, 0, 0.4, 0, 2.4, 3.2, 2.4, [0.98, 0.82, 0.26]);
+        } else {
+          pushShapeTo(sphereLowMesh, eSP, eSN, eSU, eSI, eSC, sx1, 2.5, sz1, 0, si0, 0, 22, 8, 18, [0.80, 0.60, 0.26]);
+        }
+      }
+    } else if (themeId === "sakura") {
+      for (var ta = 0; ta < 7; ta++) {
+        var tSeg = (ta * 66 + 18) % m;
+        var tTp = track[tSeg];
+        var tRy = Math.atan2(-tTp.tx, -tTp.tz);
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, tTp.x - tTp.nx * 13.2, 6.5, tTp.z - tTp.nz * 13.2, 0, tRy, 0, 1.1, 13, 1.1, [0.88, 0.16, 0.18]);
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, tTp.x + tTp.nx * 13.2, 6.5, tTp.z + tTp.nz * 13.2, 0, tRy, 0, 1.1, 13, 1.1, [0.88, 0.16, 0.18]);
+        pushShapeTo(cubeMesh, eSP, eSN, eSU, eSI, eSC, tTp.x, 12.6, tTp.z, 0, tRy, 0, 31, 1.3, 1.6, [0.92, 0.18, 0.18]);
+        pushShapeTo(cubeMesh, eSP, eSN, eSU, eSI, eSC, tTp.x, 10.6, tTp.z, 0, tRy, 0, 27, 0.9, 1.1, [0.86, 0.14, 0.16]);
+      }
+      for (var ski = 0; ski < m; ski += 8) {
+        var skTp = track[ski];
+        for (var sks = -1; sks <= 1; sks += 2) {
+          var skx = skTp.x + skTp.nx * sks * (21 + (ski % 12)), skz = skTp.z + skTp.nz * sks * (21 + (ski % 12));
+          if (!clearOfTrack(skx, skz, 18.5)) continue;
+          addTree(eSP, eSN, eSU, eSI, eSC, skx, skz, 6.5 + (ski % 4), [0.34, 0.20, 0.16], [0.98, 0.64, 0.80], ski);
+          if (ski % 24 === 0) pushBoxTo(eGP, eGN, eGU, eGI, eGC, skx * 0.98 + skTp.x * 0.02, 1.8, skz * 0.98 + skTp.z * 0.02, 0, 1.2, 1.6, 1.2, [1.0, 0.82, 0.42]);
+        }
+      }
+    } else if (themeId === "neon") {
+      for (var na = 0; na < 12; na++) {
+        var nColA = (na % 2 === 0) ? [0.14, 0.92, 0.98] : [0.96, 0.22, 0.82];
+        addSpanArch(eGP, eGN, eGU, eGI, eGC, (na * 39 + 14) % m, 13, 13.5, 4, nColA, 0);
+      }
+      for (var ni = 0; ni < m; ni += 10) {
+        var nTp = track[ni];
+        var nx0 = nTp.x + nTp.nx * (ni % 20 === 0 ? 1 : -1) * 24, nz0 = nTp.z + nTp.nz * (ni % 20 === 0 ? 1 : -1) * 24;
+        if (!clearOfTrack(nx0, nz0, 19)) continue;
+        var nh = 12 + (ni % 24);
+        var nc = (ni % 20 === 0) ? [0.14, 0.92, 0.98] : [0.96, 0.18, 0.72];
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, nx0, nh * 0.5, nz0, 0, 5, nh, 5, [0.08, 0.07, 0.16]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, nx0, nh * 0.65, nz0, 0, 5.4, 1.4, 5.4, nc);
+      }
+    } else if (themeId === "dunes") {
+      pushQuadN(eShP, eShN, eShU, eShI, eShC, -650, -0.05, 80, 780, -0.05, 80, 780, -0.05, 650, -650, -0.05, 650, 0, 1, 0, [0.06, 0.48, 0.78]);
+      var lhTp = track[160 % m];
+      var lhx = lhTp.x + lhTp.nx * 36, lhz = lhTp.z + lhTp.nz * 36;
+      if (clearOfTrack(lhx, lhz, 26)) {
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, lhx, 15, lhz, 0, 0, 0, 5.5, 30, 5.5, [0.94, 0.96, 0.98]);
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, lhx, 16, lhz, 0, 0, 0, 5.8, 7, 5.8, [0.90, 0.18, 0.18]);
+        pushShapeTo(sphereLowMesh, eGP, eGN, eGU, eGI, eGC, lhx, 32, lhz, 0, 0, 0, 5, 5, 5, [1.0, 0.92, 0.42]);
+      }
+      for (var di = 0; di < m; di += 10) {
+        var dTp = track[di];
+        var dx0 = dTp.x + dTp.nx * (di % 20 === 0 ? 1 : -1) * 26, dz0 = dTp.z + dTp.nz * (di % 20 === 0 ? 1 : -1) * 26;
+        if (clearOfTrack(dx0, dz0, 20)) {
+          pushShapeTo(sphereLowMesh, eSP, eSN, eSU, eSI, eSC, dx0, 1.5, dz0, 0, di, 0, 22, 9, 18, [0.76, 0.60, 0.30]);
+        }
+      }
+    } else {
+      var isRainBr = (themeId === "britain");
+      for (var ba = 0; ba < 4; ba++) {
+        addSpanArch(eSP, eSN, eSU, eSI, eSC, (ba * 112 + 30) % m, 13, 14, 10, isRainBr ? [0.22, 0.32, 0.44] : [0.88, 0.18, 0.20], 0);
+      }
+      for (var fi0 = 0; fi0 < m; fi0 += 9) {
+        var flTp = track[fi0];
+        for (var fsd2 = -1; fsd2 <= 1; fsd2 += 2) {
+          var flx = flTp.x + flTp.nx * fsd2 * (23 + (fi0 % 14)), flz = flTp.z + flTp.nz * fsd2 * (23 + (fi0 % 14));
+          if (!clearOfTrack(flx, flz, 19)) continue;
+          if (isRainBr && fi0 % 27 === 0) {
+            pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, flx, 10, flz, 0, 0, 0, 0.7, 20, 0.7, [0.45, 0.52, 0.62]);
+            pushBoxTo(eGP, eGN, eGU, eGI, eGC, flx, 20.5, flz, Math.atan2(-flTp.tx, -flTp.tz), 4.5, 1.6, 1.2, [0.95, 0.96, 1.0]);
+          } else {
+            addTree(eSP, eSN, eSU, eSI, eSC, flx, flz, 5.5 + (fi0 % 4), [0.36, 0.22, 0.14], isRainBr ? [0.10, 0.32, 0.16] : [0.14, 0.48, 0.20], fi0);
+          }
+        }
       }
     }
+
     envSolidMesh = eSP.length ? createMesh(eSP, eSN, eSU, eSI, eSC, false) : null;
+    envFarMesh = eFP.length ? createMesh(eFP, eFN, eFU, eFI, eFC, false) : null;
+    envShaderMesh = eShP.length ? createMesh(eShP, eShN, eShU, eShI, eShC, false) : null;
+    envWaterMesh = eWP.length ? createMesh(eWP, eWN, eWU, eWI, eWC, false) : null;
     envGlowMesh = eGP.length ? createMesh(eGP, eGN, eGU, eGI, eGC, false) : null;
+
+    worldAnimList = [];
+    ambientParticles = [];
+    if (themeId === "ocean") {
+      for (var shk = 0; shk < 7; shk++) {
+        worldAnimList.push({ type: "shark", seg: (shk * 67 + 15) % m, lat: (shk % 2 === 0 ? -1 : 1) * (10 + (shk % 3) * 8), y: 7.5 + (shk % 4) * 3.4, spd: 8 + (shk % 3) * 4, col: [0.46, 0.56, 0.66], em: null, sx: 1.4, sy: 1.4, sz: 1.4 });
+      }
+      for (var jl = 0; jl < 9; jl++) {
+        var jTp = track[(jl * 51 + 20) % m];
+        worldAnimList.push({ type: "bob", mesh: "jelly", x: jTp.x + jTp.nx * (jl % 2 === 0 ? 1 : -1) * 20, y: 6 + (jl % 4) * 3, z: jTp.z + jTp.nz * (jl % 2 === 0 ? 1 : -1) * 20, baseY: 6 + (jl % 4) * 3, phase: jl * 1.1, col: (jl % 2 === 0) ? [0.98, 0.42, 0.84] : [0.24, 0.96, 0.94], em: [0.35, 0.25, 0.45], sx: 1.4, sy: 1.4, sz: 1.4 });
+      }
+    } else if (themeId === "nyc" || themeId === "tokyo") {
+      for (var chp = 0; chp < 7; chp++) {
+        var isTk = themeId === "tokyo";
+        worldAnimList.push({ type: "fly", seg: (chp * 64 + 10) % m, lat: (chp % 2 === 0 ? -1 : 1) * (6 + (chp % 3) * 7), y: 26 + (chp % 4) * 9, spd: 12 + (chp % 3) * 5, col: isTk ? ((chp % 2 === 0) ? [0.96, 0.18, 0.72] : [0.14, 0.92, 0.98]) : [0.22, 0.28, 0.36], em: isTk ? [0.55, 0.22, 0.65] : [0.45, 0.12, 0.12], sx: 1.3, sy: 1.3, sz: 1.3 });
+      }
+    } else if (themeId === "sunny") {
+      var balCols = [[0.96, 0.26, 0.26], [0.22, 0.68, 0.96], [0.98, 0.80, 0.18], [0.32, 0.86, 0.44]];
+      for (var bl = 0; bl < 5; bl++) {
+        var bTp0 = track[(bl * 95 + 25) % m];
+        worldAnimList.push({ type: "bob", mesh: "balloon", x: bTp0.x + bTp0.nx * (bl % 2 === 0 ? 1 : -1) * 48, y: 28 + (bl % 3) * 7, z: bTp0.z + bTp0.nz * (bl % 2 === 0 ? 1 : -1) * 48, baseY: 28 + (bl % 3) * 7, phase: bl * 1.4, col: balCols[bl % balCols.length], em: null, sx: 2.2, sy: 2.2, sz: 2.2 });
+      }
+    } else if (themeId === "space" || themeId === "quantum") {
+      var isQu = themeId === "quantum";
+      for (var spb = 0; spb < 10; spb++) {
+        var spTp = track[(spb * 47 + 14) % m];
+        worldAnimList.push({ type: "spin", mesh: isQu ? "oct" : "sphere", x: spTp.x + spTp.nx * (spb % 2 === 0 ? 1 : -1) * 34, y: 8 + (spb % 4) * 5, z: spTp.z + spTp.nz * (spb % 2 === 0 ? 1 : -1) * 34, phase: spb * 0.7, col: isQu ? ((spb % 2 === 0) ? [0.76, 0.32, 0.98] : [0.20, 0.96, 0.80]) : [0.55, 0.62, 0.74], em: isQu ? [0.42, 0.18, 0.65] : [0.08, 0.12, 0.22], sx: isQu ? 4.2 : 6.0, sy: isQu ? 6.5 : 6.0, sz: isQu ? 4.2 : 6.0 });
+      }
+    } else if (themeId === "dunes") {
+      var dTpL = track[160 % m];
+      worldAnimList.push({ type: "spin", mesh: "cone", x: dTpL.x + dTpL.nx * 36, y: 31, z: dTpL.z + dTpL.nz * 36, phase: 0, col: [1.0, 0.94, 0.52], em: [0.85, 0.72, 0.18], sx: 14, sy: 48, sz: 14, tiltX: Math.PI * 0.5 });
+    } else if (themeId === "sun") {
+      for (var sfl = 0; sfl < 8; sfl++) {
+        var fTp0 = track[(sfl * 58 + 20) % m];
+        worldAnimList.push({ type: "bob", mesh: "sphere", x: fTp0.x + fTp0.nx * (sfl % 2 === 0 ? 1 : -1) * 28, y: 6 + (sfl % 3) * 4, z: fTp0.z + fTp0.nz * (sfl % 2 === 0 ? 1 : -1) * 28, baseY: 6 + (sfl % 3) * 4, phase: sfl * 0.9, col: [1.0, 0.86, 0.24], em: [0.95, 0.45, 0.06], sx: 4.5, sy: 6.5, sz: 4.5 });
+      }
+    }
 
     drawnCircuitIdx = career.trackIdx;
   }
@@ -2703,9 +3097,11 @@
       "varying vec3 vNorm;",
       "varying vec2 vUv;",
       "varying vec3 vCol;",
+      "varying vec3 vWorldPos;",
       "varying float vDist;",
       "void main(){",
       "  vec4 wp = uModel * vec4(aPos, 1.0);",
+      "  vWorldPos = wp.xyz;",
       "  vNorm = normalize(mat3(uModel) * aNorm);",
       "  vUv = aUv;",
       "  vCol = aCol;",
@@ -2720,6 +3116,8 @@
       "uniform sampler2D uTex;",
       "uniform float uUseTex;",
       "uniform float uAlpha;",
+      "uniform float uTime;",
+      "uniform float uEnvMode;",
       "uniform vec3 uColor;",
       "uniform vec3 uEmissive;",
       "uniform vec3 uLightDir;",
@@ -2728,11 +3126,48 @@
       "varying vec3 vNorm;",
       "varying vec2 vUv;",
       "varying vec3 vCol;",
+      "varying vec3 vWorldPos;",
       "varying float vDist;",
       "void main(){",
       "  float diff = max(dot(normalize(vNorm), normalize(uLightDir)), 0.0);",
       "  vec3 tx = mix(vec3(1.0), texture2D(uTex, vUv).rgb, uUseTex);",
       "  vec3 base = uColor * vCol * tx * (0.50 + 0.58 * diff) + uEmissive;",
+      "  if (uEnvMode > 0.5 && uEnvMode < 1.5) {",
+      "    float c1 = sin(vWorldPos.x * 0.24 + uTime * 2.1 + sin(vWorldPos.z * 0.19 - uTime * 1.4));",
+      "    float c2 = cos(vWorldPos.z * 0.27 - uTime * 1.7 + sin(vWorldPos.x * 0.21 + uTime * 1.2));",
+      "    float caust = pow(clamp(0.5 + 0.5 * c1 * c2, 0.0, 1.0), 3.0);",
+      "    base += vec3(0.14, 0.76, 0.90) * caust * (0.35 + 0.65 * abs(vNorm.y));",
+      "  } else if (uEnvMode > 1.5 && uEnvMode < 2.5) {",
+      "    float p1 = sin(vWorldPos.x * 0.085 + uTime * 1.1) * cos(vWorldPos.z * 0.085 - uTime * 0.9);",
+      "    float p2 = sin((vWorldPos.x + vWorldPos.z) * 0.21 - uTime * 2.3 + p1 * 1.6);",
+      "    float heat = clamp(0.5 + 0.35 * p1 + 0.35 * p2, 0.0, 1.0);",
+      "    vec3 plasma = mix(vec3(0.75, 0.14, 0.02), vec3(1.0, 0.58, 0.06), heat);",
+      "    plasma = mix(plasma, vec3(1.0, 0.96, 0.68), smoothstep(0.64, 0.96, heat));",
+      "    base = plasma * vCol * (0.88 + 0.22 * sin(uTime * 3.0 + vWorldPos.y * 0.25));",
+      "  } else if (uEnvMode > 2.5 && uEnvMode < 3.5) {",
+      "    float lm = sin(vWorldPos.x * 0.20 + uTime * 0.9) + cos(vWorldPos.z * 0.22 - uTime * 1.1);",
+      "    float crack = smoothstep(0.55, 1.55, abs(lm));",
+      "    base = mix(vec3(1.0, 0.44, 0.05) + vec3(0.45, 0.36, 0.04) * (1.0 - crack), vec3(0.13, 0.10, 0.11), crack);",
+      "  } else if (uEnvMode > 3.5 && uEnvMode < 4.5) {",
+      "    float gx = abs(fract(vWorldPos.x * 0.07) - 0.5);",
+      "    float gz = abs(fract(vWorldPos.z * 0.07) - 0.5);",
+      "    float lineG = smoothstep(0.43, 0.495, max(gx, gz));",
+      "    float wave = 0.5 + 0.5 * sin(length(vWorldPos.xz - vec2(120.0, 0.0)) * 0.07 - uTime * 3.2);",
+      "    base = mix(vec3(0.05, 0.02, 0.14), vec3(0.58, 0.26, 0.98) + vec3(0.0, 0.58, 0.48) * wave, lineG);",
+      "  } else if (uEnvMode > 4.5 && uEnvMode < 5.5) {",
+      "    float wet = pow(clamp(sin(vWorldPos.x * 0.18 + vWorldPos.z * 0.14) * 0.5 + 0.5, 0.0, 1.0), 4.0);",
+      "    base += vec3(0.18, 0.24, 0.36) * wet * max(vNorm.y, 0.0);",
+      "  } else if (uEnvMode > 5.5 && abs(vNorm.y) < 0.35) {",
+      "    float row = floor(vWorldPos.y * 0.48);",
+      "    float colW = floor((vWorldPos.x + vWorldPos.z) * 0.55);",
+      "    float fy = fract(vWorldPos.y * 0.48);",
+      "    float fx = fract((vWorldPos.x + vWorldPos.z) * 0.55);",
+      "    float frame = step(0.18, fx) * step(fx, 0.82) * step(0.22, fy) * step(fy, 0.82);",
+      "    float rnd = fract(sin(row * 127.1 + colW * 311.7) * 43758.5453);",
+      "    float lit = step(0.32, rnd);",
+      "    vec3 wCol = rnd > 0.82 ? vec3(0.32, 0.92, 1.0) : (rnd > 0.58 ? vec3(1.0, 0.86, 0.42) : vec3(0.95, 0.96, 1.0));",
+      "    base += wCol * frame * lit * 0.88;",
+      "  }",
       "  float fogF = smoothstep(uFogRange.x, uFogRange.y, vDist);",
       "  vec3 col = mix(base, uFogCol, fogF);",
       "  gl_FragColor = vec4(col, uAlpha);",
@@ -2745,6 +3180,8 @@
       gl.compileShader(s);
       return s;
     }
+
+    uintIdxExt = gl.getExtension("OES_element_index_uint");
 
     program = gl.createProgram();
     gl.attachShader(program, compile(gl.VERTEX_SHADER, vsSrc));
@@ -2762,7 +3199,11 @@
     uTexLoc = gl.getUniformLocation(program, "uTex");
     uUseTexLoc = gl.getUniformLocation(program, "uUseTex");
     uAlphaLoc = gl.getUniformLocation(program, "uAlpha");
+    uTimeLoc = gl.getUniformLocation(program, "uTime");
+    uEnvModeLoc = gl.getUniformLocation(program, "uEnvMode");
     gl.uniform1f(uAlphaLoc, 1.0);
+    gl.uniform1f(uTimeLoc, 0.0);
+    gl.uniform1f(uEnvModeLoc, 0.0);
 
     posLoc = gl.getAttribLocation(program, "aPos");
     normLoc = gl.getAttribLocation(program, "aNorm");
@@ -2781,8 +3222,15 @@
     cubeMesh = makeCubeMesh();
     octMesh = makeOctMesh();
     spherePartMesh = makeSphereMesh(10, 12);
+    sphereLowMesh = makeSphereMesh(6, 8);
+    coneMesh = makeConeMesh(9);
+    pyramidMesh = makeConeMesh(4);
+    cylMesh = makeCylMesh(10);
+    archMesh = makeArchMesh(14, 6, 1.0, 0.11);
     wheelMesh = makeWheelMesh();
-    baseGroundMesh = createMesh([-550, -0.18, 650, 780, -0.18, 650, 780, -0.18, -650, -550, -0.18, -650], [0,1,0, 0,1,0, 0,1,0, 0,1,0], [0,0, 1,0, 1,1, 0,1], [0, 1, 2, 0, 2, 3], null, true);
+    baseGroundMesh = makePlaneMesh(-650, 880, -750, 750, -0.18, 12, 12);
+    plasmaFloorMesh = makePlaneMesh(-650, 880, -750, 750, -0.34, 24, 24);
+    waterRoofMesh = makePlaneMesh(-650, 880, -750, 750, 26.0, 16, 16);
     drsFlapMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 1.5, sy: 0.07, sz: 0.24, col: [1, 1, 1] }]);
     tailMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 0.14, sy: 0.18, sz: 0.1, col: [1, 1, 1] }]);
     bountyMesh = mergeMeshes([{ mesh: octMesh, x: 0, y: 0, z: 0, sx: 0.45, sy: 0.55, sz: 0.45, col: [1, 1, 1] }]);
@@ -2791,6 +3239,27 @@
       { mesh: cubeMesh, x: 0, y: 0.55, z: 0, sx: 3.4, sy: 1.1, sz: 5.2, col: [0.98, 0.82, 0.16] },
       { mesh: cubeMesh, x: -3.6, y: 0.35, z: 0.4, sx: 3.2, sy: 0.7, sz: 4.8, col: [0.78, 0.84, 0.90] },
       { mesh: cubeMesh, x: 3.6, y: 0.20, z: 0.6, sx: 3.2, sy: 0.4, sz: 4.6, col: [0.80, 0.50, 0.24] }
+    ]);
+    sharkMesh = mergeMeshes([
+      { mesh: sphereLowMesh, x: 0, y: 0, z: 0, sx: 1.1, sy: 0.95, sz: 3.8, col: [0.88, 0.92, 0.96] },
+      { mesh: coneMesh, x: 0, y: 0.85, z: 0.1, rx: -0.25, sx: 0.22, sy: 1.2, sz: 0.9, col: [0.65, 0.74, 0.84] },
+      { mesh: coneMesh, x: 0, y: 0.15, z: 2.1, rx: -0.6, sx: 0.22, sy: 1.4, sz: 0.9, col: [0.72, 0.80, 0.88] }
+    ]);
+    jellyMesh = mergeMeshes([
+      { mesh: sphereLowMesh, x: 0, y: 0.4, z: 0, sx: 1.6, sy: 1.1, sz: 1.6, col: [1, 1, 1] },
+      { mesh: cylMesh, x: -0.4, y: -0.7, z: 0, sx: 0.16, sy: 1.8, sz: 0.16, col: [0.9, 0.9, 1] },
+      { mesh: cylMesh, x: 0.4, y: -0.7, z: 0.2, sx: 0.16, sy: 1.8, sz: 0.16, col: [0.9, 0.9, 1] },
+      { mesh: cylMesh, x: 0, y: -0.8, z: -0.4, sx: 0.16, sy: 2.0, sz: 0.16, col: [0.9, 0.9, 1] }
+    ]);
+    chopperMesh = mergeMeshes([
+      { mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 1.3, sy: 0.9, sz: 3.2, col: [1, 1, 1] },
+      { mesh: cubeMesh, x: 0, y: 0.6, z: 0, sx: 4.8, sy: 0.08, sz: 0.35, col: [0.85, 0.90, 0.96] },
+      { mesh: cubeMesh, x: 0, y: 0.6, z: 0, sx: 0.35, sy: 0.08, sz: 4.8, col: [0.85, 0.90, 0.96] },
+      { mesh: cubeMesh, x: 0, y: 0.2, z: 2.2, sx: 0.25, sy: 0.35, sz: 1.8, col: [0.75, 0.80, 0.88] }
+    ]);
+    balloonMesh = mergeMeshes([
+      { mesh: sphereLowMesh, x: 0, y: 1.6, z: 0, sx: 2.6, sy: 3.1, sz: 2.6, col: [1, 1, 1] },
+      { mesh: cubeMesh, x: 0, y: -0.6, z: 0, sx: 0.8, sy: 0.65, sz: 0.8, col: [0.46, 0.28, 0.14] }
     ]);
 
     carCoreMeshes = []; carFrontWingMeshes = []; carRearWingMeshes = []; carSideMeshes = []; carWreckMeshes = [];
@@ -2821,7 +3290,7 @@
     gl.clearColor(0, 0, 0, 0);
   }
 
-  function drawMeshMat(mesh, vp, m, col, em, useTex, alpha) {
+  function drawMeshMat(mesh, vp, m, col, em, useTex, alpha, envMode) {
     if (!gl || !mesh) return;
     mulMat4Into(_mvpBuf, vp, m);
     if (lastMesh !== mesh) {
@@ -2847,6 +3316,11 @@
       _lastAlpha = aVal;
       gl.uniform1f(uAlphaLoc, aVal);
     }
+    var emMode = envMode !== undefined ? envMode : _forceEnvMode;
+    if (_lastEnvMode !== emMode) {
+      _lastEnvMode = emMode;
+      gl.uniform1f(uEnvModeLoc, emMode);
+    }
     var e = em || _zeroEm;
     gl.uniformMatrix4fv(uMvpLoc, false, _mvpBuf);
     gl.uniformMatrix4fv(uModelLoc, false, m);
@@ -2858,12 +3332,12 @@
       _lastEm[0] = _emBuf[0] = e[0]; _lastEm[1] = _emBuf[1] = e[1]; _lastEm[2] = _emBuf[2] = e[2];
       gl.uniform3fv(uEmissiveLoc, _emBuf);
     }
-    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    gl.drawElements(gl.TRIANGLES, mesh.count, mesh.idxType || gl.UNSIGNED_SHORT, 0);
   }
 
-  function drawMesh(mesh, vp, x, y, z, rx, ry, rz, sx, sy, sz, col, em, useTex, alpha) {
+  function drawMesh(mesh, vp, x, y, z, rx, ry, rz, sx, sy, sz, col, em, useTex, alpha, envMode) {
     fillModelMat(_mBuf, x, y, z, rx, ry, rz, sx, sy, sz);
-    drawMeshMat(mesh, vp, _mBuf, col, em, useTex, alpha);
+    drawMeshMat(mesh, vp, _mBuf, col, em, useTex, alpha, envMode);
   }
 
   var _whiteCol = [1.0, 1.0, 1.0];
@@ -3849,6 +4323,7 @@
   }
 
   function spawnSmoke(x, y, z, col, count, spd, vyUp) {
+    var isOcean = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "ocean");
     for (var i = 0; i < count; i++) {
       if (particles.length >= MAX_PARTICLES) break;
       particles.push({
@@ -3856,11 +4331,11 @@
         y: y + 0.25 + Math.random() * 0.35,
         z: z + (Math.random() - 0.5) * 0.6,
         vx: (Math.random() - 0.5) * spd,
-        vy: (vyUp || 1.2) + Math.random() * 2.8,
+        vy: isOcean ? (3.2 + Math.random() * 2.8) : ((vyUp || 1.2) + Math.random() * 2.8),
         vz: (Math.random() - 0.5) * spd,
-        life: 0.32 + Math.random() * 0.35,
-        size: 0.14 + Math.random() * 0.18,
-        r: col[0], g: col[1], b: col[2]
+        life: isOcean ? (0.55 + Math.random() * 0.55) : (0.32 + Math.random() * 0.35),
+        size: isOcean ? (0.16 + Math.random() * 0.22) : (0.14 + Math.random() * 0.18),
+        r: isOcean ? 0.72 : col[0], g: isOcean ? 0.96 : col[1], b: isOcean ? 1.0 : col[2]
       });
     }
   }
@@ -4692,7 +5167,64 @@
     }
   }
 
+  function updateWorldAtmosphere(dt) {
+    var circA = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
+    var aid = circA.id;
+    var m = track.length || 1;
+
+    if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt * 2.8);
+    if (aid === "britain" && Math.random() < dt * 0.24) lightningFlash = 0.85;
+
+    for (var wi = 0; wi < worldAnimList.length; wi++) {
+      var obj = worldAnimList[wi];
+      if (obj.type === "shark" || obj.type === "fly") {
+        obj.seg = (obj.seg + dt * obj.spd) % m;
+        var si = Math.floor(obj.seg);
+        var tpW = track[si];
+        obj.x = tpW.x + tpW.nx * obj.lat;
+        obj.z = tpW.z + tpW.nz * obj.lat;
+        obj.ry = Math.atan2(-tpW.tx, -tpW.tz);
+      } else if (obj.type === "bob") {
+        obj.phase += dt * 1.9;
+        obj.y = obj.baseY + Math.sin(obj.phase) * 1.4;
+      } else if (obj.type === "spin") {
+        obj.phase += dt * 1.25;
+      }
+    }
+
+    if (career.gfxQuality <= 0 || uiScreen === "garage") return;
+    var ambCfg = aid === "sakura" ? { n: 75, r: 0.99, g: 0.68, b: 0.84, vx: 3.2, vy: -2.2, vz: 1.5, sz: 0.22 }
+      : (aid === "alps" ? { n: 90, r: 0.96, g: 0.98, b: 1.0, vx: 4.5, vy: -4.8, vz: 2.2, sz: 0.18 }
+      : (aid === "ocean" ? { n: 85, r: 0.72, g: 0.96, b: 1.0, vx: 0.4, vy: 5.2, vz: 0.4, sz: 0.20 }
+      : ((aid === "volcano" || aid === "sun") ? { n: 80, r: 1.0, g: 0.72, b: 0.18, vx: 1.5, vy: 6.8, vz: 1.5, sz: 0.22 }
+      : ((aid === "sahara" || aid === "canyon") ? { n: 70, r: 0.92, g: 0.70, b: 0.34, vx: 11.0, vy: 0.6, vz: 4.0, sz: 0.24 }
+      : ((aid === "space" || aid === "quantum") ? { n: 65, r: 0.65, g: 0.88, b: 1.0, vx: 0.2, vy: 1.6, vz: 0.2, sz: 0.22 } : null)))));
+
+    if (!ambCfg) { ambientParticles.length = 0; return; }
+    while (ambientParticles.length < ambCfg.n) {
+      ambientParticles.push({
+        x: _eyeArr[0] + (Math.random() - 0.5) * 65,
+        y: Math.random() * 24,
+        z: _eyeArr[2] + (Math.random() - 0.5) * 65,
+        p: Math.random() * 6.28
+      });
+    }
+    if (ambientParticles.length > ambCfg.n) ambientParticles.length = ambCfg.n;
+    for (var ai = 0; ai < ambientParticles.length; ai++) {
+      var ap = ambientParticles[ai];
+      ap.p += dt * 3.0;
+      ap.x += (ambCfg.vx + Math.sin(ap.p) * 1.4) * dt;
+      ap.y += ambCfg.vy * dt;
+      ap.z += (ambCfg.vz + Math.cos(ap.p) * 1.4) * dt;
+      if (ap.y < 0.2) ap.y += 23.5;
+      else if (ap.y > 24.5) ap.y -= 23.5;
+      if (Math.abs(ap.x - _eyeArr[0]) > 38) ap.x = _eyeArr[0] + (Math.random() - 0.5) * 60;
+      if (Math.abs(ap.z - _eyeArr[2]) > 38) ap.z = _eyeArr[2] + (Math.random() - 0.5) * 60;
+    }
+  }
+
   function update(dt) {
+    updateWorldAtmosphere(dt);
     if (alertTimer > 0) {
       alertTimer -= dt;
       if (alertTimer <= 0) alertChip.classList.remove("visible");
@@ -4936,14 +5468,16 @@
     skyDirty = false;
     var sw = skyCanvas.width, sh = skyCanvas.height;
     var circ = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
-    var skyGrd = skyCtx.createLinearGradient(0, 0, 0, sh * 0.65);
+    var gMode = circ.groundMode || "grass";
+    var fullH = (uiScreen !== "garage" && (gMode === "void_stars" || gMode === "water_submerged")) ? sh : sh * 0.68;
+    var skyGrd = skyCtx.createLinearGradient(0, 0, 0, fullH);
     if (uiScreen === "garage") {
       skyGrd.addColorStop(0, "#090d1a"); skyGrd.addColorStop(1, "#162036");
       _fogColBuf[0] = 0.09; _fogColBuf[1] = 0.13; _fogColBuf[2] = 0.21;
-    } else if (weatherState === "rain" && circ.id !== "space" && circ.id !== "ocean" && circ.id !== "sun") {
+    } else if (weatherState === "rain" && circ.id !== "space" && circ.id !== "ocean" && circ.id !== "sun" && circ.id !== "quantum") {
       skyGrd.addColorStop(0, "#090f1c"); skyGrd.addColorStop(1, "#1e293b");
       _fogColBuf[0] = 0.12; _fogColBuf[1] = 0.16; _fogColBuf[2] = 0.23;
-    } else if (weatherState === "cloudy" && !circ.night && circ.id !== "sun" && circ.id !== "ocean") {
+    } else if (weatherState === "cloudy" && !circ.night && circ.id !== "sun" && circ.id !== "ocean" && circ.id !== "quantum") {
       skyGrd.addColorStop(0, "#152038"); skyGrd.addColorStop(1, "#334155");
       _fogColBuf[0] = 0.20; _fogColBuf[1] = 0.25; _fogColBuf[2] = 0.33;
     } else {
@@ -4952,42 +5486,166 @@
     }
     skyCtx.fillStyle = skyGrd;
     skyCtx.fillRect(0, 0, sw, sh);
-    if (uiScreen !== "garage" && circ.stars) {
-      skyCtx.fillStyle = "rgba(255,255,255,0.75)";
-      for (var si = 0; si < 95; si++) {
+    if (uiScreen === "garage") return;
+
+    var hor = sh * 0.56;
+    if (circ.stars) {
+      var starSpanH = gMode === "void_stars" ? sh : hor;
+      for (var si = 0; si < (gMode === "void_stars" ? 210 : 110); si++) {
+        skyCtx.fillStyle = (si % 5 === 0) ? "rgba(186,230,253,0.92)" : "rgba(255,255,255,0.78)";
         var sx = ((si * 173 + 41) % 997) / 997 * sw;
-        var sy = ((si * 311 + 17) % 613) / 613 * (sh * 0.56);
-        var sr = (si % 3 === 0) ? 2 : 1.2;
+        var sy = ((si * 311 + 17) % 613) / 613 * starSpanH;
+        var sr = (si % 4 === 0) ? 2.4 : 1.3;
         skyCtx.fillRect(sx, sy, sr, sr);
       }
-      if (circ.id === "space") {
-        skyCtx.strokeStyle = "rgba(186, 230, 253, 0.35)";
-        skyCtx.lineWidth = 4;
-        skyCtx.beginPath();
-        skyCtx.ellipse(sw * 0.78, sh * 0.18, 86, 20, -0.22, 0, Math.PI * 2);
-        skyCtx.stroke();
-        skyCtx.fillStyle = "rgba(253, 224, 71, 0.45)";
-        skyCtx.beginPath();
-        skyCtx.arc(sw * 0.78, sh * 0.18, 28, 0, Math.PI * 2);
-        skyCtx.fill();
-      }
-    } else if (uiScreen !== "garage" && circ.id === "sun") {
-      var sunG = skyCtx.createRadialGradient(sw * 0.5, sh * 0.22, 10, sw * 0.5, sh * 0.22, sw * 0.28);
-      sunG.addColorStop(0, "rgba(255,255,235,0.95)");
-      sunG.addColorStop(0.35, "rgba(253,224,71,0.45)");
-      sunG.addColorStop(1, "rgba(251,146,60,0)");
-      skyCtx.fillStyle = sunG;
-      skyCtx.fillRect(0, 0, sw, sh * 0.65);
-    } else if (uiScreen !== "garage" && circ.id === "ocean") {
-      skyCtx.fillStyle = "rgba(165, 243, 252, 0.22)";
-      for (var bi = 0; bi < 40; bi++) {
-        var bx = ((bi * 197 + 29) % 887) / 887 * sw;
-        var by = ((bi * 251 + 13) % 523) / 523 * (sh * 0.58);
-        skyCtx.beginPath();
-        skyCtx.arc(bx, by, 2 + (bi % 4), 0, Math.PI * 2);
-        skyCtx.fill();
-      }
     }
+
+    if (circ.id === "sunny" || circ.id === "dunes") {
+      var sx0 = sw * 0.78, sy0 = sh * 0.16;
+      var sg0 = skyCtx.createRadialGradient(sx0, sy0, 8, sx0, sy0, sw * 0.14);
+      sg0.addColorStop(0, "rgba(255,255,220,0.98)");
+      sg0.addColorStop(0.3, "rgba(253,224,71,0.45)");
+      sg0.addColorStop(1, "rgba(253,224,71,0)");
+      skyCtx.fillStyle = sg0;
+      skyCtx.beginPath(); skyCtx.arc(sx0, sy0, sw * 0.14, 0, Math.PI * 2); skyCtx.fill();
+      skyCtx.fillStyle = "rgba(255,255,255,0.20)";
+      for (var cl = 0; cl < 7; cl++) {
+        var cx = ((cl * 211 + 40) % 900) / 900 * sw;
+        var cy = sh * (0.12 + (cl % 3) * 0.08);
+        skyCtx.beginPath(); skyCtx.ellipse(cx, cy, sw * 0.09, sh * 0.032, 0, 0, Math.PI * 2); skyCtx.fill();
+      }
+    } else if (circ.id === "sakura") {
+      var sunS = skyCtx.createRadialGradient(sw * 0.5, hor * 0.78, 12, sw * 0.5, hor * 0.78, sw * 0.25);
+      sunS.addColorStop(0, "rgba(254,215,170,0.95)");
+      sunS.addColorStop(0.4, "rgba(251,113,133,0.45)");
+      sunS.addColorStop(1, "rgba(251,113,133,0)");
+      skyCtx.fillStyle = sunS;
+      skyCtx.fillRect(0, 0, sw, hor + 20);
+      skyCtx.fillStyle = "#311632";
+      skyCtx.beginPath();
+      skyCtx.moveTo(sw * 0.26, hor + 10);
+      skyCtx.lineTo(sw * 0.48, sh * 0.20);
+      skyCtx.lineTo(sw * 0.54, sh * 0.20);
+      skyCtx.lineTo(sw * 0.76, hor + 10);
+      skyCtx.closePath(); skyCtx.fill();
+      skyCtx.fillStyle = "rgba(255,245,250,0.92)";
+      skyCtx.beginPath();
+      skyCtx.moveTo(sw * 0.42, sh * 0.30);
+      skyCtx.lineTo(sw * 0.48, sh * 0.20);
+      skyCtx.lineTo(sw * 0.54, sh * 0.20);
+      skyCtx.lineTo(sw * 0.60, sh * 0.30);
+      skyCtx.lineTo(sw * 0.55, sh * 0.27);
+      skyCtx.lineTo(sw * 0.51, sh * 0.31);
+      skyCtx.lineTo(sw * 0.46, sh * 0.27);
+      skyCtx.closePath(); skyCtx.fill();
+    } else if (circ.id === "neon") {
+      var rSun = skyCtx.createLinearGradient(0, sh * 0.14, 0, sh * 0.48);
+      rSun.addColorStop(0, "#fde047"); rSun.addColorStop(0.55, "#f43f5e"); rSun.addColorStop(1, "#a855f7");
+      skyCtx.fillStyle = rSun;
+      skyCtx.beginPath(); skyCtx.arc(sw * 0.5, sh * 0.34, sh * 0.16, 0, Math.PI * 2); skyCtx.fill();
+      skyCtx.fillStyle = circ.skyBot;
+      for (var sb = 0; sb < 6; sb++) skyCtx.fillRect(sw * 0.34, sh * (0.29 + sb * 0.03), sw * 0.32, sh * 0.011);
+    } else if (circ.id === "alps") {
+      var aur = skyCtx.createLinearGradient(0, sh * 0.05, sw, sh * 0.34);
+      aur.addColorStop(0, "rgba(34,211,238,0)");
+      aur.addColorStop(0.35, "rgba(52,211,153,0.34)");
+      aur.addColorStop(0.68, "rgba(167,139,250,0.30)");
+      aur.addColorStop(1, "rgba(34,211,238,0)");
+      skyCtx.fillStyle = aur;
+      skyCtx.beginPath();
+      skyCtx.moveTo(0, sh * 0.22);
+      skyCtx.quadraticCurveTo(sw * 0.3, sh * 0.06, sw * 0.55, sh * 0.20);
+      skyCtx.quadraticCurveTo(sw * 0.8, sh * 0.32, sw, sh * 0.12);
+      skyCtx.lineTo(sw, sh * 0.35); skyCtx.lineTo(0, sh * 0.36);
+      skyCtx.closePath(); skyCtx.fill();
+    } else if (circ.id === "nyc" || circ.id === "tokyo") {
+      skyCtx.fillStyle = circ.id === "nyc" ? "#050914" : "#120426";
+      for (var bld = 0; bld < 42; bld++) {
+        var bx0 = (bld / 42) * sw;
+        var bw0 = sw / 40;
+        var bh0 = sh * (0.14 + ((bld * 37) % 100) / 100 * 0.28);
+        skyCtx.fillRect(bx0, hor - bh0, bw0 + 2, bh0 + 30);
+      }
+    } else if (circ.id === "ocean") {
+      var srf = skyCtx.createLinearGradient(0, 0, 0, sh * 0.28);
+      srf.addColorStop(0, "rgba(165, 243, 252, 0.72)");
+      srf.addColorStop(1, "rgba(8, 145, 178, 0)");
+      skyCtx.fillStyle = srf;
+      skyCtx.fillRect(0, 0, sw, sh * 0.30);
+      skyCtx.fillStyle = "rgba(186, 230, 253, 0.12)";
+      for (var ry = 0; ry < 9; ry++) {
+        var rxTop = sw * (0.08 + ry * 0.11);
+        skyCtx.beginPath();
+        skyCtx.moveTo(rxTop, 0);
+        skyCtx.lineTo(rxTop + sw * 0.04, 0);
+        skyCtx.lineTo(rxTop + sw * 0.14, sh);
+        skyCtx.lineTo(rxTop + sw * 0.02, sh);
+        skyCtx.closePath(); skyCtx.fill();
+      }
+      skyCtx.fillStyle = "rgba(2, 24, 34, 0.45)";
+      skyCtx.beginPath(); skyCtx.ellipse(sw * 0.22, sh * 0.26, sw * 0.07, sh * 0.022, -0.08, 0, Math.PI * 2); skyCtx.fill();
+    } else if (circ.id === "sahara") {
+      var dSun = skyCtx.createRadialGradient(sw * 0.52, sh * 0.24, 14, sw * 0.52, sh * 0.24, sw * 0.22);
+      dSun.addColorStop(0, "rgba(255,255,235,0.95)");
+      dSun.addColorStop(0.4, "rgba(253,224,71,0.45)");
+      dSun.addColorStop(1, "rgba(234,88,12,0)");
+      skyCtx.fillStyle = dSun;
+      skyCtx.fillRect(0, 0, sw, hor + 10);
+      skyCtx.fillStyle = "rgba(146, 64, 14, 0.42)";
+      var pXs = [0.22, 0.52, 0.78], pHs = [0.16, 0.23, 0.14];
+      for (var pgi = 0; pgi < 3; pgi++) {
+        skyCtx.beginPath();
+        skyCtx.moveTo(sw * (pXs[pgi] - pHs[pgi] * 0.9), hor + 10);
+        skyCtx.lineTo(sw * pXs[pgi], hor - sh * pHs[pgi]);
+        skyCtx.lineTo(sw * (pXs[pgi] + pHs[pgi] * 0.9), hor + 10);
+        skyCtx.closePath(); skyCtx.fill();
+      }
+    } else if (circ.id === "space") {
+      var neb = skyCtx.createLinearGradient(0, sh * 0.08, sw, sh * 0.45);
+      neb.addColorStop(0, "rgba(56,189,248,0)");
+      neb.addColorStop(0.5, "rgba(139,92,246,0.22)");
+      neb.addColorStop(1, "rgba(56,189,248,0)");
+      skyCtx.fillStyle = neb;
+      skyCtx.fillRect(0, 0, sw, sh);
+      skyCtx.save();
+      skyCtx.translate(sw * 0.76, sh * 0.20);
+      skyCtx.rotate(-0.24);
+      skyCtx.strokeStyle = "rgba(186, 230, 253, 0.45)";
+      skyCtx.lineWidth = 7;
+      skyCtx.beginPath(); skyCtx.ellipse(0, 0, 128, 28, 0, 0, Math.PI * 2); skyCtx.stroke();
+      skyCtx.strokeStyle = "rgba(253, 224, 71, 0.35)";
+      skyCtx.lineWidth = 3;
+      skyCtx.beginPath(); skyCtx.ellipse(0, 0, 102, 22, 0, 0, Math.PI * 2); skyCtx.stroke();
+      skyCtx.fillStyle = "rgba(250, 204, 21, 0.78)";
+      skyCtx.beginPath(); skyCtx.arc(0, 0, 42, 0, Math.PI * 2); skyCtx.fill();
+      skyCtx.restore();
+    } else if (circ.id === "quantum") {
+      var rft = skyCtx.createLinearGradient(sw * 0.15, sh * 0.05, sw * 0.85, sh * 0.42);
+      rft.addColorStop(0, "rgba(34,211,238,0)");
+      rft.addColorStop(0.5, "rgba(192,132,252,0.45)");
+      rft.addColorStop(1, "rgba(52,211,153,0)");
+      skyCtx.fillStyle = rft;
+      skyCtx.fillRect(0, sh * 0.05, sw, sh * 0.38);
+    } else if (circ.id === "sun") {
+      var sunG = skyCtx.createRadialGradient(sw * 0.5, sh * 0.26, 18, sw * 0.5, sh * 0.26, sw * 0.42);
+      sunG.addColorStop(0, "rgba(255,255,245,0.98)");
+      sunG.addColorStop(0.28, "rgba(253,224,71,0.72)");
+      sunG.addColorStop(0.65, "rgba(251,146,60,0.34)");
+      sunG.addColorStop(1, "rgba(154,52,18,0)");
+      skyCtx.fillStyle = sunG;
+      skyCtx.fillRect(0, 0, sw, sh * 0.72);
+      skyCtx.strokeStyle = "rgba(255, 240, 150, 0.52)";
+      skyCtx.lineWidth = 6;
+      skyCtx.beginPath(); skyCtx.arc(sw * 0.26, sh * 0.44, 92, Math.PI, Math.PI * 1.9); skyCtx.stroke();
+      skyCtx.beginPath(); skyCtx.arc(sw * 0.74, sh * 0.44, 110, Math.PI * 1.1, Math.PI * 2); skyCtx.stroke();
+    }
+  }
+
+  var _lastOverlayBg = "";
+  function setWorldOverlayBg(bg) {
+    if (_lastOverlayBg === bg || !worldOverlay) return;
+    _lastOverlayBg = bg;
+    worldOverlay.style.background = bg;
   }
 
   function render(ts) {
@@ -4999,13 +5657,39 @@
       lastMesh = null;
       _lastCol[0] = -1;
       _lastEm[0] = -1;
-      gl.uniform3fv(uLightDirLoc, _lightDir);
-      gl.uniform3fv(uFogColLoc, _fogColBuf);
-      _fogRangeBuf[0] = uiScreen === "garage" ? 30 : (career.gfxQuality === 0 ? 75 : 135);
-      _fogRangeBuf[1] = uiScreen === "garage" ? 95 : (career.gfxQuality === 0 ? 220 : 390);
-      gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
+      _lastEnvMode = -1;
+      _forceEnvMode = 0;
 
       var tSec = (ts || performance.now()) * 0.001;
+      gl.uniform1f(uTimeLoc, tSec);
+      gl.uniform3fv(uLightDirLoc, _lightDir);
+      var circR = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
+      var gMode = circR.groundMode || "grass";
+      if (uiScreen === "garage") {
+        setWorldOverlayBg("none");
+      } else if (gMode === "water_submerged") {
+        setWorldOverlayBg("radial-gradient(ellipse at 50% 25%, rgba(56,189,248,0.06) 0%, rgba(8,145,178,0.18) 65%, rgba(2,44,58,0.38) 100%)");
+      } else if (gMode === "plasma") {
+        setWorldOverlayBg("radial-gradient(ellipse at 50% 20%, rgba(254,240,138,0.16) 0%, rgba(251,146,60,0.14) 58%, rgba(124,29,0,0.28) 100%)");
+      } else if (circR.id === "sahara") {
+        setWorldOverlayBg("radial-gradient(ellipse at 50% 45%, rgba(253,224,71,0.04) 40%, rgba(180,83,9,0.22) 100%)");
+      } else if (lightningFlash > 0.05 && circR.id === "britain") {
+        setWorldOverlayBg("rgba(226,232,240," + Math.min(0.45, lightningFlash * 0.6).toFixed(2) + ")");
+      } else {
+        setWorldOverlayBg("none");
+      }
+      var fogBase0 = uiScreen === "garage" ? 30 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155)));
+      var fogBase1 = uiScreen === "garage" ? 95 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480)));
+      _fogRangeBuf[0] = fogBase0;
+      _fogRangeBuf[1] = fogBase1;
+      gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
+      if (lightningFlash > 0 && circR.id === "britain" && uiScreen !== "garage") {
+        var lf = Math.min(0.65, lightningFlash);
+        _ptCol[0] = _fogColBuf[0] + lf; _ptCol[1] = _fogColBuf[1] + lf; _ptCol[2] = _fogColBuf[2] + lf * 1.1;
+        gl.uniform3fv(uFogColLoc, _ptCol);
+      } else {
+        gl.uniform3fv(uFogColLoc, _fogColBuf);
+      }
       var fovDeg = 60;
 
       if (uiScreen === "garage") {
@@ -5079,32 +5763,46 @@
         _tgtArr[2] = camCar.z - Math.cos(camAngle) * 10.5;
       }
 
-      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, 460);
+      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, 680);
       lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
       mulMat4Into(_vpBuf, _projBuf, _viewBuf);
       var vp = _vpBuf;
 
-      var circR = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
-      var rainDim = weatherState === "rain" ? 0.72 : 1.0;
+      var rainDim = weatherState === "rain" && circR.id !== "ocean" && circR.id !== "sun" ? 0.76 : 1.0;
       var grassCol = [circR.grassCol[0] * rainDim, circR.grassCol[1] * rainDim, circR.grassCol[2] * rainDim];
       var roadCol = [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim];
       _baseGrassCol[0] = grassCol[0] * 0.85; _baseGrassCol[1] = grassCol[1] * 0.85; _baseGrassCol[2] = grassCol[2] * 0.85;
-      drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false);
-      drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, grassCol, null, false);
-      drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, roadCol, null, true);
+      _forceEnvMode = (gMode === "water_submerged") ? 1 : 0;
+
+      if (gMode === "plasma") {
+        drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.42, 0.18, 0.02], false, 1.0, 2);
+      } else if (gMode === "void_hex") {
+        drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.12, 0.05, 0.25], false, 1.0, 4);
+      } else if (gMode !== "void_stars") {
+        var baseMode = gMode === "water_submerged" ? 1 : (circR.id === "volcano" ? 3 : 0);
+        drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false, 1.0, baseMode);
+        drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, grassCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
+      }
+
+      var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
+      var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
+      drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, roadCol, null, true, 1.0, roadEnv);
       drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbA, circR.curbAE, false);
       drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbB, null, false);
       drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.12, 0.20, 0.24], [0.01, 0.04, 0.04], false);
       drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
       drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
 
+      var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
       if (career.gfxQuality > 0) {
         drawMesh(standsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(lightsPolesMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(lightsBulbsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.48, 0.2], false);
+        if (envFarMesh) drawMesh(envFarMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
         if (envSolidMesh) drawMesh(envSolidMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+        if (envShaderMesh) drawMesh(envShaderMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, shMode === 2 ? [0.55, 0.22, 0.02] : (shMode === 3 ? [0.40, 0.12, 0.01] : null), false, 1.0, shMode);
         if (envGlowMesh) drawMesh(envGlowMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.glowEm, false);
       }
 
@@ -5148,6 +5846,23 @@
         drawMesh(cubeMesh, vp, fp.x, fp.y, fp.z, fp.rx, fp.ry, fp.rz, fp.sx, fp.sy, fp.sz, fp.col, null, false);
       }
 
+      for (var wai = 0; wai < worldAnimList.length; wai++) {
+        var wo = worldAnimList[wai];
+        var wm = wo.type === "shark" ? sharkMesh : (wo.type === "fly" ? chopperMesh : (wo.mesh === "jelly" ? jellyMesh : (wo.mesh === "balloon" ? balloonMesh : (wo.mesh === "oct" ? octMesh : (wo.mesh === "cone" ? coneMesh : spherePartMesh)))));
+        var wRy = wo.type === "spin" ? wo.phase : (wo.ry || 0);
+        drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, 0, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false);
+      }
+
+      if (career.gfxQuality > 0 && ambientParticles.length > 0) {
+        var aCircId = circR.id;
+        var apCol = aCircId === "sakura" ? [0.99, 0.68, 0.84] : (aCircId === "alps" ? [0.96, 0.98, 1.0] : (aCircId === "ocean" ? [0.74, 0.97, 1.0] : ((aCircId === "volcano" || aCircId === "sun") ? [1.0, 0.72, 0.16] : ((aCircId === "sahara" || aCircId === "canyon") ? [0.92, 0.70, 0.34] : [0.65, 0.88, 1.0]))));
+        var apEm = (aCircId === "volcano" || aCircId === "sun" || aCircId === "ocean" || aCircId === "quantum" || aCircId === "space") ? [apCol[0] * 0.55, apCol[1] * 0.55, apCol[2] * 0.55] : null;
+        for (var api = 0; api < ambientParticles.length; api++) {
+          var apt = ambientParticles[api];
+          drawMesh(octMesh, vp, apt.x, apt.y, apt.z, apt.p, apt.p * 0.7, 0, 0.22, 0.22, 0.22, apCol, apEm, false);
+        }
+      }
+
       if (activeExplosions.length > 0) {
         gl.enable(gl.BLEND);
         gl.depthMask(false);
@@ -5168,7 +5883,18 @@
         gl.disable(gl.BLEND);
       }
 
-      if (weatherState === "rain" && uiScreen === "race") {
+      if (gMode === "water_submerged") {
+        gl.enable(gl.BLEND);
+        gl.depthMask(false);
+        gl.disable(gl.CULL_FACE);
+        drawMesh(waterRoofMesh, vp, 0, Math.sin(tSec * 1.1) * 0.25, 0, 0, 0, 0, 1, 1, 1, [0.16, 0.78, 0.92], [0.06, 0.30, 0.38], false, 0.36, 1);
+        if (envWaterMesh) drawMesh(envWaterMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.52, 0.92, 0.98], [0.18, 0.45, 0.55], false, 0.14, 1);
+        gl.enable(gl.CULL_FACE);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+
+      if (weatherState === "rain" && uiScreen === "race" && circR.id !== "ocean" && circR.id !== "sun" && circR.id !== "space") {
         gl.enable(gl.BLEND);
         gl.depthMask(false);
         var fallY = (tSec * 28) % 18;
