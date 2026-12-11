@@ -1514,7 +1514,7 @@
 
   function trackCost(idx) {
     if (idx <= 0) return 0;
-    return Math.round((750 * Math.pow(1.56, idx - 1)) / 10) * 10;
+    return Math.round((1500 * Math.pow(1.56, idx - 1)) / 10) * 10;
   }
 
   function defaultCareer() {
@@ -5167,8 +5167,8 @@
     }
 
     var tierMult = 1 + career.trackIdx * 0.45;
-    var basePrizes = [500, 320, 220, 150, 100, 60];
-    var placeCash = Math.round((basePrizes[myRank - 1] || 60) * tierMult);
+    var basePrize = Math.round((10000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
+    var placeCash = Math.round(basePrize * tierMult);
     var streakMult = 1 + Math.min(1.0, career.winStreak * 0.25);
     var driftCash = Math.min(100, Math.floor(playerCar.driftScore / 20));
     var bountyCar = bots[0];
