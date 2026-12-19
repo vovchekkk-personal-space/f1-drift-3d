@@ -145,6 +145,38 @@
   .look-back-pill.visible {
     display: flex;
   }
+  .intro-banner {
+    position: absolute;
+    bottom: 8.6vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 28px;
+    border-radius: 16px;
+    background: rgba(6, 10, 22, 0.90);
+    border: 2px solid #38bdf8;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    text-align: center;
+    pointer-events: none;
+    z-index: 8;
+  }
+  .intro-banner.visible {
+    display: flex;
+  }
+  .intro-banner strong {
+    color: #facc15;
+    font-size: clamp(18px, 1.8vw, 26px);
+    font-weight: 950;
+    letter-spacing: 0.03em;
+  }
+  .intro-banner span {
+    color: #f8fafc;
+    font-size: clamp(13px, 1.25vw, 18px);
+    font-weight: 800;
+  }
   .pit-nav-arrow {
     display: inline-flex;
     align-items: center;
@@ -1360,6 +1392,11 @@
     <span style="color:#94a3b8">◀ ▶ Переключить болид · 3/0 Назад · Ждём финиша всех!</span>
   </div>
 
+  <div class="intro-banner" id="introBanner">
+    <strong id="introTitle">1. Автодром Солнца</strong>
+    <span id="introSub">С ОРБИТЫ К ТРАССЕ · ПОЗИЦИЯ P1 / 10</span>
+  </div>
+
   <div class="screen main-screen active" id="mainScreen">
     <div class="main-col">
       <div class="main-badge">ЧЕМПИОНАТ МИРА · СЕЗОН F1</div>
@@ -1374,7 +1411,7 @@
       <div class="menu-nav" id="mainNav">
         <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
         <button class="nav-btn" data-a="worlds" type="button"><span>ГАЛЕРЕЯ МИРОВ (15)</span><span class="meta" id="mWorldsMeta">5 фото каждого мира</span></button>
-        <button class="nav-btn" data-a="teamcol" type="button"><span>ЦВЕТ КОМАНДЫ (ПИТ-СТОП)</span><span class="meta" id="mTeamMeta">◀ Corsa Red ▶</span></button>
+        <button class="nav-btn" data-a="teamcol" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="mTeamMeta">◀ Scuderia Rosso ▶</span></button>
         <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta" id="mGarageMeta">Улучшить детали · PR 100</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
       </div>
@@ -1563,6 +1600,9 @@
   var pitOpts = document.querySelectorAll(".pit-opt");
   var spectateBanner = document.getElementById("spectateBanner");
   var spectateInfo = document.getElementById("spectateInfo");
+  var introBanner = document.getElementById("introBanner");
+  var introTitle = document.getElementById("introTitle");
+  var introSub = document.getElementById("introSub");
   var lightsBox = document.getElementById("lightsBox");
   var musicBtn = document.getElementById("musicBtn");
 
@@ -1745,10 +1785,29 @@
       (ups.cockpit || 0) * 10;
   }
 
+  var TEAM_NAMES = [
+    "Scuderia Rosso",
+    "Papaya Works",
+    "Racing Gold",
+    "Apex Teal",
+    "Emerald GP",
+    "Cobalt Bull",
+    "Hyper Violet",
+    "Venom Green",
+    "Alpine Pearl",
+    "Carbon Haas"
+  ];
+
   function getTeamSwatch() {
     var idx = (career.teamColor || 0) % PAINT_SWATCHES.length;
     if (idx < 0) idx += PAINT_SWATCHES.length;
     return PAINT_SWATCHES[idx];
+  }
+
+  function getTeamName() {
+    var idx = (career.teamColor || 0) % TEAM_NAMES.length;
+    if (idx < 0) idx += TEAM_NAMES.length;
+    return TEAM_NAMES[idx];
   }
 
   var career = defaultCareer();
@@ -4010,14 +4069,16 @@
   var sponsorGoal = null, camShake = 0, slipstreamCharge = 0;
   var studioYaw = 2.65, studioZoom = 4.8;
   var spectateIdx = 1, spectateTimer = 0;
+  var menuCrewCheer = 0, menuCamBlend = 0;
+  var introTimer = 0, INTRO_DUR = 4.65;
 
   function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx, ups) {
     var segIdx = FINISH_IDX - 4 - gridPos * 3;
     var lat = (gridPos % 2 === 0 ? -2.2 : 2.2);
     var tp = track[segIdx];
     var h = Math.atan2(-tp.tx, -tp.tz);
-    var tSw = getTeamSwatch();
-    var livObj = isPlayer ? { name: tSw.name, body: tSw.col, accent: PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col, hex: tSw.hex } : LIVERIES[liveryIdx % LIVERIES.length];
+    var bodySw = PAINT_SWATCHES[career.partColors.sidepods % PAINT_SWATCHES.length];
+    var livObj = isPlayer ? { name: "Твой болид", body: bodySw.col, accent: PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col, hex: bodySw.hex } : LIVERIES[liveryIdx % LIVERIES.length];
     var carUps = ups || (isPlayer ? career.upgrades : { frontWing: 0, suspension: 0, chassis: 0, cockpit: 0, aero: 0, engine: 0, drivetrain: 0, tires: 0, rearWing: 0 });
     return {
       name: name,
@@ -4216,6 +4277,7 @@
     if (scr !== "race") {
       silenceRaceAudio();
       spectateBanner.classList.remove("visible");
+      if (introBanner) introBanner.classList.remove("visible");
       if (pitNav) pitNav.classList.remove("visible");
       if (lookBackPill) lookBackPill.classList.remove("visible");
       keys.lookBack = false;
@@ -4230,15 +4292,16 @@
     pauseScreen.classList.toggle("active", scr === "pause");
     podiumScreen.classList.toggle("active", scr === "podium");
     var inRace = (scr === "race");
-    raceHud.classList.toggle("hidden", !inRace);
-    leftPanel.classList.toggle("hidden", !inRace);
-    rightPanel.classList.toggle("hidden", !inRace);
-    minimapBox.classList.toggle("hidden", !inRace);
+    var showHud = inRace && state !== "intro";
+    raceHud.classList.toggle("hidden", !showHud);
+    leftPanel.classList.toggle("hidden", !showHud);
+    rightPanel.classList.toggle("hidden", !showHud);
+    minimapBox.classList.toggle("hidden", !showHud);
     hintBar.innerHTML = inRace
       ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Назад</span><span><b>OK / 1</b> ТУРБО</span><span><b>3 / 0 / C</b> Обзор назад (удерж.)</span><span><b>Пит #5</b> Справа</span><span><b>7</b> UI · <b>Назад</b> Пауза</span>'
       : (scr === "worlds"
         ? '<span><b>◀ ▶ ▲ ▼</b> Выбор плитки</span><span><b>OK</b> Смотреть 5 фото</span><span><b>7</b> Скрыть UI</span><span><b>Назад</b> В меню</span>'
-        : '<span><b>◀ ▶</b> Выбор мира / Цвета</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>');
+        : '<span><b>◀ ▶</b> Выбор мира / Команды</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>');
   }
 
   function stepMainWorld(delta) {
@@ -4254,23 +4317,18 @@
 
   function stepTeamColor(delta) {
     career.teamColor = ((career.teamColor || 0) + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
-    career.partColors.sidepods = career.teamColor;
-    career.partColors.frontWing = career.teamColor;
-    career.partColors.nose = career.teamColor;
-    career.partColors.rearWing = career.teamColor;
     saveCareer();
-    if (gl) {
-      rebuildPlayerCarMeshes();
-      if (track.length > 0) buildTrackMeshes();
+    if (gl && track.length > 0) {
+      buildTrackMeshes();
+      var pb = track[PIT_BOX_SEGS[PLAYER_PIT_SLOT]];
+      if (pb) {
+        var swSp = getTeamSwatch().col;
+        spawnSmoke(pb.x + pb.nx * (ROAD_HALF + 5.1), 1.4, pb.z + pb.nz * (ROAD_HALF + 5.1), swSp, 16, 6.2, 4.2);
+      }
     }
-    var sw = getTeamSwatch();
-    if (playerCar) {
-      playerCar.livery.name = sw.name;
-      playerCar.livery.body = sw.col;
-      playerCar.livery.hex = sw.hex;
-    }
+    menuCrewCheer = 1.85;
     refreshMainUI();
-    playTone(delta > 0 ? 580 : 440, 0.05, "sine", 0.03);
+    playTone(delta > 0 ? 580 : 440, 0.06, "triangle", 0.04, delta > 0 ? 740 : 380);
   }
 
   function refreshMainUI() {
@@ -4299,7 +4357,7 @@
     }
     if (mTeamMeta) {
       var swT = getTeamSwatch();
-      mTeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + swT.hex + '"></i>' + swT.name + ' ▶';
+      mTeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + swT.hex + '"></i>' + getTeamName() + ' ▶';
       mTeamMeta.style.color = swT.hex;
     }
     if (mGarageMeta) mGarageMeta.textContent = "Улучшить детали · PR " + pPR;
@@ -4917,15 +4975,21 @@
     clearBubbles();
     allCars = [playerCar].concat(bots);
     pickSponsor();
-    state = "countdown";
+    introTimer = 0;
+    state = "intro";
     showScreen("race");
     pitBanner.classList.remove("visible");
     spectateBanner.classList.remove("visible");
-    lightsBox.classList.add("visible");
+    lightsBox.classList.remove("visible");
+    if (introBanner) {
+      introTitle.textContent = (CIRCUITS[career.trackIdx] || CIRCUITS[0]).name + " · " + getTeamName();
+      introSub.textContent = "С ОРБИТЫ К ТРАССЕ · ПОЗИЦИЯ P" + (pGrid + 1) + " / 10";
+      introBanner.classList.add("visible");
+    }
+    crowdBoostTimer = 5.0;
     _hud.lb = "";
     updateWeatherUI();
     updateHUD();
-    showAlert("СТАРТ С ПОЗИЦИИ P" + (pGrid + 1) + " / 10", "#38bdf8");
   }
 
   function updateWeatherUI() {
@@ -5706,7 +5770,7 @@
     }
 
     var tierMult = 1 + career.trackIdx * 0.45;
-    var basePrize = Math.round((30000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
+    var basePrize = Math.round((20000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
     var placeCash = Math.round(basePrize * tierMult);
     var streakMult = 1 + Math.min(1.0, career.winStreak * 0.25);
     var driftCash = Math.min(100, Math.floor(playerCar.driftScore / 20));
@@ -5874,6 +5938,9 @@
       if (alertTimer <= 0) alertChip.classList.remove("visible");
     }
     if (crowdBoostTimer > 0) crowdBoostTimer = Math.max(0, crowdBoostTimer - dt);
+    if (menuCrewCheer > 0) menuCrewCheer = Math.max(0, menuCrewCheer - dt);
+    var wantTeamCam = uiScreen === "main" && ((mainBtns[mainIdx] && mainBtns[mainIdx].getAttribute("data-a") === "teamcol") || menuCrewCheer > 0.15);
+    menuCamBlend += ((wantTeamCam ? 1 : 0) - menuCamBlend) * Math.min(1, dt * 4.5);
     if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.6);
 
     for (var ei = activeExplosions.length - 1; ei >= 0; ei--) {
@@ -5912,6 +5979,31 @@
       return;
     }
 
+    if (state === "intro") {
+      introTimer += dt;
+      if (introBanner) {
+        if (introTimer < 1.55) {
+          introSub.textContent = "С ОРБИТЫ НА ТРАССУ · " + getTeamName();
+        } else if (introTimer < 3.10) {
+          introSub.textContent = "ОБЗОР РЕШЁТКИ · 10 БОЛИДОВ · ТЫ P" + playerCar.lastRank;
+        } else {
+          introSub.textContent = "ФОКУС НА БОЛИДЕ · ПРИГОТОВИТЬСЯ К СТАРТУ!";
+        }
+      }
+      if (introTimer >= INTRO_DUR) {
+        state = "countdown";
+        if (introBanner) introBanner.classList.remove("visible");
+        raceHud.classList.remove("hidden");
+        leftPanel.classList.remove("hidden");
+        rightPanel.classList.remove("hidden");
+        minimapBox.classList.remove("hidden");
+        lightsBox.classList.add("visible");
+        playTone(640, 0.14, "triangle", 0.05, 0, "turbo");
+      }
+      updateAudioMix(dt);
+      return;
+    }
+
     if (state === "countdown") {
       countdownTimer -= dt;
       var lit = Math.min(5, Math.ceil((3.2 - countdownTimer) / 0.55));
@@ -5943,6 +6035,12 @@
     }
 
     if (state !== "racing" && state !== "spectate") {
+      for (var piM = particles.length - 1; piM >= 0; piM--) {
+        var ptM = particles[piM];
+        ptM.life -= dt;
+        ptM.x += ptM.vx * dt; ptM.y += ptM.vy * dt; ptM.z += ptM.vz * dt;
+        if (ptM.life <= 0) { particles[piM] = particles[particles.length - 1]; particles.pop(); }
+      }
       updateAudioMix(dt);
       return;
     }
@@ -6417,13 +6515,32 @@
 
       if (uiScreen === "main" || uiScreen === "settings") {
         var mAng = playerCar.heading + tSec * 0.35;
-        _eyeArr[0] = playerCar.x + Math.sin(mAng) * 6.4;
-        _eyeArr[1] = playerCar.y + 2.4;
-        _eyeArr[2] = playerCar.z + Math.cos(mAng) * 6.4;
-        _tgtArr[0] = playerCar.x;
-        _tgtArr[1] = playerCar.y + 0.55;
-        _tgtArr[2] = playerCar.z;
-        fovDeg = 50;
+        var cEx = playerCar.x + Math.sin(mAng) * 6.4;
+        var cEy = playerCar.y + 2.4;
+        var cEz = playerCar.z + Math.cos(mAng) * 6.4;
+        var cTx = playerCar.x;
+        var cTy = playerCar.y + 0.55;
+        var cTz = playerCar.z;
+
+        var pbMenu = track[PIT_BOX_SEGS[PLAYER_PIT_SLOT]] || track[50];
+        var bPx = pbMenu.x + pbMenu.nx * (ROAD_HALF + 5.1);
+        var bPz = pbMenu.z + pbMenu.nz * (ROAD_HALF + 5.1);
+        var swayM = Math.sin(tSec * 0.8) * 1.8;
+        var pEx = bPx - pbMenu.nx * 10.5 + pbMenu.tx * (swayM + 3.2);
+        var pEy = 3.6;
+        var pEz = bPz - pbMenu.nz * 10.5 + pbMenu.tz * (swayM + 3.2);
+        var pTx = bPx + pbMenu.nx * 1.4;
+        var pTy = 1.6;
+        var pTz = bPz + pbMenu.nz * 1.4;
+
+        var mb = menuCamBlend * menuCamBlend * (3 - 2 * menuCamBlend);
+        _eyeArr[0] = cEx + (pEx - cEx) * mb;
+        _eyeArr[1] = cEy + (pEy - cEy) * mb;
+        _eyeArr[2] = cEz + (pEz - cEz) * mb;
+        _tgtArr[0] = cTx + (pTx - cTx) * mb;
+        _tgtArr[1] = cTy + (pTy - cTy) * mb;
+        _tgtArr[2] = cTz + (pTz - cTz) * mb;
+        fovDeg = 50 + 4 * mb;
       } else if (uiScreen === "podium") {
         var ft = track[FINISH_IDX];
         var sway = Math.sin(podiumTimer * 0.45) * 2.4;
@@ -6434,6 +6551,49 @@
         _tgtArr[1] = 1.35;
         _tgtArr[2] = ft.z - ft.nz * 1.4;
         fovDeg = 52;
+      } else if (state === "intro") {
+        var distCamI = [7.4, 5.8, 9.2][career.camMode];
+        var htCamI = [3.25, 2.55, 3.85][career.camMode];
+        var g1Seg = track[FINISH_IDX - 4] || track[64];
+        var orbE = [220, 155, 35];
+        var orbT = [190, 0, 10];
+        var headE = [g1Seg.x + g1Seg.nx * 8.5 - g1Seg.tx * 11, 4.4, g1Seg.z + g1Seg.nz * 8.5 - g1Seg.tz * 11];
+        var headT = [g1Seg.x, 0.85, g1Seg.z - 4];
+        var preAng = playerCar.heading - Math.PI * 0.78;
+        var plPreE = [playerCar.x + Math.sin(preAng) * 7.6, playerCar.y + 2.35, playerCar.z + Math.cos(preAng) * 7.6];
+        var chE = [playerCar.x + Math.sin(playerCar.heading) * distCamI, playerCar.y + htCamI, playerCar.z + Math.cos(playerCar.heading) * distCamI];
+        var chT = [playerCar.x - Math.sin(playerCar.heading) * 10.5, playerCar.y + 0.85, playerCar.z - Math.cos(playerCar.heading) * 10.5];
+        var es = function (v) { var c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+        if (introTimer < 1.55) {
+          var u1 = es(introTimer / 1.55);
+          _eyeArr[0] = orbE[0] + (headE[0] - orbE[0]) * u1;
+          _eyeArr[1] = orbE[1] + (headE[1] - orbE[1]) * u1;
+          _eyeArr[2] = orbE[2] + (headE[2] - orbE[2]) * u1;
+          _tgtArr[0] = orbT[0] + (headT[0] - orbT[0]) * u1;
+          _tgtArr[1] = orbT[1] + (headT[1] - orbT[1]) * u1;
+          _tgtArr[2] = orbT[2] + (headT[2] - orbT[2]) * u1;
+          fovDeg = 64 - 8 * u1;
+        } else if (introTimer < 3.10) {
+          var u2 = es((introTimer - 1.55) / 1.55);
+          _eyeArr[0] = headE[0] + (plPreE[0] - headE[0]) * u2;
+          _eyeArr[1] = headE[1] + (plPreE[1] - headE[1]) * u2;
+          _eyeArr[2] = headE[2] + (plPreE[2] - headE[2]) * u2;
+          _tgtArr[0] = headT[0] + (playerCar.x - headT[0]) * u2;
+          _tgtArr[1] = headT[1] + (playerCar.y + 0.85 - headT[1]) * u2;
+          _tgtArr[2] = headT[2] + (playerCar.z - headT[2]) * u2;
+          fovDeg = 56 - 4 * u2;
+        } else {
+          var u3 = es((introTimer - 3.10) / 1.55);
+          var sweepA = playerCar.heading - Math.PI * 0.78 * (1 - u3);
+          var radS = 7.6 + (distCamI - 7.6) * u3;
+          _eyeArr[0] = playerCar.x + Math.sin(sweepA) * radS;
+          _eyeArr[1] = playerCar.y + 2.35 + (htCamI - 2.35) * u3;
+          _eyeArr[2] = playerCar.z + Math.cos(sweepA) * radS;
+          _tgtArr[0] = playerCar.x + (chT[0] - playerCar.x) * u3;
+          _tgtArr[1] = playerCar.y + 0.85;
+          _tgtArr[2] = playerCar.z + (chT[2] - playerCar.z) * u3;
+          fovDeg = 52 + 8 * u3;
+        }
       } else {
         var camCar = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
         var shX = camShake > 0 ? (Math.random() - 0.5) * camShake : 0;
@@ -6460,7 +6620,7 @@
       }
       if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
 
-      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, 680);
+      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, state === "intro" ? 960 : 680);
       lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
       mulMat4Into(_vpBuf, _projBuf, _viewBuf);
       var vp = _vpBuf;
@@ -6503,8 +6663,9 @@
           if (allCars[kci].pitBoxIdx === cSlot) { boxCar = allCars[kci]; break; }
         }
         var pa = boxCar ? boxCar.pitAnim : 0;
-        var shift = pa * 1.15;
-        var bobY = pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03;
+        var isMenuCheer = (uiScreen === "main" && cSlot === PLAYER_PIT_SLOT && menuCrewCheer > 0);
+        var shift = isMenuCheer ? Math.sin(tSec * 10) * 0.25 : pa * 1.15;
+        var bobY = isMenuCheer ? Math.abs(Math.sin(tSec * 16)) * 0.42 : (pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03);
         drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(teamCrewRight[cSlot], vp, -bSeg.nx * shift, bobY, -bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
       }
@@ -6639,7 +6800,7 @@
         gl.disable(gl.BLEND);
       }
 
-      if (pitBeaconMesh && uiScreen === "race") {
+      if (pitBeaconMesh && (uiScreen === "race" || (uiScreen === "main" && menuCamBlend > 0.08))) {
         var pbP = track[PIT_BOX_SEGS[PLAYER_PIT_SLOT]];
         var pbx = pbP.x + pbP.nx * (ROAD_HALF + 5.1), pbz = pbP.z + pbP.nz * (ROAD_HALF + 5.1);
         var bCol = getTeamSwatch().col;
