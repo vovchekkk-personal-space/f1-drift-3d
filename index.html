@@ -3897,6 +3897,7 @@
         if (typeof career.p2PartColors[pKeysChk[pkc]] !== "number") career.p2PartColors[pKeysChk[pkc]] = pkc === 2 ? 7 : (pkc === 4 ? 9 : 5);
       }
       if (typeof career.p2Tire !== "number" || career.p2Tire < 0 || career.p2Tire >= TIRE_KEYS.length) career.p2Tire = 1;
+      if (typeof career.aiDifficulty !== "number" || career.aiDifficulty < 0 || career.aiDifficulty > 3) career.aiDifficulty = 1;
     }
   } catch (err) {}
 
@@ -8009,6 +8010,24 @@
       rainDelay: 0.65
     },
     {
+      diffMult: 0.89,
+      trackGain: 0.035,
+      winGainMax: 0.09,
+      iqCap: 0.60,
+      iqBase: 0.23,
+      iqStep: 0.09,
+      rubberMin: -5.0,
+      rubberMax: 2.7,
+      ersCurvMax: 0.028,
+      brakeScale: 1.18,
+      driftMastery: 0.58,
+      driftWidePush: 2.3,
+      spinRisk: 0.26,
+      spinCooldown: 7.8,
+      pitThreshold: 18,
+      rainDelay: 0.58
+    },
+    {
       diffMult: 0.98,
       trackGain: 0.045,
       winGainMax: 0.12,
@@ -8047,7 +8066,7 @@
   ];
 
   function getAiProfile() {
-    var dIdx = (typeof career.aiDifficulty === "number" && career.aiDifficulty >= 0 && career.aiDifficulty <= 2) ? career.aiDifficulty : 1;
+    var dIdx = (typeof career.aiDifficulty === "number" && career.aiDifficulty >= 0 && career.aiDifficulty <= 3) ? career.aiDifficulty : 1;
     return AI_PROFILES[dIdx];
   }
 
@@ -8055,9 +8074,9 @@
     var keys = ["frontWing", "suspension", "chassis", "cockpit", "aero", "engine", "drivetrain", "tires", "rearWing"];
     var pTotal = 0;
     for (var i = 0; i < keys.length; i++) pTotal += (playerUps[keys[i]] || 0);
-    var dIdx = (typeof diffIdx === "number" && diffIdx >= 0 && diffIdx <= 2) ? diffIdx : 1;
-    var mult = [0.64, 0.96, 1.18][dIdx];
-    var biasAdj = dIdx === 0 ? (rankBias * 0.45 - 1) : (dIdx === 2 ? rankBias + 1 : rankBias);
+    var dIdx = (typeof diffIdx === "number" && diffIdx >= 0 && diffIdx <= 3) ? diffIdx : 1;
+    var mult = [0.64, 0.80, 0.96, 1.18][dIdx];
+    var biasAdj = dIdx === 0 ? (rankBias * 0.45 - 1) : (dIdx === 1 ? Math.round(rankBias * 0.7) : (dIdx === 3 ? rankBias + 1 : rankBias));
     var target = Math.max(0, Math.min(keys.length * MAX_PART_LV, Math.round(pTotal * mult + biasAdj)));
     var ups = {};
     for (var j = 0; j < keys.length; j++) ups[keys[j]] = 0;
@@ -9733,7 +9752,7 @@
       colTitle = "⚙ ОСНОВНЫЕ ПАРАМЕТРЫ И УПРАВЛЕНИЕ";
       rows = [
         { idx: 0, label: "Графика и сглаживание", val: ["Низкая (TV-Эконом)", "Средняя", "Высокая (HD + Туман)", "Ультра (AA + Чёткая)"][career.gfxQuality] },
-        { idx: 1, label: "Сложность ботов AI", val: ["Новичок", "Профи", "Чемпион F1"][career.aiDifficulty] },
+        { idx: 1, label: "Сложность ботов AI", val: ["Новичок", "Нормальный", "Профи", "Чемпион F1"][(typeof career.aiDifficulty === "number" && career.aiDifficulty >= 0 && career.aiDifficulty <= 3) ? career.aiDifficulty : 1] },
         { idx: 2, label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
         { idx: 3, label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
         { idx: 4, label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
@@ -9782,7 +9801,7 @@
     var previewCat = "ui";
     if (!settingsSub) {
       if (settingsIdx === 0) { career.gfxQuality = (career.gfxQuality + delta + 4) % 4; resize(); }
-      else if (settingsIdx === 1) career.aiDifficulty = (career.aiDifficulty + delta + 3) % 3;
+      else if (settingsIdx === 1) career.aiDifficulty = ((career.aiDifficulty || 0) + delta + 4) % 4;
       else if (settingsIdx === 2) career.weatherStart = (career.weatherStart + delta + 3) % 3;
       else if (settingsIdx === 3) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
       else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
