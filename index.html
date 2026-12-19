@@ -695,207 +695,7 @@
     color: #cbd5e1;
     font-size: clamp(12px, 1.05vw, 14px);
   }
-  .worlds-card {
-    width: min(1180px, 94vw);
-    background: rgba(8, 12, 24, 0.94);
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 20px;
-    padding: 14px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-  }
-  .worlds-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .worlds-head h2 {
-    color: #38bdf8;
-    font-size: clamp(18px, 2.0vw, 27px);
-    font-weight: 950;
-  }
-  .worlds-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
-  }
-  .w-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    border-radius: 12px;
-    background: rgba(15, 23, 42, 0.92);
-    border: 2px solid rgba(148, 163, 184, 0.24);
-    color: #f8fafc;
-    text-align: left;
-    cursor: pointer;
-    overflow: hidden;
-  }
-  .w-art {
-    width: 100%;
-    height: 66px;
-    position: relative;
-    overflow: hidden;
-    background: #0b1120;
-  }
-  .w-art img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 38%;
-    display: block;
-  }
-  .w-body {
-    padding: 6px 9px 7px 9px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-    justify-content: space-between;
-  }
-  .w-card.locked .w-art img {
-    filter: none;
-  }
-  .w-card.locked {
-    opacity: 1;
-  }
-  .w-card.selected {
-    border-color: #22c55e;
-    background: rgba(20, 48, 36, 0.92);
-  }
-  .w-card.focused {
-    border-color: #facc15;
-    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.38);
-    transform: translateY(-2px);
-  }
-  .w-title {
-    font-size: clamp(11px, 0.95vw, 14px);
-    font-weight: 900;
-    line-height: 1.15;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .w-sub {
-    font-size: clamp(9px, 0.78vw, 11px);
-    color: #94a3b8;
-    font-weight: 700;
-  }
-  .w-badge {
-    font-size: clamp(10px, 0.82vw, 11px);
-    font-weight: 900;
-    color: #4ade80;
-  }
-  .w-card.buyable .w-badge {
-    color: #facc15;
-  }
-  .w-card.locked:not(.buyable) .w-badge {
-    color: #fb7185;
-  }
-  .gal-modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(4, 7, 16, 0.92);
-    z-index: 40;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 2.5vh 3vw;
-  }
-  .gal-modal.active {
-    display: flex;
-  }
-  .gal-box {
-    width: min(1040px, 92vw);
-    background: rgba(10, 15, 30, 0.96);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 22px;
-    padding: 18px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
-  }
-  .gal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .gal-head h3 {
-    color: #38bdf8;
-    font-size: clamp(18px, 2vw, 26px);
-    font-weight: 950;
-  }
-  .gal-stage {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-  }
-  .gal-frame {
-    flex: 1;
-    aspect-ratio: 16 / 9;
-    max-height: 54vh;
-    border-radius: 16px;
-    overflow: hidden;
-    border: 2px solid rgba(148, 163, 184, 0.3);
-    background: #050812;
-  }
-  .gal-frame img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .gal-arrow {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: rgba(15, 23, 42, 0.92);
-    border: 2px solid rgba(56, 189, 248, 0.5);
-    color: #f8fafc;
-    font-size: 22px;
-    font-weight: 900;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .gal-arrow:hover {
-    border-color: #facc15;
-    color: #facc15;
-  }
-  .gal-dots {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-  }
-  .gal-dot {
-    width: 28px;
-    height: 8px;
-    border-radius: 999px;
-    background: rgba(148, 163, 184, 0.35);
-    cursor: pointer;
-  }
-  .gal-dot.active {
-    background: #38bdf8;
-    width: 44px;
-  }
-  .gal-desc {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    border-radius: 12px;
-    padding: 10px 14px;
-    color: #e2e8f0;
-    font-size: clamp(12px, 1.1vw, 15px);
-    line-height: 1.4;
-  }
   body.hide-all-ui .screen,
-  body.hide-all-ui .gal-modal,
   body.hide-all-ui .hud,
   body.hide-all-ui .left-panel,
   body.hide-all-ui .right-panel,
@@ -1387,7 +1187,7 @@
 
   <div class="spectate-banner" id="spectateBanner">
     <span id="spectateInfo">ФИНИШ! НАБЛЮДЕНИЕ ЗА СОПЕРНИКАМИ</span>
-    <span style="color:#94a3b8">◀ ▶ Переключить болид · 3/0 Назад · Ждём финиша всех!</span>
+    <span style="color:#94a3b8">◀ ▶ Переключить болид · 3/0 Назад · OK Пропустить</span>
   </div>
 
   <div class="intro-banner" id="introBanner">
@@ -1408,7 +1208,6 @@
       </div>
       <div class="menu-nav" id="mainNav">
         <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
-        <button class="nav-btn" data-a="worlds" type="button"><span>ГАЛЕРЕЯ МИРОВ (15)</span><span class="meta" id="mWorldsMeta">5 фото каждого мира</span></button>
         <button class="nav-btn" data-a="teamcol" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="mTeamMeta">◀ Scuderia Rosso ▶</span></button>
         <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta" id="mGarageMeta">Улучшить детали · PR 100</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
@@ -1417,44 +1216,6 @@
     <div class="main-preview" id="mPreviewBox">
       <h4 id="mPreviewTitle">1. Автодром Солнца</h4>
       <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Кругов: 3</p>
-    </div>
-  </div>
-
-  <div class="screen modal-screen" id="worldsScreen">
-    <div class="worlds-card">
-      <div class="worlds-head">
-        <div>
-          <h2>ГАЛЕРЕЯ МИРОВ (15 ЛОКАЦИЙ)</h2>
-          <p id="wSubHint" style="color:#cbd5e1;font-size:clamp(12px,1.05vw,15px);margin-top:2px">Нажмите OK на плашке, чтобы посмотреть 5 фото мира · Покупка и выбор — в главном меню</p>
-        </div>
-        <div style="display:flex;gap:10px;align-items:center">
-          <div class="pill track" id="wWinsPill">ПОБЕД #1: 0</div>
-          <div class="pill cash" id="wCashPill" style="font-size:17px;padding:7px 16px">$0</div>
-        </div>
-      </div>
-      <div class="worlds-grid" id="worldsGrid"></div>
-      <div style="display:flex;justify-content:center;gap:14px">
-        <button class="cta secondary" id="wBtnBack" type="button">НАЗАД В МЕНЮ</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="gal-modal" id="galleryModal">
-    <div class="gal-box">
-      <div class="gal-head">
-        <h3 id="galTitle">1. Автодром Солнца</h3>
-        <div class="pill track" id="galCount">1 / 5</div>
-      </div>
-      <div class="gal-stage">
-        <button class="gal-arrow" id="galPrev" type="button">◀</button>
-        <div class="gal-frame"><img id="galImg" src="" alt=""></div>
-        <button class="gal-arrow" id="galNext" type="button">▶</button>
-      </div>
-      <div class="gal-dots" id="galDots"></div>
-      <div class="gal-desc" id="galDesc"></div>
-      <div style="display:flex;justify-content:center">
-        <button class="cta focused" id="galClose" type="button">НАЗАД К ПЛИТКАМ</button>
-      </div>
     </div>
   </div>
 
@@ -1605,7 +1366,6 @@
   var musicBtn = document.getElementById("musicBtn");
 
   var mainScreen = document.getElementById("mainScreen");
-  var worldsScreen = document.getElementById("worldsScreen");
   var garageScreen = document.getElementById("garageScreen");
   var settingsScreen = document.getElementById("settingsScreen");
   var pauseScreen = document.getElementById("pauseScreen");
@@ -1616,28 +1376,12 @@
   var mWins = document.getElementById("mWins");
   var mStreak = document.getElementById("mStreak");
   var mTrackMeta = document.getElementById("mTrackMeta");
-  var mWorldsMeta = document.getElementById("mWorldsMeta");
   var mTeamMeta = document.getElementById("mTeamMeta");
   var mGarageMeta = document.getElementById("mGarageMeta");
   var mGfxMeta = document.getElementById("mGfxMeta");
   var mPreviewTitle = document.getElementById("mPreviewTitle");
   var mPreviewDesc = document.getElementById("mPreviewDesc");
   var mainBtns = document.querySelectorAll("#mainNav .nav-btn");
-
-  var worldsGrid = document.getElementById("worldsGrid");
-  var wWinsPill = document.getElementById("wWinsPill");
-  var wCashPill = document.getElementById("wCashPill");
-  var wSubHint = document.getElementById("wSubHint");
-  var wBtnBack = document.getElementById("wBtnBack");
-  var galleryModal = document.getElementById("galleryModal");
-  var galTitle = document.getElementById("galTitle");
-  var galCount = document.getElementById("galCount");
-  var galImg = document.getElementById("galImg");
-  var galPrev = document.getElementById("galPrev");
-  var galNext = document.getElementById("galNext");
-  var galDots = document.getElementById("galDots");
-  var galDesc = document.getElementById("galDesc");
-  var galClose = document.getElementById("galClose");
 
   var garageTrackBox = document.getElementById("garageTrackBox");
   var gTrackName = document.getElementById("gTrackName");
@@ -3862,26 +3606,7 @@
   var state = "menu";
   var mainIdx = 0, garageRow = 2, garageMode = 0, partCursor = 0, paintCursor = 0, gActionIdx = 0;
   var mainWorldCursor = career.trackIdx, previewWorldIdx = career.trackIdx;
-  var worldCursor = 0, worldsFocusRow = 0, galleryOpen = false, galleryWorldIdx = 0, gallerySlide = 0;
   var settingsIdx = 0, settingsSub = false, pauseIdx = 0, podIdx = 0, returnFromSettings = "main", resetConfirm = false;
-
-  var WORLD_STORIES = {
-    sunny: "Стартовый автодром с классическим асфальтом, зелёными трибунами и мягкими наклонными поворотами 14° — идеальная трасса для отработки дрифта и первых побед.",
-    dunes: "Прибрежный автодром среди песчаных дюн и морского бриза. Быстрые правые дуги проверяют держак шин на выезде из виражей.",
-    britain: "Классическая скоростная трасса с частым дождём и скользкими поребриками. Вовремя меняйте резину на WET на пит-стопе!",
-    sakura: "Вечерний этап у подножия Фудзи среди цветущих деревьев сакуры и быстрых S-образных связок.",
-    neon: "Первая ночная гонка сезона под неоновыми прожекторами и кибер-арками — отличная видимость за счёт светящихся поребриков.",
-    canyon: "Раскалённый асфальт посреди красных скал каньона Невады. Длинные прямые провоцируют жёсткие столкновения и вылеты.",
-    alps: "Высокогорный перевал среди заснеженных вершин Альп. Узкие быстрые выходы между скалами требуют точной траектории.",
-    nyc: "Уличный гран-при Манхэттена среди освещённых небоскрёбов и жёлтой разметки Таймс-Сквер.",
-    ocean: "Гонка внутри подводного стеклянного купола на дне океана среди светящихся коралловых рифов и воздушных пузырьков.",
-    sahara: "Песчаная буря пустыни Сахара с древними пирамидами на горизонте и слепящим золотым солнцем.",
-    tokyo: "Киберпанковый ночной хайвей Токио-2099: неоновые башни, розово-бирюзовые лазеры и затяжные дрифт-связки.",
-    volcano: "Адский кратер действующего вулкана с реками раскалённой магмы и базальтовыми уступами вокруг трассы.",
-    space: "Орбитальный трек в открытом космосе на фоне звёздного неба, колец Сатурна и дрейфующих астероидов.",
-    quantum: "Сюрреалистичная реальность квантового разлома с парящими кристальными монолитами и фиолетовой энергией.",
-    sun: "Финальная ИМБА-локация прямо в короне Солнца на 100-й победе: слепящая плазма и исполинские солнечные протуберанцы."
-  };
 
   var countdownTimer = 0, startBoostApplied = false, raceTime = 0, offTrackTime = 0, podiumTimer = 0;
   var weatherState = "sunny", weatherTimer = 34, pitOptIdx = 0, wrenchCd = 0;
@@ -4124,7 +3849,7 @@
   var sponsorGoal = null, camShake = 0, slipstreamCharge = 0;
   var studioYaw = 2.65, studioZoom = 4.8;
   var spectateIdx = 1, spectateTimer = 0;
-  var menuCrewCheer = 0, menuCamBlend = 0, menuPitPos = -1;
+  var menuCrewCheer = 0, menuCamBlend = 0, menuSetBlend = 0, menuPitPos = -1;
   var introTimer = 0, INTRO_DUR = 4.65;
 
   function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx, ups) {
@@ -4323,8 +4048,6 @@
   function showScreen(scr) {
     uiScreen = scr;
     skyDirty = true;
-    galleryOpen = false;
-    if (galleryModal) galleryModal.classList.remove("active");
     if (scr === "main") {
       mainWorldCursor = career.trackIdx;
       applyMenuWorldPreview(career.trackIdx);
@@ -4341,7 +4064,6 @@
     if (scr !== "settings") resetConfirm = false;
     if (scr !== "garage" && gl) rebuildPlayerCarMeshes();
     mainScreen.classList.toggle("active", scr === "main");
-    worldsScreen.classList.toggle("active", scr === "worlds");
     garageScreen.classList.toggle("active", scr === "garage");
     settingsScreen.classList.toggle("active", scr === "settings");
     pauseScreen.classList.toggle("active", scr === "pause");
@@ -4354,9 +4076,7 @@
     minimapBox.classList.toggle("hidden", !showHud);
     hintBar.innerHTML = inRace
       ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Назад</span><span><b>OK / 1</b> ТУРБО</span><span><b>3 / 0 / C</b> Обзор назад (удерж.)</span><span><b>Пит #' + (getPlayerPitSlot() + 1) + '</b> Справа</span><span><b>7</b> UI · <b>Назад</b> Пауза</span>'
-      : (scr === "worlds"
-        ? '<span><b>◀ ▶ ▲ ▼</b> Выбор плитки</span><span><b>OK</b> Смотреть 5 фото</span><span><b>7</b> Скрыть UI</span><span><b>Назад</b> В меню</span>'
-        : '<span><b>◀ ▶</b> Выбор мира / Команды</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>');
+      : '<span><b>◀ ▶</b> Выбор мира / Команды</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>';
   }
 
   function stepMainWorld(delta) {
@@ -4393,11 +4113,6 @@
     mRank.textContent = rankLabel() + " · PR " + pPR;
     mWins.textContent = String(career.wins);
     mStreak.textContent = "x" + (1 + Math.min(1.0, career.winStreak * 0.25)).toFixed(1);
-    var ownedCount = career.ownedTracks.length;
-    var canBuyNew = false;
-    for (var ci = 1; ci < CIRCUITS.length; ci++) {
-      if (!isTrackOwned(ci) && career.money >= trackCost(ci)) { canBuyNew = true; break; }
-    }
     var wPickC = CIRCUITS[mainWorldCursor] || CIRCUITS[0];
     var wPickOwned = isTrackOwned(mainWorldCursor);
     var wPickCost = trackCost(mainWorldCursor);
@@ -4407,10 +4122,6 @@
       : (wPickOwned ? "КУПЛЕНО · OK" : (wPickBuyable ? ("КУПИТЬ $" + wPickCost) : ("НУЖНО $" + wPickCost)));
     mTrackMeta.textContent = "◀ " + (mainWorldCursor + 1) + "/" + CIRCUITS.length + " · " + wPickC.name.replace(/^\d+\.\s*/, "") + " (" + wPickStatus + ") ▶";
     mTrackMeta.style.color = wPickOwned ? "#4ade80" : (wPickBuyable ? "#facc15" : "#fca5a5");
-    if (mWorldsMeta) {
-      mWorldsMeta.textContent = canBuyNew ? ("Доступен новый мир! (" + ownedCount + "/15)") : ("5 фото каждого мира (" + ownedCount + "/15)");
-      mWorldsMeta.style.color = canBuyNew ? "#facc15" : "";
-    }
     if (mTeamMeta) {
       var swT = getTeamSwatch();
       mTeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + swT.hex + '"></i>#' + (getPlayerPitSlot() + 1) + ' ' + getTeamName() + ' ▶';
@@ -4427,129 +4138,6 @@
     if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
     if (prPill) prPill.textContent = "PR " + pPR;
     for (var i = 0; i < mainBtns.length; i++) mainBtns[i].classList.toggle("focused", i === mainIdx);
-  }
-
-  var _worldThumbs = {};
-  function rgbCss(arr, m) {
-    var k = m || 1;
-    return "rgb(" + Math.min(255, Math.round(arr[0] * 255 * k)) + "," + Math.min(255, Math.round(arr[1] * 255 * k)) + "," + Math.min(255, Math.round(arr[2] * 255 * k)) + ")";
-  }
-  function getWorldThumb(c) {
-    if (_worldThumbs[c.id]) return _worldThumbs[c.id];
-    var cv = document.createElement("canvas");
-    cv.width = 220; cv.height = 84;
-    var g = cv.getContext("2d");
-    var W = 220, H = 84, hor = 47;
-    var gr = g.createLinearGradient(0, 0, 0, hor);
-    gr.addColorStop(0, c.skyTop); gr.addColorStop(1, c.skyBot);
-    g.fillStyle = gr;
-    g.fillRect(0, 0, W, hor);
-
-    if (c.stars) {
-      g.fillStyle = "rgba(255,255,255,0.8)";
-      for (var s = 0; s < 26; s++) g.fillRect((s * 79 + 11) % W, (s * 29 + 5) % (hor - 6), 1.5, 1.5);
-    }
-
-    if (c.id === "sunny") {
-      g.fillStyle = "#fde047"; g.beginPath(); g.arc(170, 18, 10, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#166534"; g.beginPath(); g.ellipse(50, hor, 65, 14, 0, Math.PI, 0); g.fill();
-      g.beginPath(); g.ellipse(165, hor, 70, 11, 0, Math.PI, 0); g.fill();
-    } else if (c.id === "dunes") {
-      g.fillStyle = "#fef08a"; g.beginPath(); g.arc(176, 17, 9, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#0284c7"; g.fillRect(0, hor - 5, W, 5);
-      g.fillStyle = "#d97706"; g.beginPath(); g.ellipse(48, hor, 58, 12, 0, Math.PI, 0); g.fill();
-    } else if (c.id === "britain") {
-      g.fillStyle = "rgba(226,232,240,0.28)";
-      for (var r = 0; r < 18; r++) { g.fillRect((r * 41) % W, (r * 19) % hor, 1, 9); }
-      g.fillStyle = "#14532d"; g.beginPath(); g.ellipse(155, hor, 80, 12, 0, Math.PI, 0); g.fill();
-    } else if (c.id === "sakura") {
-      g.fillStyle = "#475569"; g.beginPath(); g.moveTo(118, hor); g.lineTo(154, 15); g.lineTo(192, hor); g.fill();
-      g.fillStyle = "#f8fafc"; g.beginPath(); g.moveTo(143, 25); g.lineTo(154, 15); g.lineTo(165, 25); g.fill();
-      g.fillStyle = "#f472b6";
-      for (var sk = 0; sk < 5; sk++) { g.beginPath(); g.arc(20 + sk * 18, hor - 8 + (sk % 2) * 3, 9, 0, Math.PI * 2); g.fill(); }
-    } else if (c.id === "neon" || c.id === "tokyo") {
-      var nb = c.id === "tokyo" ? "#ec4899" : "#22d3ee";
-      for (var nt = 0; nt < 9; nt++) {
-        var nh = 16 + ((nt * 13) % 24);
-        g.fillStyle = "#0f172a"; g.fillRect(10 + nt * 23, hor - nh, 16, nh);
-        g.fillStyle = nt % 2 === 0 ? nb : "#38bdf8";
-        g.fillRect(10 + nt * 23, hor - nh + 3, 16, 2);
-      }
-      if (c.id === "tokyo") {
-        g.strokeStyle = "rgba(244,114,182,0.55)"; g.lineWidth = 1.5;
-        g.beginPath(); g.moveTo(0, 6); g.lineTo(220, 32); g.moveTo(220, 4); g.lineTo(10, 38); g.stroke();
-      }
-    } else if (c.id === "canyon") {
-      g.fillStyle = "#fb923c"; g.beginPath(); g.arc(54, 22, 11, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#7c2d12";
-      g.fillRect(12, hor - 22, 34, 22); g.fillRect(142, hor - 27, 46, 27); g.fillRect(156, hor - 33, 22, 7);
-    } else if (c.id === "alps") {
-      g.fillStyle = "#334155";
-      g.beginPath(); g.moveTo(0, hor); g.lineTo(38, 12); g.lineTo(78, hor); g.lineTo(125, 16); g.lineTo(175, hor); g.lineTo(205, 10); g.lineTo(225, hor); g.fill();
-      g.fillStyle = "#f8fafc";
-      g.beginPath(); g.moveTo(24, 25); g.lineTo(38, 12); g.lineTo(52, 25); g.moveTo(111, 27); g.lineTo(125, 16); g.lineTo(138, 27); g.moveTo(192, 23); g.lineTo(205, 10); g.lineTo(217, 23); g.fill();
-    } else if (c.id === "nyc") {
-      for (var ny = 0; ny < 11; ny++) {
-        var bx = 6 + ny * 19, bh = 16 + ((ny * 17) % 28);
-        g.fillStyle = ny % 2 === 0 ? "#1e293b" : "#334155";
-        g.fillRect(bx, hor - bh, 15, bh);
-        if (ny === 5) g.fillRect(bx + 6, hor - bh - 9, 3, 9);
-        g.fillStyle = ny % 3 === 0 ? "#fde047" : "#38bdf8";
-        for (var wy = hor - bh + 4; wy < hor - 4; wy += 6) {
-          g.fillRect(bx + 3, wy, 3, 3); g.fillRect(bx + 9, wy, 3, 3);
-        }
-      }
-    } else if (c.id === "ocean") {
-      g.strokeStyle = "rgba(103,232,249,0.55)"; g.lineWidth = 2;
-      g.beginPath(); g.arc(110, hor + 4, 72, Math.PI, 0); g.stroke();
-      g.beginPath(); g.arc(110, hor + 4, 46, Math.PI, 0); g.stroke();
-      g.fillStyle = "#f472b6"; g.fillRect(22, hor - 16, 6, 16); g.fillRect(188, hor - 19, 7, 19);
-      g.fillStyle = "#2dd4bf"; g.fillRect(34, hor - 11, 5, 11); g.fillRect(175, hor - 13, 5, 13);
-      g.fillStyle = "rgba(207,250,254,0.6)";
-      for (var ob = 0; ob < 10; ob++) { g.beginPath(); g.arc(24 + ob * 20, 12 + (ob * 11) % 26, 2.2, 0, Math.PI * 2); g.fill(); }
-    } else if (c.id === "sahara") {
-      g.fillStyle = "#fef08a"; g.beginPath(); g.arc(165, 18, 12, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#b45309";
-      g.beginPath(); g.moveTo(24, hor); g.lineTo(54, 18); g.lineTo(84, hor); g.fill();
-      g.beginPath(); g.moveTo(64, hor); g.lineTo(86, 26); g.lineTo(108, hor); g.fill();
-    } else if (c.id === "volcano") {
-      g.fillStyle = "#292524";
-      g.beginPath(); g.moveTo(76, hor); g.lineTo(120, 15); g.lineTo(148, 15); g.lineTo(192, hor); g.fill();
-      g.fillStyle = "#f97316";
-      g.beginPath(); g.moveTo(124, 15); g.lineTo(144, 15); g.lineTo(132, hor); g.lineTo(118, hor); g.fill();
-      g.fillStyle = "#fde047"; g.beginPath(); g.arc(134, 13, 6, 0, Math.PI * 2); g.fill();
-    } else if (c.id === "space") {
-      g.fillStyle = "#fde047"; g.beginPath(); g.arc(166, 20, 10, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = "rgba(186,230,253,0.8)"; g.lineWidth = 2.5;
-      g.beginPath(); g.ellipse(166, 20, 24, 6, -0.25, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = "#64748b";
-      g.beginPath(); g.arc(42, 20, 5, 0, Math.PI * 2); g.arc(78, 13, 3.5, 0, Math.PI * 2); g.arc(112, 24, 4, 0, Math.PI * 2); g.fill();
-    } else if (c.id === "quantum") {
-      g.fillStyle = "#a855f7";
-      g.beginPath(); g.moveTo(38, 36); g.lineTo(48, 12); g.lineTo(58, 36); g.fill();
-      g.fillStyle = "#2dd4bf";
-      g.beginPath(); g.moveTo(162, 34); g.lineTo(174, 8); g.lineTo(186, 34); g.fill();
-    } else if (c.id === "sun") {
-      var sg = g.createRadialGradient(110, 28, 4, 110, 28, 52);
-      sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.35, "#fde047"); sg.addColorStop(1, "rgba(251,146,60,0)");
-      g.fillStyle = sg; g.fillRect(0, 0, W, hor);
-      g.strokeStyle = "#fef08a"; g.lineWidth = 3;
-      g.beginPath(); g.arc(62, hor, 26, Math.PI, 0); g.stroke();
-      g.beginPath(); g.arc(166, hor, 20, Math.PI, 0); g.stroke();
-    }
-
-    g.fillStyle = rgbCss(c.grassCol, 1);
-    g.fillRect(0, hor, W, H - hor);
-    g.fillStyle = rgbCss(c.curbA, 1);
-    g.beginPath(); g.moveTo(96, hor); g.lineTo(124, hor); g.lineTo(174, H); g.lineTo(46, H); g.fill();
-    g.fillStyle = rgbCss(c.roadCol, 1.15);
-    g.beginPath(); g.moveTo(100, hor); g.lineTo(120, hor); g.lineTo(160, H); g.lineTo(60, H); g.fill();
-    g.strokeStyle = rgbCss(c.curbB, 1); g.lineWidth = 1.5; g.setLineDash([4, 4]);
-    g.beginPath(); g.moveTo(110, hor + 2); g.lineTo(110, H); g.stroke();
-    g.setLineDash([]);
-
-    _worldThumbs[c.id] = cv.toDataURL();
-    return _worldThumbs[c.id];
   }
 
   function buyOrSelectMainWorld(idx) {
@@ -4578,100 +4166,6 @@
     refreshMainUI();
     playTone(660, 0.16, "triangle", 0.08, 990);
     return true;
-  }
-
-  function renderWorldsUI() {
-    wWinsPill.textContent = "ПОБЕД #1: " + career.wins;
-    wCashPill.textContent = "$" + career.money;
-    var html = "";
-    for (var i = 0; i < CIRCUITS.length; i++) {
-      var c = CIRCUITS[i];
-      var owned = isTrackOwned(i);
-      var cost = trackCost(i);
-      var buyable = !owned && career.money >= cost;
-      var cls = "w-card" + (owned ? "" : " locked") + (buyable ? " buyable" : "") + (i === career.trackIdx ? " selected" : "") + (worldsFocusRow === 0 && i === worldCursor ? " focused" : "");
-      var badge = i === career.trackIdx ? "В ИГРЕ ✓ · 5 ФОТО" : (owned ? "КУПЛЕНО · 5 ФОТО" : (buyable ? ("ДОСТУПЕН $" + cost + " · 5 ФОТО") : ("$" + cost + " · СМОТРЕТЬ 5 ФОТО")));
-      html += '<button class="' + cls + '" data-wi="' + i + '" type="button">';
-      html += '<div class="w-art"><img src="shots/' + c.id + '_3.jpg" data-wi="' + i + '" alt="' + c.name + '"></div>';
-      html += '<div class="w-body">';
-      html += '<div class="w-title">' + c.name + '</div>';
-      html += '<div class="w-sub">' + c.laps + ' круга · ' + (c.night ? 'Ночь' : 'День') + '</div>';
-      html += '<div class="w-badge">' + badge + '</div>';
-      html += '</div>';
-      html += '</button>';
-    }
-    worldsGrid.innerHTML = html;
-    wBtnBack.classList.toggle("focused", worldsFocusRow === 1);
-
-    var curC = CIRCUITS[worldCursor] || CIRCUITS[0];
-    wSubHint.textContent = curC.name + " · OK / клик — 5 фото любого мира (покупка за деньги только в главном меню)";
-
-    var imgs = worldsGrid.querySelectorAll(".w-art img");
-    for (var im = 0; im < imgs.length; im++) {
-      imgs[im].onerror = function () {
-        this.onerror = null;
-        var wiFb = Number(this.getAttribute("data-wi")) || 0;
-        this.src = getWorldThumb(CIRCUITS[wiFb] || CIRCUITS[0]);
-      };
-    }
-
-    var cards = worldsGrid.querySelectorAll(".w-card");
-    for (var j = 0; j < cards.length; j++) {
-      cards[j].addEventListener("click", function () {
-        ensureAudio();
-        var wi = Number(this.getAttribute("data-wi"));
-        worldsFocusRow = 0;
-        worldCursor = wi;
-        renderWorldsUI();
-        openWorldGallery(wi);
-      });
-    }
-  }
-
-  function renderGalleryModal() {
-    var c = CIRCUITS[galleryWorldIdx] || CIRCUITS[0];
-    galTitle.textContent = c.name + " · " + c.laps + " круга · " + (c.night ? "Ночь" : "День");
-    galCount.textContent = (gallerySlide + 1) + " / 5";
-    galImg.onerror = function () {
-      galImg.onerror = null;
-      galImg.src = getWorldThumb(c);
-    };
-    galImg.src = "shots/" + c.id + "_" + (gallerySlide + 1) + ".jpg";
-    var dHtml = "";
-    for (var s = 0; s < 5; s++) dHtml += '<button class="gal-dot' + (s === gallerySlide ? ' active' : '') + '" data-s="' + s + '" type="button"></button>';
-    galDots.innerHTML = dHtml;
-    var dots = galDots.querySelectorAll(".gal-dot");
-    for (var k = 0; k < dots.length; k++) {
-      dots[k].addEventListener("click", function () {
-        ensureAudio();
-        gallerySlide = Number(this.getAttribute("data-s")) || 0;
-        renderGalleryModal();
-        playTone(500, 0.04, "sine", 0.03);
-      });
-    }
-    var st = isTrackOwned(galleryWorldIdx) ? "Куплено · выбор в главном меню" : ("Покупка за деньги в главном меню: $" + trackCost(galleryWorldIdx));
-    galDesc.textContent = (WORLD_STORIES[c.id] || c.diff) + " [" + st + "]";
-  }
-
-  function openWorldGallery(idx) {
-    galleryWorldIdx = idx;
-    gallerySlide = 0;
-    galleryOpen = true;
-    galleryModal.classList.add("active");
-    renderGalleryModal();
-    playTone(580, 0.08, "triangle", 0.05);
-  }
-
-  function stepGallerySlide(delta) {
-    gallerySlide = (gallerySlide + delta + 5) % 5;
-    renderGalleryModal();
-    playTone(delta > 0 ? 520 : 480, 0.04, "sine", 0.03);
-  }
-
-  function closeWorldGallery() {
-    galleryOpen = false;
-    galleryModal.classList.remove("active");
-    playTone(360, 0.05, "sine", 0.03);
   }
 
   function buildPartDots() {
@@ -6027,8 +5521,11 @@
     }
     if (crowdBoostTimer > 0) crowdBoostTimer = Math.max(0, crowdBoostTimer - dt);
     if (menuCrewCheer > 0) menuCrewCheer = Math.max(0, menuCrewCheer - dt);
-    var wantTeamCam = uiScreen === "main" && ((mainBtns[mainIdx] && mainBtns[mainIdx].getAttribute("data-a") === "teamcol") || menuCrewCheer > 0.15);
+    var curMainAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
+    var wantTeamCam = uiScreen === "main" && ((curMainAct === "teamcol") || (menuCrewCheer > 0.15 && curMainAct !== "garage"));
+    var wantSetCam = (uiScreen === "settings") || (uiScreen === "main" && curMainAct === "settings");
     menuCamBlend += ((wantTeamCam ? 1 : 0) - menuCamBlend) * Math.min(1, dt * 4.5);
+    menuSetBlend += ((wantSetCam ? 1 : 0) - menuSetBlend) * Math.min(1, dt * 4.5);
     var targetPitPos = getPlayerPitSlot();
     if (menuPitPos < 0 || (!wantTeamCam && menuCamBlend < 0.02)) {
       menuPitPos = targetPitPos;
@@ -6551,12 +6048,15 @@
       } else {
         setWorldOverlayBg("none");
       }
-      var fogBase0 = state === "intro" ? 420 : (uiScreen === "garage" ? 30 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155))));
-      var fogBase1 = state === "intro" ? 1050 : (uiScreen === "garage" ? 95 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480))));
+      var curMainRenderAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
+      var isGaragePreview = (uiScreen === "main" && curMainRenderAct === "garage");
+      var showGarageStage = (uiScreen === "garage" || isGaragePreview);
+      var fogBase0 = state === "intro" ? 420 : (showGarageStage ? 30 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155))));
+      var fogBase1 = state === "intro" ? 1050 : (showGarageStage ? 95 : ((uiScreen === "main" || uiScreen === "settings") ? 680 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480)))));
       _fogRangeBuf[0] = fogBase0;
       _fogRangeBuf[1] = fogBase1;
       gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
-      if (lightningFlash > 0 && circR.id === "britain" && uiScreen !== "garage") {
+      if (lightningFlash > 0 && circR.id === "britain" && !showGarageStage) {
         var lf = Math.min(0.65, lightningFlash);
         _ptCol[0] = _fogColBuf[0] + lf; _ptCol[1] = _fogColBuf[1] + lf; _ptCol[2] = _fogColBuf[2] + lf * 1.1;
         gl.uniform3fv(uFogColLoc, _ptCol);
@@ -6565,18 +6065,30 @@
       }
       var fovDeg = 60;
 
-      if (uiScreen === "garage") {
-        var ptFocus = PARTS[partCursor];
-        studioYaw += (ptFocus.camAngle - studioYaw) * 0.14;
-        studioZoom += (ptFocus.camDist - studioZoom) * 0.14;
-        var orbAng = studioYaw + Math.sin(tSec * 0.45) * 0.08;
-        _eyeArr[0] = Math.sin(orbAng) * studioZoom;
-        _eyeArr[1] = 2.48;
-        _eyeArr[2] = Math.cos(orbAng) * studioZoom;
-        _tgtArr[0] = ptFocus.lx;
-        _tgtArr[1] = 0.14 + ptFocus.ly - 0.85;
-        _tgtArr[2] = ptFocus.lz;
-        fovDeg = 48;
+      if (showGarageStage) {
+        if (isGaragePreview) {
+          var orbPrev = tSec * 0.42;
+          var rSideX = Math.cos(orbPrev), rSideZ = -Math.sin(orbPrev);
+          _eyeArr[0] = Math.sin(orbPrev) * 6.2 - rSideX * 2.05;
+          _eyeArr[1] = 2.45;
+          _eyeArr[2] = Math.cos(orbPrev) * 6.2 - rSideZ * 2.05;
+          _tgtArr[0] = -rSideX * 2.05;
+          _tgtArr[1] = 0.52;
+          _tgtArr[2] = -rSideZ * 2.05;
+          fovDeg = 46;
+        } else {
+          var ptFocus = PARTS[partCursor];
+          studioYaw += (ptFocus.camAngle - studioYaw) * 0.14;
+          studioZoom += (ptFocus.camDist - studioZoom) * 0.14;
+          var orbAng = studioYaw + Math.sin(tSec * 0.45) * 0.08;
+          _eyeArr[0] = Math.sin(orbAng) * studioZoom;
+          _eyeArr[1] = 2.48;
+          _eyeArr[2] = Math.cos(orbAng) * studioZoom;
+          _tgtArr[0] = ptFocus.lx;
+          _tgtArr[1] = 0.14 + ptFocus.ly - 0.85;
+          _tgtArr[2] = ptFocus.lz;
+          fovDeg = 48;
+        }
 
         perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.25, 120);
         lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
@@ -6584,7 +6096,7 @@
         var vpG = _vpBuf;
 
         drawMesh(garageEnvMesh, vpG, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(garageTurnMesh, vpG, 0, 0, 0, 0, tSec * 0.15, 0, 1, 1, 1, _whiteCol, null, false);
+        drawMesh(garageTurnMesh, vpG, 0, 0, 0, 0, tSec * (isGaragePreview ? 0.28 : 0.15), 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(garageLightsMesh, vpG, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.72, 0.92], false);
 
         playerCar.steer = Math.sin(tSec * 1.4) * 0.35;
@@ -6593,26 +6105,58 @@
         playerCar.driftAngle = 0;
         playerCar.spinYaw = 0;
         playerCar.ersActive = false;
-        fillModelMat(_garageCarMat, 0, 0.14, 0, 0, 0, 0, 1, 1, 1);
+        fillModelMat(_garageCarMat, 0, 0.14, 0, 0, isGaragePreview ? tSec * 0.24 : 0, 0, 1, 1, 1);
         drawF1Car(vpG, playerCar, _garageCarMat);
 
-        var pulseS = 0.65 + 0.14 * Math.sin(tSec * 6);
-        drawMesh(highlightRingMesh, vpG, ptFocus.lx, 0.14 + ptFocus.ly + 0.06, ptFocus.lz, 0, tSec * 2, 0, pulseS, 1.0, pulseS, [0.98, 0.84, 0.18], [0.45, 0.35, 0.05], false);
+        if (!isGaragePreview) {
+          var pulseS = 0.65 + 0.14 * Math.sin(tSec * 6);
+          drawMesh(highlightRingMesh, vpG, ptFocus.lx, 0.14 + ptFocus.ly + 0.06, ptFocus.lz, 0, tSec * 2, 0, pulseS, 1.0, pulseS, [0.98, 0.84, 0.18], [0.45, 0.35, 0.05], false);
+        }
         return;
       }
 
       if (uiScreen === "main" || uiScreen === "settings") {
-        var mAng = playerCar.heading + tSec * 0.35;
-        var cEx = playerCar.x + Math.sin(mAng) * 6.4;
-        var cEy = playerCar.y + 2.4;
-        var cEz = playerCar.z + Math.cos(mAng) * 6.4;
-        var cTx = playerCar.x;
-        var cTy = playerCar.y + 0.55;
-        var cTz = playerCar.z;
+        var tLen = track.length || 1;
+        var heliF = ((tSec * 11.5) % tLen + tLen) % tLen;
+        var hI0 = Math.floor(heliF), hI1 = (hI0 + 1) % tLen, hFr = heliF - hI0;
+        var hP0 = track[hI0] || track[0], hP1 = track[hI1] || hP0;
+        var hX = hP0.x + (hP1.x - hP0.x) * hFr;
+        var hZ = hP0.z + (hP1.z - hP0.z) * hFr;
+        var hTx = hP0.tx + (hP1.tx - hP0.tx) * hFr;
+        var hTz = hP0.tz + (hP1.tz - hP0.tz) * hFr;
+        var hNx = hP0.nx + (hP1.nx - hP0.nx) * hFr;
+        var hNz = hP0.nz + (hP1.nz - hP0.nz) * hFr;
+        var lookF = (heliF + 26) % tLen;
+        var lI0 = Math.floor(lookF), lI1 = (lI0 + 1) % tLen, lFr = lookF - lI0;
+        var lP0 = track[lI0] || hP0, lP1 = track[lI1] || lP0;
+        var heliSway = Math.sin(tSec * 0.32) * 14.0;
+        var cEx = hX + hNx * heliSway - hTx * 10.0;
+        var cEy = 22.0 + Math.sin(tSec * 0.45) * 3.5;
+        var cEz = hZ + hNz * heliSway - hTz * 10.0;
+        var cTx = lP0.x + (lP1.x - lP0.x) * lFr;
+        var cTy = 2.2;
+        var cTz = lP0.z + (lP1.z - lP0.z) * lFr;
+
+        var ftS = track[FINISH_IDX] || track[60] || hP0;
+        var sAng = tSec * 0.18;
+        var sEx = ftS.x + Math.cos(sAng) * 52;
+        var sEy = 28.0 + Math.sin(tSec * 0.4) * 3.0;
+        var sEz = ftS.z + Math.sin(sAng) * 52;
+        var sTx = ftS.x + ftS.tx * 18;
+        var sTy = 3.0;
+        var sTz = ftS.z + ftS.tz * 18;
+
+        var sb = menuSetBlend * menuSetBlend * (3 - 2 * menuSetBlend);
+        var bEx = cEx + (sEx - cEx) * sb;
+        var bEy = cEy + (sEy - cEy) * sb;
+        var bEz = cEz + (sEz - cEz) * sb;
+        var bTx = cTx + (sTx - cTx) * sb;
+        var bTy = cTy + (sTy - cTy) * sb;
+        var bTz = cTz + (sTz - cTz) * sb;
 
         var pitSlotF = Math.max(0, Math.min(PIT_BOX_SEGS.length - 1, menuPitPos < 0 ? getPlayerPitSlot() : menuPitPos));
         var segF = PIT_BOX_SEGS[0] + pitSlotF * 9;
-        var sF0 = Math.floor(segF), sF1 = Math.min(track.length - 1, sF0 + 1), sFf = segF - sF0;
+        var sF0 = Math.floor(segF), sF1 = Math.min(tLen - 1, sF0 + 1), sFf = segF - sF0;
         var ptF0 = track[sF0] || track[50], ptF1 = track[sF1] || ptF0;
         var mPx = ptF0.x + (ptF1.x - ptF0.x) * sFf;
         var mPz = ptF0.z + (ptF1.z - ptF0.z) * sFf;
@@ -6631,13 +6175,13 @@
         var pTz = bPz - mNz * 3.8 + mTz * 2.5;
 
         var mb = menuCamBlend * menuCamBlend * (3 - 2 * menuCamBlend);
-        _eyeArr[0] = cEx + (pEx - cEx) * mb;
-        _eyeArr[1] = cEy + (pEy - cEy) * mb;
-        _eyeArr[2] = cEz + (pEz - cEz) * mb;
-        _tgtArr[0] = cTx + (pTx - cTx) * mb;
-        _tgtArr[1] = cTy + (pTy - cTy) * mb;
-        _tgtArr[2] = cTz + (pTz - cTz) * mb;
-        fovDeg = 50 + 4 * mb;
+        _eyeArr[0] = bEx + (pEx - bEx) * mb;
+        _eyeArr[1] = bEy + (pEy - bEy) * mb;
+        _eyeArr[2] = bEz + (pEz - bEz) * mb;
+        _tgtArr[0] = bTx + (pTx - bTx) * mb;
+        _tgtArr[1] = bTy + (pTy - bTy) * mb;
+        _tgtArr[2] = bTz + (pTz - bTz) * mb;
+        fovDeg = (62 - 6 * sb) * (1 - mb) + 54 * mb;
       } else if (uiScreen === "podium") {
         var ft = track[FINISH_IDX];
         var sway = Math.sin(podiumTimer * 0.45) * 2.4;
@@ -6717,7 +6261,7 @@
       }
       if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
 
-      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, state === "intro" ? 1350 : 680);
+      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, (state === "intro" || uiScreen === "main" || uiScreen === "settings") ? 1350 : 680);
       lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
       mulMat4Into(_vpBuf, _projBuf, _viewBuf);
       var vp = _vpBuf;
@@ -6742,7 +6286,7 @@
           fillModelMat(_mBuf, rxW, po[1], rzW, 0, fRyP, 0, 1, 1, 1);
           drawF1Car(vp, podiumSorted[pdi], _mBuf);
         }
-      } else {
+      } else if (uiScreen !== "main" && uiScreen !== "settings") {
         for (var ci = 0; ci < allCars.length; ci++) {
           var carObj = allCars[ci];
           var cdx = carObj.x - _eyeArr[0], cdz = carObj.z - _eyeArr[2];
@@ -6969,19 +6513,11 @@
           buyOrSelectMainWorld(mainWorldCursor);
         }
       }
-      else if (act === "worlds") { worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); }
       else if (act === "teamcol") { stepTeamColor(1); }
       else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
       else { returnFromSettings = "main"; settingsIdx = 0; settingsSub = false; resetConfirm = false; showScreen("settings"); renderSettingsUI(); }
     });
   }
-  wBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
-  galPrev.addEventListener("click", function () { ensureAudio(); stepGallerySlide(-1); });
-  galNext.addEventListener("click", function () { ensureAudio(); stepGallerySlide(1); });
-  galClose.addEventListener("click", function () { ensureAudio(); closeWorldGallery(); });
-  galleryModal.addEventListener("click", function (e) { if (e.target === galleryModal) { ensureAudio(); closeWorldGallery(); } });
-  var mPreviewBox = document.getElementById("mPreviewBox");
-  if (mPreviewBox) mPreviewBox.addEventListener("click", function () { ensureAudio(); worldCursor = previewWorldIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); });
   for (var pb = 0; pb < pauseBtns.length; pb++) {
     pauseBtns[pb].addEventListener("click", function () {
       ensureAudio();
@@ -7043,63 +6579,6 @@
         else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(1); }
       } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
         e.preventDefault(); ensureAudio(); mainBtns[mainIdx].click();
-      }
-      return;
-    }
-
-    if (uiScreen === "worlds") {
-      if (galleryOpen) {
-        if (key === "ArrowLeft" || code === 37) {
-          e.preventDefault(); stepGallerySlide(-1);
-        } else if (key === "ArrowRight" || code === 39) {
-          e.preventDefault(); stepGallerySlide(1);
-        } else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
-          e.preventDefault(); closeWorldGallery();
-        }
-        return;
-      }
-      if (key === "ArrowLeft" || code === 37) {
-        e.preventDefault();
-        if (worldsFocusRow === 0) {
-          var rowBaseL = Math.floor(worldCursor / 5) * 5;
-          worldCursor = rowBaseL + (worldCursor - rowBaseL + 4) % 5;
-        }
-        renderWorldsUI(); playTone(480, 0.04, "sine", 0.03);
-      } else if (key === "ArrowRight" || code === 39) {
-        e.preventDefault();
-        if (worldsFocusRow === 0) {
-          var rowBaseR = Math.floor(worldCursor / 5) * 5;
-          worldCursor = rowBaseR + (worldCursor - rowBaseR + 1) % 5;
-        }
-        renderWorldsUI(); playTone(520, 0.04, "sine", 0.03);
-      } else if (key === "ArrowUp" || code === 38) {
-        e.preventDefault();
-        if (worldsFocusRow === 1) {
-          worldsFocusRow = 0;
-          worldCursor = 12;
-        } else if (worldCursor < 5) {
-          worldsFocusRow = 1;
-        } else {
-          worldCursor -= 5;
-        }
-        renderWorldsUI(); playTone(500, 0.04, "sine", 0.03);
-      } else if (key === "ArrowDown" || code === 40) {
-        e.preventDefault();
-        if (worldsFocusRow === 1) {
-          worldsFocusRow = 0;
-          worldCursor = 2;
-        } else if (worldCursor >= 10) {
-          worldsFocusRow = 1;
-        } else {
-          worldCursor += 5;
-        }
-        renderWorldsUI(); playTone(500, 0.04, "sine", 0.03);
-      } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
-        e.preventDefault(); ensureAudio();
-        if (worldsFocusRow === 0) openWorldGallery(worldCursor);
-        else { showScreen("main"); refreshMainUI(); }
-      } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
-        e.preventDefault(); showScreen("main"); refreshMainUI();
       }
       return;
     }
@@ -7234,6 +6713,7 @@
         stepSpectate(1);
       } else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49) {
         e.preventDefault();
+        finishRace(sortCarsInPlace(), playerCar ? (playerCar.lastRank || 1) : 1);
       } else if (key === "3" || code === 51 || code === 99 || key === "0" || code === 48 || code === 96 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") {
         e.preventDefault(); keys.lookBack = true;
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
