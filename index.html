@@ -8783,9 +8783,8 @@
         { idx: 4, label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
         { idx: 5, label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
         { idx: 6, label: "Настройки громкости (Микшер)", val: "ОТКРЫТЬ ▶", sub: true },
-        { idx: 7, label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true },
-        { idx: 8, label: "Режим игроков", val: (career.twoPlayer && padConnected) ? "2 Игрока (Отключить P2)" : "1 Игрок (OK -> QR)" },
-        { idx: 9, label: "Разделение экрана (2P)", val: career.splitLayout === "h" ? "Горизонтально (▲ / ▼)" : "Вертикально (◀ | ▶)" }
+        { idx: 7, label: "Разделение экрана (2P)", val: career.splitLayout === "h" ? "Горизонтально (▲ / ▼)" : "Вертикально (◀ | ▶)" },
+        { idx: 8, label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true }
       ];
     } else {
       colTitle = "🔊 ГРОМКОСТЬ ПО КАТЕГОРИЯМ (ЗВУКОВОЙ МИКШЕР)";
@@ -8810,7 +8809,7 @@
     listHtml += '</div>';
 
     settingsRows.innerHTML = listHtml;
-    var backIdx = settingsSub ? 8 : 10;
+    var backIdx = settingsSub ? 8 : 9;
     sBtnBack.classList.toggle("focused", settingsIdx === backIdx);
     var rEls = settingsRows.querySelectorAll(".set-row");
     for (var j = 0; j < rEls.length; j++) {
@@ -8818,7 +8817,7 @@
         ensureAudio();
         settingsIdx = Number(this.getAttribute("data-si"));
         if (!settingsSub && settingsIdx === 6) openSoundSubmenu();
-        else if (!settingsSub && settingsIdx === 7) confirmOrResetCareer();
+        else if (!settingsSub && settingsIdx === 8) confirmOrResetCareer();
         else { resetConfirm = false; adjustSetting(1); }
       });
     }
@@ -8833,8 +8832,7 @@
       else if (settingsIdx === 3) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
       else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
       else if (settingsIdx === 5) career.camMode = (career.camMode + delta + 3) % 3;
-      else if (settingsIdx === 8) { if (career.twoPlayer && padConnected) disconnectPlayer2(); else openQrLobby(); }
-      else if (settingsIdx === 9) { career.splitLayout = career.splitLayout === "h" ? "v" : "h"; updateSplitBodyClasses(); }
+      else if (settingsIdx === 7) { career.splitLayout = career.splitLayout === "h" ? "v" : "h"; updateSplitBodyClasses(); }
     } else {
       if (!career.soundMix) career.soundMix = { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 };
       if (settingsIdx === 0) career.soundVol = (career.soundVol + delta + 4) % 4;
@@ -11516,23 +11514,23 @@
     }
 
     if (uiScreen === "settings") {
-      var sTot = settingsSub ? 9 : 11;
-      var sMaxOpt = settingsSub ? 8 : 10;
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + sTot - 1) % sTot; if (settingsSub || settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % sTot; if (settingsSub || settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
+      var sTot = settingsSub ? 9 : 10;
+      var sMaxOpt = settingsSub ? 8 : 9;
+      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + sTot - 1) % sTot; if (settingsSub || settingsIdx !== 8) resetConfirm = false; renderSettingsUI(); }
+      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % sTot; if (settingsSub || settingsIdx !== 8) resetConfirm = false; renderSettingsUI(); }
       else if (key === "ArrowLeft" || code === 37) {
         e.preventDefault();
-        if (!settingsSub && settingsIdx === 7) { if (resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
+        if (!settingsSub && settingsIdx === 8) { if (resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
         else if ((settingsSub || settingsIdx !== 6) && settingsIdx < sMaxOpt) adjustSetting(-1);
       } else if (key === "ArrowRight" || code === 39) {
         e.preventDefault();
-        if (!settingsSub && settingsIdx === 7) { if (resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
+        if (!settingsSub && settingsIdx === 8) { if (resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
         else if (!settingsSub && settingsIdx === 6) { ensureAudio(); openSoundSubmenu(); }
         else if (settingsIdx < sMaxOpt) adjustSetting(1);
       } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
         if (!settingsSub && settingsIdx === 6) openSoundSubmenu();
-        else if (!settingsSub && settingsIdx === 7) confirmOrResetCareer();
+        else if (!settingsSub && settingsIdx === 8) confirmOrResetCareer();
         else if (settingsIdx < sMaxOpt) adjustSetting(1);
         else sBtnBack.click();
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
