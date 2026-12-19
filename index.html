@@ -1733,11 +1733,9 @@
     font-size: 15px;
   }
   .pad-btn.pressed {
-    transform: scale(0.94);
     border-color: #facc15;
     background: linear-gradient(180deg, rgba(56, 189, 248, 0.55), rgba(14, 116, 144, 0.85));
     color: #ffffff;
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.48);
   }
   .pad-dpad-center {
     border-radius: 999px;
@@ -1752,7 +1750,11 @@
     color: #fff;
     text-align: center;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
   .pad-dpad-center small {
     font-size: 10px;
@@ -1761,7 +1763,6 @@
   .pad-dpad-center.pressed {
     background: #dc2626;
     border-color: #facc15;
-    transform: scale(0.95);
   }
   .pad-zero-row {
     grid-column: 1 / -1;
@@ -2335,10 +2336,13 @@
     var topicH2C = "f1d3d_p2/" + roomId + "/h2c";
     var sendTopic = isHost ? topicH2C : topicC2H;
     var recvTopic = isHost ? topicC2H : topicH2C;
-    var brokers = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
-    var brokerIdx = 0;
-    var ws = null;
-    var wsOpen = false;
+    var brokers = [
+      "wss://api.sondahub.com/mqtt",
+      "wss://broker.emqx.io:8084/mqtt",
+      "wss://broker.hivemq.com:8884/mqtt"
+    ];
+    var slots = [];
+    var preferredSlot = null;
     var bc = null;
     var pc = null;
     var dc = null;
@@ -2346,19 +2350,23 @@
     var pendingIce = [];
     var remoteReady = false;
     var clientSeen = false;
+    var rtcStartedAt = 0;
     var rtcRetryTmr = null;
     var pingTmr = null;
     var closed = false;
-    var rxBuf = new Uint8Array(0);
     var clientId = (isHost ? "tv_" : "mob_") + roomId + "_" + Math.floor(Math.random() * 99999);
     var linkMode = "init";
+    var msgSeq = 0;
+    var seenIds = [];
+    var seenMap = {};
     var rtcCfg = {
       iceServers: [
+        { urls: "stun:stun.sipnet.ru:3478" },
+        { urls: "stun:stun.zadarma.com:3478" },
         { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
         { urls: "stun:stun.cloudflare.com:3478" }
       ],
-      iceCandidatePoolSize: 4
+      iceCandidatePoolSize: 2
     };
 
     var encStr = function (s) {
@@ -2393,20 +2401,35 @@
       }
       return pkt;
     };
-    var sendWs = function (bytes) {
-      if (ws && ws.readyState === 1) ws.send(bytes);
+    var anyMqttOpen = function () {
+      for (var i = 0; i < slots.length; i++) {
+        if (slots[i].open) return true;
+      }
+      return false;
     };
     var publishMqtt = function (obj) {
-      if (!wsOpen) return;
-      var tBytes = encStr(sendTopic);
-      var rawP = unescape(encodeURIComponent(JSON.stringify(obj)));
+      var copy = obj;
+      if (!copy._uid) {
+        copy = {};
+        for (var k in obj) copy[k] = obj[k];
+        copy._uid = clientId + "_" + (++msgSeq);
+      }
+      var rawP = unescape(encodeURIComponent(JSON.stringify(copy)));
       var pBytes = new Uint8Array(rawP.length);
       for (var i = 0; i < rawP.length; i++) pBytes[i] = rawP.charCodeAt(i) & 255;
-      sendWs(buildMqtt(0x30, [tBytes, pBytes]));
+      var tBytes = encStr(sendTopic);
+      var pkt = buildMqtt(0x30, [tBytes, pBytes]);
+      if (preferredSlot && preferredSlot.open && copy.t !== "hello" && copy.t !== "offer") {
+        preferredSlot.send(pkt);
+      } else {
+        for (var si = 0; si < slots.length; si++) {
+          if (slots[si].open) slots[si].send(pkt);
+        }
+      }
     };
 
     var reportStatus = function () {
-      var m = dcOpen ? "p2p" : (wsOpen ? "mqtt" : (bc ? "local" : "offline"));
+      var m = dcOpen ? "p2p" : (anyMqttOpen() ? "mqtt" : (bc ? "local" : "offline"));
       if (m !== linkMode) {
         linkMode = m;
         if (handlers.onStatus) handlers.onStatus(m);
@@ -2419,6 +2442,18 @@
       for (var i = 0; i < list.length; i++) {
         pc.addIceCandidate(new RTCIceCandidate(list[i])).catch(function () {});
       }
+    };
+
+    var markSeen = function (uid) {
+      if (!uid) return false;
+      if (seenMap[uid]) return true;
+      seenMap[uid] = true;
+      seenIds.push(uid);
+      if (seenIds.length > 96) {
+        var old = seenIds.shift();
+        delete seenMap[old];
+      }
+      return false;
     };
 
     var onDcPayload = function (data) {
@@ -2448,6 +2483,7 @@
         dcOpen = false;
         remoteReady = false;
         pendingIce = [];
+        rtcStartedAt = Date.now();
         pc = new RTCPeerConnection(rtcCfg);
         dc = pc.createDataChannel("p2", { ordered: false, maxRetransmits: 0 });
         dc.binaryType = "arraybuffer";
@@ -2458,7 +2494,7 @@
           if (ev.candidate) publishMqtt({ t: "ice", cand: ev.candidate });
         };
         pc.oniceconnectionstatechange = function () {
-          if (pc && (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected")) {
+          if (pc && (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "closed")) {
             dcOpen = false;
             reportStatus();
           }
@@ -2513,6 +2549,7 @@
 
     var handleIncoming = function (msg) {
       if (!msg || typeof msg !== "object") return;
+      if (msg._uid && markSeen(msg._uid)) return;
       if (msg.t === "offer" || msg.t === "ice") {
         if (!isHost) { handleWebRtcClient(msg); return; }
         if (isHost && msg.t === "ice" && msg.cand) {
@@ -2530,7 +2567,9 @@
       }
       if (isHost && msg.t === "hello") {
         clientSeen = true;
-        if (!dcOpen && (!pc || pc.iceConnectionState === "new" || pc.iceConnectionState === "failed" || pc.iceConnectionState === "closed" || pc.iceConnectionState === "disconnected")) {
+        var st = pc ? pc.iceConnectionState : "none";
+        var stalled = pc && (st === "new" || st === "checking") && (Date.now() - rtcStartedAt > 6500);
+        if (!dcOpen && (!pc || st === "failed" || st === "closed" || st === "disconnected" || stalled)) {
           startWebRtcHost();
         }
         publishMqtt({ t: "ack" });
@@ -2551,94 +2590,115 @@
       } catch (e) { bc = null; }
     }
 
-    var parseMqttPackets = function (chunk) {
-      var comb = new Uint8Array(rxBuf.length + chunk.length);
-      comb.set(rxBuf, 0);
-      comb.set(chunk, rxBuf.length);
-      rxBuf = comb;
-      while (rxBuf.length >= 2) {
-        var hdr = rxBuf[0];
-        var mul = 1, rem = 0, idx = 1, completeHdr = false;
-        while (idx < rxBuf.length) {
-          var b = rxBuf[idx++];
-          rem += (b & 127) * mul;
-          if ((b & 128) === 0) { completeHdr = true; break; }
-          mul *= 128;
-          if (idx > 4) break;
+    var spawnBrokerSlot = function (url, slotIdx) {
+      var slot = {
+        url: url,
+        ws: null,
+        open: false,
+        rxBuf: new Uint8Array(0),
+        send: function (bytes) {
+          if (slot.ws && slot.ws.readyState === 1) slot.ws.send(bytes);
         }
-        if (!completeHdr || rxBuf.length < idx + rem) break;
-        var payload = rxBuf.subarray(idx, idx + rem);
-        rxBuf = rxBuf.subarray(idx + rem);
-        var pType = hdr >> 4;
-        if (pType === 2) {
-          wsOpen = true;
-          var subPkt = buildMqtt(0x82, [new Uint8Array([0, 1]), encStr(recvTopic), new Uint8Array([0])]);
-          sendWs(subPkt);
-          if (!isHost) publishMqtt({ t: "hello" });
-          reportStatus();
-        } else if (pType === 3 && payload.length >= 2) {
-          var tLen = (payload[0] << 8) | payload[1];
-          var msgOff = 2 + tLen + ((hdr & 6) ? 2 : 0);
-          if (msgOff <= payload.length) {
-            var pBytes = payload.subarray(msgOff);
-            var bin = "";
-            for (var bi = 0; bi < pBytes.length; bi++) bin += String.fromCharCode(pBytes[bi]);
-            try {
-              var obj = JSON.parse(decodeURIComponent(escape(bin)));
-              handleIncoming(obj);
-            } catch (e) {}
+      };
+      slots.push(slot);
+      var parsePkts = function (chunk) {
+        var comb = new Uint8Array(slot.rxBuf.length + chunk.length);
+        comb.set(slot.rxBuf, 0);
+        comb.set(chunk, slot.rxBuf.length);
+        slot.rxBuf = comb;
+        while (slot.rxBuf.length >= 2) {
+          var hdr = slot.rxBuf[0];
+          var mul = 1, rem = 0, idx = 1, completeHdr = false;
+          while (idx < slot.rxBuf.length) {
+            var b = slot.rxBuf[idx++];
+            rem += (b & 127) * mul;
+            if ((b & 128) === 0) { completeHdr = true; break; }
+            mul *= 128;
+            if (idx > 4) break;
+          }
+          if (!completeHdr || slot.rxBuf.length < idx + rem) break;
+          var payload = slot.rxBuf.subarray(idx, idx + rem);
+          slot.rxBuf = slot.rxBuf.subarray(idx + rem);
+          var pType = hdr >> 4;
+          if (pType === 2) {
+            slot.open = true;
+            var subPkt = buildMqtt(0x82, [new Uint8Array([0, 1]), encStr(recvTopic), new Uint8Array([0])]);
+            slot.send(subPkt);
+            if (!isHost) {
+              var helloPkt = { t: "hello", _uid: clientId + "_h_" + (++msgSeq) };
+              var tB = encStr(sendTopic);
+              var rP = unescape(encodeURIComponent(JSON.stringify(helloPkt)));
+              var pB = new Uint8Array(rP.length);
+              for (var hi = 0; hi < rP.length; hi++) pB[hi] = rP.charCodeAt(hi) & 255;
+              slot.send(buildMqtt(0x30, [tB, pB]));
+            }
+            reportStatus();
+          } else if (pType === 3 && payload.length >= 2) {
+            var tLen = (payload[0] << 8) | payload[1];
+            var msgOff = 2 + tLen + ((hdr & 6) ? 2 : 0);
+            if (msgOff <= payload.length) {
+              var pBytes = payload.subarray(msgOff);
+              var bin = "";
+              for (var bi = 0; bi < pBytes.length; bi++) bin += String.fromCharCode(pBytes[bi]);
+              try {
+                var obj = JSON.parse(decodeURIComponent(escape(bin)));
+                if (!preferredSlot) preferredSlot = slot;
+                handleIncoming(obj);
+              } catch (e) {}
+            }
           }
         }
-      }
+      };
+      var dial = function () {
+        if (closed) return;
+        slot.open = false;
+        slot.rxBuf = new Uint8Array(0);
+        try {
+          slot.ws = new WebSocket(url, ["mqtt"]);
+          slot.ws.binaryType = "arraybuffer";
+        } catch (e) {
+          setTimeout(dial, 2400);
+          return;
+        }
+        var openGuard = setTimeout(function () {
+          if (!slot.open && !closed) {
+            try { slot.ws.close(); } catch (e) {}
+          }
+        }, 3200);
+        slot.ws.onopen = function () {
+          var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 20]);
+          slot.send(buildMqtt(0x10, [vh, encStr(clientId + "_" + slotIdx)]));
+        };
+        slot.ws.onmessage = function (ev) {
+          if (ev.data instanceof ArrayBuffer) parsePkts(new Uint8Array(ev.data));
+        };
+        slot.ws.onclose = function () {
+          clearTimeout(openGuard);
+          slot.open = false;
+          if (preferredSlot === slot) preferredSlot = null;
+          reportStatus();
+          if (!closed) setTimeout(dial, 2200);
+        };
+        slot.ws.onerror = function () {};
+      };
+      dial();
     };
+    for (var bsi = 0; bsi < brokers.length; bsi++) spawnBrokerSlot(brokers[bsi], bsi);
 
-    var connectWs = function () {
-      if (closed) return;
-      var url = brokers[brokerIdx % brokers.length];
-      wsOpen = false;
-      rxBuf = new Uint8Array(0);
-      try {
-        ws = new WebSocket(url, ["mqtt"]);
-        ws.binaryType = "arraybuffer";
-      } catch (e) {
-        brokerIdx++;
-        setTimeout(connectWs, 900);
-        return;
-      }
-      var openGuard = setTimeout(function () {
-        if (!wsOpen && !closed) {
-          try { ws.close(); } catch (e) {}
-        }
-      }, 2200);
-      ws.onopen = function () {
-        var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 20]);
-        sendWs(buildMqtt(0x10, [vh, encStr(clientId)]));
-      };
-      ws.onmessage = function (ev) {
-        if (ev.data instanceof ArrayBuffer) parseMqttPackets(new Uint8Array(ev.data));
-      };
-      ws.onclose = function () {
-        clearTimeout(openGuard);
-        wsOpen = false;
-        reportStatus();
-        if (!closed) {
-          brokerIdx++;
-          setTimeout(connectWs, 900);
-        }
-      };
-      ws.onerror = function () {};
-    };
-    connectWs();
     pingTmr = setInterval(function () {
-      if (wsOpen) sendWs(new Uint8Array([0xC0, 0x00]));
+      for (var pi = 0; pi < slots.length; pi++) {
+        if (slots[pi].open) slots[pi].send(new Uint8Array([0xC0, 0x00]));
+      }
       if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
     }, 10000);
     if (isHost) {
       rtcRetryTmr = setInterval(function () {
-        if (!closed && clientSeen && wsOpen && !dcOpen && (!pc || pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "closed")) {
+        var st = pc ? pc.iceConnectionState : "none";
+        var stalled = pc && (st === "new" || st === "checking") && (Date.now() - rtcStartedAt > 6500);
+        if (!closed && clientSeen && anyMqttOpen() && !dcOpen && (!pc || st === "failed" || st === "disconnected" || st === "closed" || stalled)) {
           startWebRtcHost();
         }
-      }, 3800);
+      }, 4200);
     }
     if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
 
@@ -2691,7 +2751,9 @@
         closed = true;
         clearInterval(pingTmr);
         if (rtcRetryTmr) clearInterval(rtcRetryTmr);
-        if (ws) try { ws.close(); } catch (e) {}
+        for (var ci = 0; ci < slots.length; ci++) {
+          if (slots[ci].ws) try { slots[ci].ws.close(); } catch (e) {}
+        }
         if (pc) try { pc.close(); } catch (e) {}
         if (bc) try { bc.close(); } catch (e) {}
       }
@@ -2766,18 +2828,15 @@
     var flushState = function (edgeKey, prevMaskOpt) {
       var prevM = (typeof prevMaskOpt === "number") ? prevMaskOpt : currentMask;
       currentMask = computeMask();
-      syncBtnClasses();
-      if (!transport) return;
+      if (!transport) { syncBtnClasses(); return; }
       sendMaskFrame(edgeKey);
+      syncBtnClasses();
       if (currentMask !== prevM) {
         if (retryTmr1) clearTimeout(retryTmr1);
         if (retryTmr2) clearTimeout(retryTmr2);
         var releasedAny = (prevM & ~currentMask) !== 0;
-        if (transport.isDirectRtc && transport.isDirectRtc()) {
-          retryTmr1 = setTimeout(function () { sendMaskFrame(""); }, 18);
-          retryTmr2 = setTimeout(function () { sendMaskFrame(""); }, 48);
-        } else if (releasedAny) {
-          retryTmr1 = setTimeout(function () { sendMaskFrame(""); }, 42);
+        if (releasedAny) {
+          retryTmr1 = setTimeout(function () { sendMaskFrame(""); }, transport.isDirectRtc && transport.isDirectRtc() ? 18 : 38);
         }
       }
     };
@@ -2811,25 +2870,61 @@
       }
     };
 
-    padDpadZone.addEventListener("pointerdown", function (e) {
+    refreshDpadRect();
+    padDpadZone.addEventListener("touchstart", function (e) {
       if (e.target && e.target.closest && e.target.closest("#padJoyCenter")) return;
       e.preventDefault();
-      refreshDpadRect();
-      if (padDpadZone.setPointerCapture) try { padDpadZone.setPointerCapture(e.pointerId); } catch (err) {}
-      dpadPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ch = e.changedTouches;
+      for (var i = 0; i < ch.length; i++) {
+        dpadPointers["t_" + ch[i].identifier] = { x: ch[i].clientX, y: ch[i].clientY };
+      }
       recalcDpad();
-      if (navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
+    }, { passive: false });
+    padDpadZone.addEventListener("touchmove", function (e) {
+      var ch = e.changedTouches, any = false;
+      for (var i = 0; i < ch.length; i++) {
+        var tid = "t_" + ch[i].identifier;
+        if (dpadPointers[tid]) {
+          dpadPointers[tid].x = ch[i].clientX;
+          dpadPointers[tid].y = ch[i].clientY;
+          any = true;
+        }
+      }
+      if (any) { e.preventDefault(); recalcDpad(); }
+    }, { passive: false });
+    var endDpadTouch = function (e) {
+      var ch = e.changedTouches, any = false;
+      for (var i = 0; i < ch.length; i++) {
+        var tid = "t_" + ch[i].identifier;
+        if (dpadPointers[tid]) { delete dpadPointers[tid]; any = true; }
+      }
+      if (any) { e.preventDefault(); recalcDpad(); }
+    };
+    padDpadZone.addEventListener("touchend", endDpadTouch, { passive: false });
+    padDpadZone.addEventListener("touchcancel", endDpadTouch, { passive: false });
+
+    padDpadZone.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch") return;
+      if (e.target && e.target.closest && e.target.closest("#padJoyCenter")) return;
+      e.preventDefault();
+      if (padDpadZone.setPointerCapture) try { padDpadZone.setPointerCapture(e.pointerId); } catch (err) {}
+      dpadPointers["p_" + e.pointerId] = { x: e.clientX, y: e.clientY };
+      recalcDpad();
     });
     padDpadZone.addEventListener("pointermove", function (e) {
-      if (!dpadPointers[e.pointerId]) return;
+      if (e.pointerType === "touch") return;
+      var k = "p_" + e.pointerId;
+      if (!dpadPointers[k]) return;
       e.preventDefault();
-      dpadPointers[e.pointerId].x = e.clientX;
-      dpadPointers[e.pointerId].y = e.clientY;
+      dpadPointers[k].x = e.clientX;
+      dpadPointers[k].y = e.clientY;
       recalcDpad();
     });
     var endDpad = function (e) {
-      if (dpadPointers[e.pointerId]) {
-        delete dpadPointers[e.pointerId];
+      if (e.pointerType === "touch") return;
+      var k = "p_" + e.pointerId;
+      if (dpadPointers[k]) {
+        delete dpadPointers[k];
         recalcDpad();
       }
     };
@@ -2858,17 +2953,36 @@
       var pk = bEl.getAttribute("data-pk");
       if (pk === "u" || pk === "d" || pk === "l" || pk === "r") continue;
       (function (el, key) {
+        el.addEventListener("touchstart", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var ch = e.changedTouches;
+          for (var i = 0; i < ch.length; i++) btnPointers["t_" + ch[i].identifier] = key;
+          recalcRightBtns(key);
+        }, { passive: false });
+        var endBtnTouch = function (e) {
+          var ch = e.changedTouches, any = false;
+          for (var i = 0; i < ch.length; i++) {
+            var tid = "t_" + ch[i].identifier;
+            if (btnPointers[tid]) { delete btnPointers[tid]; any = true; }
+          }
+          if (any) { e.preventDefault(); recalcRightBtns(""); }
+        };
+        el.addEventListener("touchend", endBtnTouch, { passive: false });
+        el.addEventListener("touchcancel", endBtnTouch, { passive: false });
         el.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "touch") return;
           e.preventDefault();
           e.stopPropagation();
           if (el.setPointerCapture) try { el.setPointerCapture(e.pointerId); } catch (err) {}
-          btnPointers[e.pointerId] = key;
+          btnPointers["p_" + e.pointerId] = key;
           recalcRightBtns(key);
-          if (navigator.vibrate) try { navigator.vibrate(10); } catch (err) {}
         });
         var upFn = function (e) {
-          if (btnPointers[e.pointerId]) {
-            delete btnPointers[e.pointerId];
+          if (e.pointerType === "touch") return;
+          var pkId = "p_" + e.pointerId;
+          if (btnPointers[pkId]) {
+            delete btnPointers[pkId];
             recalcRightBtns("");
           }
         };
@@ -2934,10 +3048,8 @@
       if (!transport || kicked) return;
       if (!connected) {
         transport.send({ t: "hello" });
-      } else if (currentMask !== 0 && transport.isP2P()) {
-        sendMaskFrame("");
       }
-    }, 50);
+    }, 450);
     setInterval(function () {
       if (connected && !kicked && transport && (!transport.isP2P() || currentMask === 0)) {
         sendMaskFrame("");
@@ -7412,8 +7524,10 @@
     }
     padPrevState = { u: padRawState.u, d: padRawState.d, l: padRawState.l, r: padRawState.r, ok: padRawState.ok, bk: padRawState.bk, nm: nm };
     if (uiScreen === "qr") renderQrUI();
-    if (uiScreen === "main") refreshMainUI();
-    if (edge) handleP2RemoteEdge(edge, padRawState);
+    if (edge) {
+      handleP2RemoteEdge(edge, padRawState);
+      if (uiScreen === "main") refreshMainUI();
+    }
   }
 
   function ensurePadHost() {
