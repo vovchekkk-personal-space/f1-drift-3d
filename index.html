@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>Формула 1 Дрифт 3D — VIDAA TV</title>
@@ -946,24 +946,24 @@
   }
   .settings-card {
     width: min(760px, 92vw);
-    padding: 20px 28px;
-    gap: 12px;
+    padding: 16px 26px;
+    gap: 8px;
   }
   .settings-col {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 5px;
   }
   .settings-col-title {
-    font-size: clamp(12px, 1.15vw, 15px);
+    font-size: clamp(12px, 1.1vw, 14px);
     font-weight: 900;
     color: #38bdf8;
     letter-spacing: 0.05em;
     padding: 0 4px 2px 4px;
   }
   .settings-card .set-row {
-    padding: 10px 16px;
-    font-size: clamp(13px, 1.25vw, 17px);
+    padding: 7px 14px;
+    font-size: clamp(13px, 1.18vw, 16px);
   }
   .set-row.sub-open .set-val {
     color: #38bdf8;
@@ -1100,15 +1100,501 @@
     color: #dcfce7;
     line-height: 1.45;
   }
+
+  .split-divider {
+    display: none;
+    position: fixed;
+    z-index: 9;
+    pointer-events: none;
+    background: linear-gradient(90deg, #facc15, #38bdf8);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
+  }
+  body.two-player.split-v .split-divider.race-only {
+    display: block;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 2px);
+    width: 4px;
+  }
+  body.two-player.split-h .split-divider.race-only {
+    display: block;
+    left: 0;
+    right: 0;
+    top: calc(50% - 2px);
+    height: 4px;
+  }
+  body.two-player.in-race-2p #leftPanel,
+  body.two-player.in-race-2p #rightPanel,
+  body.two-player.in-race-2p #minimapBox,
+  body.two-player.in-race-2p #raceHud,
+  body.two-player.in-race-2p #pitNav,
+  body.two-player.in-race-2p #lookBackPill,
+  body.two-player.in-race-2p #pitBanner,
+  body.two-player.in-race-2p #bubbleLayer,
+  body.two-player.in-race-2p #musicBtn {
+    display: none !important;
+  }
+  .split-pane-hud {
+    display: none;
+    position: fixed;
+    z-index: 12;
+    pointer-events: none;
+    padding: 12px 16px 34px 16px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  body.two-player.in-race-2p .split-pane-hud {
+    display: flex;
+  }
+  body.hide-all-ui .split-pane-hud,
+  body.hide-all-ui .split-center-pill {
+    display: none !important;
+  }
+  body.two-player.split-v #p1SplitHud { top: 0; left: 0; width: 50vw; height: 100vh; padding: 12px 18px 34px 16px; }
+  body.two-player.split-v #p2SplitHud { top: 0; left: 50vw; width: 50vw; height: 100vh; padding: 12px 16px 34px 18px; }
+  body.two-player.split-h #p1SplitHud { top: 0; left: 0; width: 100vw; height: 50vh; padding: 10px 16px 14px 16px; }
+  body.two-player.split-h #p2SplitHud { top: 50vh; left: 0; width: 100vw; height: 50vh; padding: 14px 16px 34px 16px; }
+
+  .sp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.86);
+    border: 2px solid #facc15;
+    color: #fff;
+    font-size: clamp(12px, 1.15vw, 16px);
+    font-weight: 900;
+  }
+  .sp-badge.p2 { border-color: #38bdf8; }
+  .sp-stats {
+    display: flex;
+    gap: 8px;
+    font-size: clamp(12px, 1.1vw, 15px);
+    font-weight: 900;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    padding: 6px 12px;
+    border-radius: 12px;
+    color: #f8fafc;
+  }
+  .sp-bot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sp-speed {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .sp-speed strong { font-size: clamp(22px, 2.3vw, 34px); font-weight: 950; color: #f8fafc; line-height: 1; }
+  .sp-speed span { font-size: 11px; color: #94a3b8; font-weight: 800; }
+  .sp-gear {
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: rgba(250, 204, 21, 0.2);
+    color: #facc15;
+    font-weight: 950;
+    font-size: clamp(13px, 1.2vw, 17px);
+  }
+  .sp-bars {
+    width: min(210px, 28%);
+    min-width: 140px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .sp-bar-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #cbd5e1; }
+  .sp-alert {
+    align-self: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid #facc15;
+    color: #fff;
+    font-size: clamp(12px, 1.15vw, 16px);
+    font-weight: 900;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+  }
+  .sp-alert.visible { opacity: 1; }
+  .sp-pit-banner {
+    display: none;
+    align-self: center;
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.95);
+    border: 2px solid #38bdf8;
+    text-align: center;
+    gap: 8px;
+    flex-direction: column;
+    width: min(380px, 88%);
+  }
+  .sp-pit-banner.visible { display: flex; }
+  .split-center-pill {
+    display: none;
+    position: fixed;
+    top: 46px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(9, 13, 24, 0.92);
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 900;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  body.two-player.split-h .split-center-pill {
+    top: calc(50vh - 14px);
+  }
+  body.two-player.in-race-2p .split-center-pill { display: block; }
+
+  .two-p-btn {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 18px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(15, 23, 42, 0.92));
+    border: 2px solid rgba(56, 189, 248, 0.55);
+    color: #f8fafc;
+    font-size: clamp(14px, 1.28vw, 18px);
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .two-p-btn.focused, .two-p-btn:hover {
+    transform: translateX(6px);
+    border-color: #facc15;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.28);
+  }
+  .two-p-btn.active-2p {
+    border-color: #4ade80;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(15, 23, 42, 0.94));
+  }
+  .two-p-btn .meta {
+    font-size: clamp(12px, 1.0vw, 14px);
+    font-weight: 800;
+    color: #bae6fd;
+  }
+
+  .qr-modal {
+    max-width: min(860px, 94vw);
+    width: 100%;
+    padding: 22px 26px;
+    gap: 14px;
+  }
+  .qr-grid {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+  .qr-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .qr-box canvas {
+    width: 240px;
+    height: 240px;
+    image-rendering: pixelated;
+    display: block;
+  }
+  .qr-code-tag {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: 0.12em;
+  }
+  .qr-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .qr-status {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.5);
+    font-size: 15px;
+    font-weight: 900;
+    color: #fef08a;
+  }
+  .qr-status.connected {
+    background: rgba(34, 197, 94, 0.2);
+    border-color: #4ade80;
+    color: #bbf7d0;
+  }
+  .qr-opt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(30, 41, 59, 0.85);
+    border: 2px solid transparent;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .qr-opt-row.focused {
+    border-color: #facc15;
+    background: rgba(30, 41, 59, 1);
+  }
+  .qr-key-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .qr-kdot {
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    font-size: 12px;
+    font-weight: 800;
+    color: #94a3b8;
+  }
+  .qr-kdot.on {
+    background: #38bdf8;
+    border-color: #bae6fd;
+    color: #082f49;
+  }
+  .qr-url-note {
+    font-size: 11px;
+    color: #94a3b8;
+    word-break: break-all;
+  }
+
+  body.pad-mode .stage > *:not(#padScreen) { display: none !important; }
+  .pad-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: radial-gradient(circle at top, #131c33 0%, #070b14 75%);
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    flex-direction: column;
+    gap: 10px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body.pad-mode .pad-screen { display: flex; }
+  .pad-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pad-stat-pill {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    font-size: 13px;
+    font-weight: 900;
+    color: #e0f2fe;
+  }
+  .pad-stat-pill.live { border-color: #4ade80; color: #bbf7d0; }
+  .pad-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 12px;
+    align-items: stretch;
+    min-height: 0;
+  }
+  @media (orientation: portrait) {
+    .pad-body {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+    }
+  }
+  .pad-dpad-zone {
+    position: relative;
+    border-radius: 24px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 2px solid rgba(56, 189, 248, 0.25);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 8px;
+    padding: 12px;
+    touch-action: none;
+  }
+  .pad-right-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pad-action-row {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 10px;
+    min-height: 74px;
+  }
+  .pad-num-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .pad-btn {
+    border: 2px solid rgba(148, 163, 184, 0.34);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+    color: #f8fafc;
+    font-weight: 950;
+    font-size: clamp(16px, 3vw, 24px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.06s ease, background 0.06s ease, border-color 0.06s ease;
+  }
+  .pad-btn small {
+    font-size: 10px;
+    font-weight: 800;
+    color: #94a3b8;
+    letter-spacing: 0.04em;
+  }
+  .pad-btn.ok-btn {
+    background: linear-gradient(180deg, rgba(220, 38, 38, 0.92), rgba(153, 27, 27, 0.96));
+    border-color: rgba(252, 165, 165, 0.65);
+    font-size: clamp(18px, 3.4vw, 26px);
+  }
+  .pad-btn.back-btn {
+    background: linear-gradient(180deg, rgba(51, 65, 85, 0.95), rgba(30, 41, 59, 0.98));
+    border-color: rgba(148, 163, 184, 0.48);
+    font-size: 15px;
+  }
+  .pad-btn.pressed {
+    transform: scale(0.94);
+    border-color: #facc15;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.55), rgba(14, 116, 144, 0.85));
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.48);
+  }
+  .pad-dpad-center {
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid rgba(56, 189, 248, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: #38bdf8;
+    text-align: center;
+    pointer-events: none;
+  }
+  .pad-zero-row {
+    grid-column: 1 / -1;
+  }
 </style>
 </head>
 <body>
 <div class="stage">
   <canvas id="skyCanvas"></canvas>
   <canvas id="glCanvas"></canvas>
+  <div class="split-divider race-only" id="splitDivider"></div>
+  <div class="split-center-pill" id="splitCenterPill">2 ИГРОКА · 0:00.0</div>
   <div id="worldOverlay"><div class="bubble-layer" id="bubbleLayer"></div></div>
   <div class="pit-nav" id="pitNav"><span class="pit-nav-arrow" id="pitNavArrow">▶</span><span id="pitNavText">ПИТ-ЛЕЙН СПРАВА</span></div>
   <div class="look-back-pill" id="lookBackPill">👁 ОБЗОР НАЗАД</div>
+
+  <div class="split-pane-hud" id="p1SplitHud">
+    <div class="sp-top">
+      <div class="sp-badge p1" id="p1SpBadge">ИГРОК 1 · ПОЗ 1/10 · КРУГ 1/3</div>
+      <div class="sp-stats" id="p1SpStats">Дрифт 0</div>
+    </div>
+    <div class="sp-alert" id="p1SpAlert"></div>
+    <div class="sp-pit-banner" id="p1SpPitBanner">
+      <strong style="color:#facc15;font-size:15px">ПИТ-СТОП P1 · ВЫБЕРИ ШИНЫ И ЖМИ OK!</strong>
+      <div id="p1SpPitOpts" style="display:flex;justify-content:center;gap:8px;font-size:13px;font-weight:900"></div>
+      <div class="pit-track" style="height:12px"><div class="pit-sweet"></div><div class="pit-fill" id="p1SpPitBar"></div></div>
+    </div>
+    <div class="sp-bot">
+      <div class="sp-speed">
+        <strong id="p1SpSpeed">0</strong>
+        <span>КМ/Ч</span>
+        <span class="sp-gear" id="p1SpGear">N</span>
+      </div>
+      <div class="sp-bars">
+        <div class="sp-bar-row"><span>ERS</span><span id="p1SpErs">100%</span></div>
+        <div class="bar"><div class="bar-fill ers" id="p1SpErsBar"></div></div>
+        <div class="sp-bar-row"><span id="p1SpTireLbl">ШИНЫ</span><span id="p1SpTire">100%</span></div>
+        <div class="bar"><div class="bar-fill tire" id="p1SpTireBar"></div></div>
+        <div class="sp-bar-row"><span>HP</span><span id="p1SpHp">100%</span></div>
+        <div class="bar"><div class="bar-fill hp" id="p1SpHpBar"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="split-pane-hud" id="p2SplitHud">
+    <div class="sp-top">
+      <div class="sp-badge p2" id="p2SpBadge">ИГРОК 2 · ПОЗ 2/10 · КРУГ 1/3</div>
+      <div class="sp-stats" id="p2SpStats">📱 ОК</div>
+    </div>
+    <div class="sp-alert" id="p2SpAlert"></div>
+    <div class="sp-pit-banner" id="p2SpPitBanner">
+      <strong style="color:#38bdf8;font-size:15px">ПИТ-СТОП P2 · ВЫБЕРИ ШИНЫ И ЖМИ OK!</strong>
+      <div id="p2SpPitOpts" style="display:flex;justify-content:center;gap:8px;font-size:13px;font-weight:900"></div>
+      <div class="pit-track" style="height:12px"><div class="pit-sweet"></div><div class="pit-fill" id="p2SpPitBar"></div></div>
+    </div>
+    <div class="sp-bot">
+      <div class="sp-speed">
+        <strong id="p2SpSpeed">0</strong>
+        <span>КМ/Ч</span>
+        <span class="sp-gear" id="p2SpGear">N</span>
+      </div>
+      <div class="sp-bars">
+        <div class="sp-bar-row"><span>ERS</span><span id="p2SpErs">100%</span></div>
+        <div class="bar"><div class="bar-fill ers" id="p2SpErsBar"></div></div>
+        <div class="sp-bar-row"><span id="p2SpTireLbl">ШИНЫ</span><span id="p2SpTire">100%</span></div>
+        <div class="bar"><div class="bar-fill tire" id="p2SpTireBar"></div></div>
+        <div class="sp-bar-row"><span>HP</span><span id="p2SpHp">100%</span></div>
+        <div class="bar"><div class="bar-fill hp" id="p2SpHpBar"></div></div>
+      </div>
+    </div>
+  </div>
 
   <div class="hud hidden" id="raceHud">
     <div class="brand">
@@ -1213,6 +1699,10 @@
         <button class="nav-btn" data-a="garage" type="button"><span>АВТОСАЛОН И ТЮНИНГ</span><span class="meta" id="mGarageMeta">5 болидов · PR 100</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
       </div>
+      <button class="two-p-btn" id="btnTwoPlayer" type="button">
+        <span>👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)</span>
+        <span class="meta" id="mTwoPMeta">1 Игрок (Нажмите 8 / OK)</span>
+      </button>
     </div>
     <div class="main-preview" id="mPreviewBox">
       <h4 id="mPreviewTitle">1. Автодром Солнца</h4>
@@ -1295,6 +1785,89 @@
     </div>
   </div>
 
+  <div class="screen modal-screen" id="qrScreen">
+    <div class="modal-card qr-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <h2 style="font-size:clamp(22px,2.3vw,32px);color:#38bdf8">РЕЖИМ 2 ИГРОКОВ · ПУЛЬТ ПО QR-КОДУ</h2>
+        <span class="qr-code-tag" id="qrRoomPill" style="background:rgba(56,189,248,0.18);color:#bae6fd;padding:6px 12px;border-radius:10px">КОД: ------</span>
+      </div>
+      <div class="qr-grid">
+        <div class="qr-box">
+          <canvas id="qrCanvas" width="240" height="240"></canvas>
+          <div class="qr-code-tag" id="qrRoomText">ROOM: ------</div>
+        </div>
+        <div class="qr-info">
+          <div class="qr-status" id="qrConnStatus">ОЖИДАНИЕ СКАНИРОВАНИЯ QR ТЕЛЕФОНОМ...</div>
+          <div class="qr-opt-row focused" id="qrRowSplit">
+            <span>Разделение экрана</span>
+            <span id="qrSplitVal" style="color:#facc15">◀ Вертикально (Лево / Право) ▶</span>
+          </div>
+          <div class="qr-opt-row" id="qrRowMode">
+            <span>Активный режим старта</span>
+            <span id="qrModeVal" style="color:#4ade80">◀ 2 Игрока (Сплит-скрин) ▶</span>
+          </div>
+          <div style="font-size:12px;font-weight:800;color:#cbd5e1">Живой отклик пульта игрока 2:</div>
+          <div class="qr-key-dots" id="qrKeyDots">
+            <span class="qr-kdot" data-k="u">▲ ВВЕРХ</span>
+            <span class="qr-kdot" data-k="r">▶ ВПРАВО</span>
+            <span class="qr-kdot" data-k="d">▼ ВНИЗ</span>
+            <span class="qr-kdot" data-k="l">◀ ВЛЕВО</span>
+            <span class="qr-kdot" data-k="ok">OK</span>
+            <span class="qr-kdot" data-k="bk">НАЗАД</span>
+            <span class="qr-kdot" data-k="1">1</span>
+            <span class="qr-kdot" data-k="2">2</span>
+            <span class="qr-kdot" data-k="3">3</span>
+            <span class="qr-kdot" data-k="0">0</span>
+          </div>
+          <div class="qr-url-note" id="qrUrlNote">...</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:4px">
+        <button class="cta" id="qrBtnStart" type="button">СТАРТ ГОНКИ ВДВОЁМ!</button>
+        <button class="cta secondary" id="qrBtnBack" type="button">НАЗАД В МЕНЮ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad-screen" id="padScreen">
+    <div class="pad-topbar">
+      <div class="pad-stat-pill" id="padStatusPill">🟡 ПОДКЛЮЧЕНИЕ...</div>
+      <div class="pad-stat-pill" id="padTelPill">P2 · ОЖИДАНИЕ СТАРТА</div>
+      <button class="pad-stat-pill" id="padFsBtn" type="button" style="cursor:pointer">⛶ ЭКРАН</button>
+    </div>
+    <div class="pad-body">
+      <div class="pad-dpad-zone" id="padDpadZone">
+        <div></div>
+        <button class="pad-btn" data-pk="u" type="button">▲<small>ГАЗ</small></button>
+        <div></div>
+        <button class="pad-btn" data-pk="l" type="button">◀<small>ВЛЕВО</small></button>
+        <div class="pad-dpad-center" id="padJoyCenter">ДЖОЙСТИК<br>P2</div>
+        <button class="pad-btn" data-pk="r" type="button">▶<small>ВПРАВО</small></button>
+        <div></div>
+        <button class="pad-btn" data-pk="d" type="button">▼<small>ТОРМОЗ</small></button>
+        <div></div>
+      </div>
+      <div class="pad-right-zone">
+        <div class="pad-action-row">
+          <button class="pad-btn back-btn" data-pk="bk" type="button">◀ НАЗАД<small>Пауза</small></button>
+          <button class="pad-btn ok-btn" data-pk="ok" type="button">OK<small>Турбо / Выбор</small></button>
+        </div>
+        <div class="pad-num-grid">
+          <button class="pad-btn" data-pk="n1" type="button">1<small>Турбо</small></button>
+          <button class="pad-btn" data-pk="n2" type="button">2<small>ERS</small></button>
+          <button class="pad-btn" data-pk="n3" type="button">3<small>Назад 👁</small></button>
+          <button class="pad-btn" data-pk="n4" type="button">4</button>
+          <button class="pad-btn" data-pk="n5" type="button">5<small>Гудок</small></button>
+          <button class="pad-btn" data-pk="n6" type="button">6</button>
+          <button class="pad-btn" data-pk="n7" type="button">7<small>UI</small></button>
+          <button class="pad-btn" data-pk="n8" type="button">8</button>
+          <button class="pad-btn" data-pk="n9" type="button">9<small>Звук</small></button>
+          <button class="pad-btn pad-zero-row" data-pk="n0" type="button">0<small>Обзор назад 👁</small></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <button class="music-btn" id="musicBtn" type="button">9 · ЗВУК: ВКЛ</button>
 
   <div class="hint" id="hintBar">
@@ -1310,6 +1883,712 @@
 <script src="bot_phrases.js?v=cf1"></script>
 <script>
 (function () {
+  var PAD_ROOM = "";
+  try {
+    PAD_ROOM = (new URLSearchParams(window.location.search)).get("pad") || "";
+  } catch (err) {
+    var mPad = /[?&]pad=([^&]+)/.exec(window.location.search || "");
+    if (mPad) PAD_ROOM = decodeURIComponent(mPad[1]);
+  }
+
+  function renderQrCanvas(canvas, text) {
+    var utf8 = unescape(encodeURIComponent(text));
+    var dataBytes = [];
+    for (var i = 0; i < utf8.length; i++) dataBytes.push(utf8.charCodeAt(i) & 255);
+
+    var VERS = [
+      null,
+      { v: 1, tot: 26, ec: 10, b1: 1, d1: 16, b2: 0, d2: 0, al: [] },
+      { v: 2, tot: 44, ec: 16, b1: 1, d1: 28, b2: 0, d2: 0, al: [6, 18] },
+      { v: 3, tot: 70, ec: 26, b1: 1, d1: 44, b2: 0, d2: 0, al: [6, 22] },
+      { v: 4, tot: 100, ec: 18, b1: 2, d1: 32, b2: 0, d2: 0, al: [6, 26] },
+      { v: 5, tot: 134, ec: 24, b1: 2, d1: 43, b2: 0, d2: 0, al: [6, 30] },
+      { v: 6, tot: 172, ec: 16, b1: 4, d1: 27, b2: 0, d2: 0, al: [6, 34] },
+      { v: 7, tot: 196, ec: 18, b1: 4, d1: 31, b2: 0, d2: 0, al: [6, 22, 38] },
+      { v: 8, tot: 242, ec: 22, b1: 2, d1: 38, b2: 2, d2: 39, al: [6, 24, 42] },
+      { v: 9, tot: 292, ec: 22, b1: 3, d1: 36, b2: 2, d2: 37, al: [6, 26, 46] }
+    ];
+
+    var spec = VERS[9];
+    for (var vi = 1; vi < VERS.length; vi++) {
+      var sp = VERS[vi];
+      var capBytes = sp.b1 * sp.d1 + sp.b2 * sp.d2;
+      if (dataBytes.length + 2 <= capBytes) { spec = sp; break; }
+    }
+
+    var totalDataCW = spec.b1 * spec.d1 + spec.b2 * spec.d2;
+    var bits = [];
+    var pushBits = function (val, len) {
+      for (var bi = len - 1; bi >= 0; bi--) bits.push((val >> bi) & 1);
+    };
+    pushBits(4, 4);
+    pushBits(dataBytes.length, 8);
+    for (var di = 0; di < dataBytes.length; di++) pushBits(dataBytes[di], 8);
+    if (bits.length + 4 <= totalDataCW * 8) pushBits(0, 4);
+    while (bits.length % 8 !== 0) bits.push(0);
+    var padToggle = 0;
+    while (bits.length < totalDataCW * 8) {
+      pushBits(padToggle ? 0x11 : 0xEC, 8);
+      padToggle ^= 1;
+    }
+
+    var codewords = [];
+    for (var ci = 0; ci < totalDataCW; ci++) {
+      var bVal = 0;
+      for (var k = 0; k < 8; k++) bVal = (bVal << 1) | bits[ci * 8 + k];
+      codewords.push(bVal);
+    }
+
+    var gfExp = new Array(512), gfLog = new Array(256);
+    var x = 1;
+    for (var gi = 0; gi < 255; gi++) {
+      gfExp[gi] = x;
+      gfLog[x] = gi;
+      x <<= 1;
+      if (x & 256) x ^= 0x11d;
+    }
+    for (var gi2 = 255; gi2 < 512; gi2++) gfExp[gi2] = gfExp[gi2 - 255];
+    var gfMul = function (a, b) { return (a === 0 || b === 0) ? 0 : gfExp[gfLog[a] + gfLog[b]]; };
+
+    var gen = [1];
+    for (var ei = 0; ei < spec.ec; ei++) {
+      var nextG = new Array(gen.length + 1).fill(0);
+      var r = gfExp[ei];
+      for (var gj = 0; gj < gen.length; gj++) {
+        nextG[gj] ^= gen[gj];
+        nextG[gj + 1] ^= gfMul(gen[gj], r);
+      }
+      gen = nextG;
+    }
+
+    var calcEcc = function (blk) {
+      var rem = new Array(spec.ec).fill(0);
+      for (var bi2 = 0; bi2 < blk.length; bi2++) {
+        var factor = blk[bi2] ^ rem[0];
+        rem.shift();
+        rem.push(0);
+        if (factor !== 0) {
+          for (var ej = 0; ej < spec.ec; ej++) rem[ej] ^= gfMul(gen[ej + 1], factor);
+        }
+      }
+      return rem;
+    };
+
+    var blocks = [], eccBlocks = [], pos = 0;
+    for (var b1i = 0; b1i < spec.b1; b1i++) {
+      var bl1 = codewords.slice(pos, pos + spec.d1);
+      pos += spec.d1;
+      blocks.push(bl1);
+      eccBlocks.push(calcEcc(bl1));
+    }
+    for (var b2i = 0; b2i < spec.b2; b2i++) {
+      var bl2 = codewords.slice(pos, pos + spec.d2);
+      pos += spec.d2;
+      blocks.push(bl2);
+      eccBlocks.push(calcEcc(bl2));
+    }
+
+    var finalBytes = [];
+    var maxD = Math.max(spec.d1, spec.d2);
+    for (var cdi = 0; cdi < maxD; cdi++) {
+      for (var bi3 = 0; bi3 < blocks.length; bi3++) {
+        if (cdi < blocks[bi3].length) finalBytes.push(blocks[bi3][cdi]);
+      }
+    }
+    for (var eci = 0; eci < spec.ec; eci++) {
+      for (var bi4 = 0; bi4 < eccBlocks.length; bi4++) finalBytes.push(eccBlocks[bi4][eci]);
+    }
+
+    var finalBits = [];
+    for (var fbi = 0; fbi < finalBytes.length; fbi++) {
+      for (var bk = 7; bk >= 0; bk--) finalBits.push((finalBytes[fbi] >> bk) & 1);
+    }
+
+    var sz = 17 + spec.v * 4;
+    var mat = [], fixed = [];
+    for (var r0 = 0; r0 < sz; r0++) {
+      mat.push(new Array(sz).fill(0));
+      fixed.push(new Array(sz).fill(false));
+    }
+    var setMod = function (r, c, val, isFix) {
+      if (r < 0 || c < 0 || r >= sz || c >= sz) return;
+      mat[r][c] = val ? 1 : 0;
+      if (isFix) fixed[r][c] = true;
+    };
+    var drawFinder = function (r0f, c0f) {
+      for (var dr = -1; dr <= 7; dr++) {
+        for (var dc = -1; dc <= 7; dc++) {
+          var rr = r0f + dr, cc = c0f + dc;
+          if (rr < 0 || cc < 0 || rr >= sz || cc >= sz) continue;
+          var inB = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+          var v = inB && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setMod(rr, cc, v ? 1 : 0, true);
+        }
+      }
+    };
+    drawFinder(0, 0);
+    drawFinder(0, sz - 7);
+    drawFinder(sz - 7, 0);
+
+    var ap = spec.al;
+    for (var ai = 0; ai < ap.length; ai++) {
+      for (var aj = 0; aj < ap.length; aj++) {
+        var ar = ap[ai], ac = ap[aj];
+        if ((ar < 8 && ac < 8) || (ar < 8 && ac >= sz - 8) || (ar >= sz - 8 && ac < 8)) continue;
+        for (var dr2 = -2; dr2 <= 2; dr2++) {
+          for (var dc2 = -2; dc2 <= 2; dc2++) {
+            var on = Math.max(Math.abs(dr2), Math.abs(dc2)) !== 1;
+            setMod(ar + dr2, ac + dc2, on ? 1 : 0, true);
+          }
+        }
+      }
+    }
+
+    for (var ti = 8; ti < sz - 8; ti++) {
+      if (!fixed[6][ti]) setMod(6, ti, (ti % 2 === 0) ? 1 : 0, true);
+      if (!fixed[ti][6]) setMod(ti, 6, (ti % 2 === 0) ? 1 : 0, true);
+    }
+    setMod(sz - 8, 8, 1, true);
+
+    for (var fi = 0; fi <= 8; fi++) {
+      if (fi !== 6) {
+        setMod(8, fi, 0, true);
+        setMod(fi, 8, 0, true);
+      }
+    }
+    for (var fi2 = sz - 8; fi2 < sz; fi2++) {
+      setMod(8, fi2, 0, true);
+      if (fi2 > sz - 8) setMod(fi2, 8, 0, true);
+    }
+    if (spec.v >= 7) {
+      for (var vr = 0; vr < 6; vr++) {
+        for (var vc = 0; vc < 3; vc++) {
+          setMod(vr, sz - 11 + vc, 0, true);
+          setMod(sz - 11 + vc, vr, 0, true);
+        }
+      }
+      var vInfo = spec.v << 12;
+      var vRem = vInfo;
+      for (var vbi = 17; vbi >= 12; vbi--) {
+        if ((vRem >> vbi) & 1) vRem ^= (0x1f25 << (vbi - 12));
+      }
+      var vBits = vInfo | vRem;
+      for (var vp = 0; vp < 18; vp++) {
+        var vb = (vBits >> vp) & 1;
+        setMod(Math.floor(vp / 3), sz - 11 + (vp % 3), vb, true);
+        setMod(sz - 11 + (vp % 3), Math.floor(vp / 3), vb, true);
+      }
+    }
+
+    var bitIdx = 0;
+    var up = true;
+    for (var col = sz - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (var step = 0; step < sz; step++) {
+        var row = up ? (sz - 1 - step) : step;
+        for (var dx = 0; dx < 2; dx++) {
+          var cc2 = col - dx;
+          if (!fixed[row][cc2]) {
+            var bitV = bitIdx < finalBits.length ? finalBits[bitIdx++] : 0;
+            mat[row][cc2] = bitV;
+          }
+        }
+      }
+      up = !up;
+    }
+
+    var maskFn = [
+      function (r, c) { return (r + c) % 2 === 0; },
+      function (r) { return r % 2 === 0; },
+      function (r, c) { return c % 3 === 0; },
+      function (r, c) { return (r + c) % 3 === 0; },
+      function (r, c) { return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0; },
+      function (r, c) { return ((r * c) % 2 + (r * c) % 3) === 0; },
+      function (r, c) { return (((r * c) % 2 + (r * c) % 3) % 2) === 0; },
+      function (r, c) { return (((r + c) % 2 + (r * c) % 3) % 2) === 0; }
+    ];
+
+    var FMT = [0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0];
+    var bestMask = 0, bestPen = 1e9, bestGrid = null;
+    for (var m = 0; m < 8; m++) {
+      var g = [];
+      for (var r1 = 0; r1 < sz; r1++) {
+        g.push(mat[r1].slice());
+        for (var c1 = 0; c1 < sz; c1++) {
+          if (!fixed[r1][c1] && maskFn[m](r1, c1)) g[r1][c1] ^= 1;
+        }
+      }
+      var fBits = FMT[m];
+      for (var fk = 0; fk < 15; fk++) {
+        var fb = (fBits >> fk) & 1;
+        if (fk < 6) g[8][fk] = fb;
+        else if (fk < 8) g[8][fk + 1] = fb;
+        else g[8][sz - 15 + fk] = fb;
+        if (fk < 8) g[sz - 1 - fk][8] = fb;
+        else if (fk < 9) g[7][8] = fb;
+        else g[14 - fk][8] = fb;
+      }
+      var pen = 0;
+      for (var pr = 0; pr < sz; pr++) {
+        var runC = 1, runR = 1;
+        for (var pc = 1; pc < sz; pc++) {
+          if (g[pr][pc] === g[pr][pc - 1]) runC++;
+          else { if (runC >= 5) pen += 3 + (runC - 5); runC = 1; }
+          if (g[pc][pr] === g[pc - 1][pr]) runR++;
+          else { if (runR >= 5) pen += 3 + (runR - 5); runR = 1; }
+        }
+        if (runC >= 5) pen += 3 + (runC - 5);
+        if (runR >= 5) pen += 3 + (runR - 5);
+      }
+      for (var br = 0; br < sz - 1; br++) {
+        for (var bc = 0; bc < sz - 1; bc++) {
+          var s4 = g[br][bc] + g[br][bc + 1] + g[br + 1][bc] + g[br + 1][bc + 1];
+          if (s4 === 0 || s4 === 4) pen += 3;
+        }
+      }
+      if (pen < bestPen) { bestPen = pen; bestMask = m; bestGrid = g; }
+    }
+
+    var ctx = canvas.getContext("2d");
+    var cw = canvas.width, ch = canvas.height;
+    var qz = 3;
+    var modPx = Math.max(2, Math.floor(Math.min(cw, ch) / (sz + qz * 2)));
+    var totalPx = sz * modPx;
+    var ox = Math.floor((cw - totalPx) * 0.5), oy = Math.floor((ch - totalPx) * 0.5);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = "#090d16";
+    for (var rr2 = 0; rr2 < sz; rr2++) {
+      for (var cc3 = 0; cc3 < sz; cc3++) {
+        if (bestGrid[rr2][cc3]) ctx.fillRect(ox + cc3 * modPx, oy + rr2 * modPx, modPx, modPx);
+      }
+    }
+  }
+
+  function createPadTransport(roomId, isHost, handlers) {
+    var topicC2H = "f1d3d_p2/" + roomId + "/c2h";
+    var topicH2C = "f1d3d_p2/" + roomId + "/h2c";
+    var sendTopic = isHost ? topicH2C : topicC2H;
+    var recvTopic = isHost ? topicC2H : topicH2C;
+    var brokers = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
+    var brokerIdx = 0;
+    var ws = null;
+    var wsOpen = false;
+    var bc = null;
+    var pc = null;
+    var dc = null;
+    var dcOpen = false;
+    var pingTmr = null;
+    var closed = false;
+    var rxBuf = new Uint8Array(0);
+    var clientId = (isHost ? "tv_" : "mob_") + roomId + "_" + Math.floor(Math.random() * 99999);
+    var linkMode = "init";
+
+    var encStr = function (s) {
+      var u = unescape(encodeURIComponent(s));
+      var a = new Uint8Array(2 + u.length);
+      a[0] = (u.length >> 8) & 255;
+      a[1] = u.length & 255;
+      for (var i = 0; i < u.length; i++) a[2 + i] = u.charCodeAt(i) & 255;
+      return a;
+    };
+    var encRemLen = function (n) {
+      var out = [];
+      do {
+        var d = n % 128;
+        n = Math.floor(n / 128);
+        if (n > 0) d |= 128;
+        out.push(d);
+      } while (n > 0);
+      return out;
+    };
+    var buildMqtt = function (hdr, bodyParts) {
+      var bodyLen = 0;
+      for (var i = 0; i < bodyParts.length; i++) bodyLen += bodyParts[i].length;
+      var rl = encRemLen(bodyLen);
+      var pkt = new Uint8Array(1 + rl.length + bodyLen);
+      pkt[0] = hdr;
+      for (var j = 0; j < rl.length; j++) pkt[1 + j] = rl[j];
+      var off = 1 + rl.length;
+      for (var k = 0; k < bodyParts.length; k++) {
+        pkt.set(bodyParts[k], off);
+        off += bodyParts[k].length;
+      }
+      return pkt;
+    };
+    var sendWs = function (bytes) {
+      if (ws && ws.readyState === 1) ws.send(bytes);
+    };
+    var publishMqtt = function (obj) {
+      if (!wsOpen) return;
+      var tBytes = encStr(sendTopic);
+      var rawP = unescape(encodeURIComponent(JSON.stringify(obj)));
+      var pBytes = new Uint8Array(rawP.length);
+      for (var i = 0; i < rawP.length; i++) pBytes[i] = rawP.charCodeAt(i) & 255;
+      sendWs(buildMqtt(0x30, [tBytes, pBytes]));
+    };
+
+    var reportStatus = function () {
+      var m = dcOpen ? "p2p" : (wsOpen ? "mqtt" : (bc ? "local" : "offline"));
+      if (m !== linkMode) {
+        linkMode = m;
+        if (handlers.onStatus) handlers.onStatus(m);
+      }
+    };
+
+    var startWebRtcHost = function () {
+      if (!isHost || typeof RTCPeerConnection !== "function") return;
+      try {
+        if (pc) pc.close();
+        pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        dc = pc.createDataChannel("p2", { ordered: false, maxRetransmits: 0 });
+        dc.onopen = function () { dcOpen = true; reportStatus(); };
+        dc.onclose = function () { dcOpen = false; reportStatus(); };
+        dc.onmessage = function (ev) {
+          try { handleIncoming(JSON.parse(ev.data)); } catch (e) {}
+        };
+        pc.onicecandidate = function (ev) {
+          if (ev.candidate) publishMqtt({ t: "ice", cand: ev.candidate });
+        };
+        pc.createOffer().then(function (offer) {
+          return pc.setLocalDescription(offer).then(function () {
+            publishMqtt({ t: "offer", sdp: offer });
+          });
+        }).catch(function () {});
+      } catch (e) {}
+    };
+
+    var handleWebRtcClient = function (msg) {
+      if (isHost || typeof RTCPeerConnection !== "function") return;
+      try {
+        if (msg.t === "offer") {
+          if (pc) pc.close();
+          pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+          pc.ondatachannel = function (ev) {
+            dc = ev.channel;
+            dc.onopen = function () { dcOpen = true; reportStatus(); };
+            dc.onclose = function () { dcOpen = false; reportStatus(); };
+            dc.onmessage = function (mev) {
+              try { handleIncoming(JSON.parse(mev.data)); } catch (e) {}
+            };
+          };
+          pc.onicecandidate = function (ev) {
+            if (ev.candidate) publishMqtt({ t: "ice", cand: ev.candidate });
+          };
+          pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function () {
+            return pc.createAnswer();
+          }).then(function (ans) {
+            return pc.setLocalDescription(ans).then(function () {
+              publishMqtt({ t: "answer", sdp: ans });
+            });
+          }).catch(function () {});
+        } else if (msg.t === "ice" && pc && msg.cand) {
+          pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {});
+        }
+      } catch (e) {}
+    };
+
+    var handleIncoming = function (msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.t === "offer" || msg.t === "ice") {
+        if (!isHost) { handleWebRtcClient(msg); return; }
+        if (isHost && msg.t === "ice" && pc && msg.cand) { pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {}); return; }
+      }
+      if (msg.t === "answer" && isHost && pc) {
+        pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(function () {});
+        return;
+      }
+      if (isHost && msg.t === "hello") {
+        startWebRtcHost();
+        publishMqtt({ t: "ack" });
+        if (bc) try { bc.postMessage({ t: "ack" }); } catch (e) {}
+      }
+      if (handlers.onMessage) handlers.onMessage(msg);
+    };
+
+    if (typeof BroadcastChannel === "function") {
+      try {
+        bc = new BroadcastChannel("f1d3d_p2_" + roomId);
+        bc.onmessage = function (ev) {
+          if (ev && ev.data) {
+            var d = ev.data;
+            if (d._src !== clientId) handleIncoming(d);
+          }
+        };
+      } catch (e) { bc = null; }
+    }
+
+    var parseMqttPackets = function (chunk) {
+      var comb = new Uint8Array(rxBuf.length + chunk.length);
+      comb.set(rxBuf, 0);
+      comb.set(chunk, rxBuf.length);
+      rxBuf = comb;
+      while (rxBuf.length >= 2) {
+        var hdr = rxBuf[0];
+        var mul = 1, rem = 0, idx = 1, completeHdr = false;
+        while (idx < rxBuf.length) {
+          var b = rxBuf[idx++];
+          rem += (b & 127) * mul;
+          if ((b & 128) === 0) { completeHdr = true; break; }
+          mul *= 128;
+          if (idx > 4) break;
+        }
+        if (!completeHdr || rxBuf.length < idx + rem) break;
+        var payload = rxBuf.subarray(idx, idx + rem);
+        rxBuf = rxBuf.subarray(idx + rem);
+        var pType = hdr >> 4;
+        if (pType === 2) {
+          wsOpen = true;
+          var subPkt = buildMqtt(0x82, [new Uint8Array([0, 1]), encStr(recvTopic), new Uint8Array([0])]);
+          sendWs(subPkt);
+          if (!isHost) publishMqtt({ t: "hello" });
+          reportStatus();
+        } else if (pType === 3 && payload.length >= 2) {
+          var tLen = (payload[0] << 8) | payload[1];
+          var msgOff = 2 + tLen + ((hdr & 6) ? 2 : 0);
+          if (msgOff <= payload.length) {
+            var pBytes = payload.subarray(msgOff);
+            var bin = "";
+            for (var bi = 0; bi < pBytes.length; bi++) bin += String.fromCharCode(pBytes[bi]);
+            try {
+              var obj = JSON.parse(decodeURIComponent(escape(bin)));
+              handleIncoming(obj);
+            } catch (e) {}
+          }
+        }
+      }
+    };
+
+    var connectWs = function () {
+      if (closed) return;
+      var url = brokers[brokerIdx % brokers.length];
+      wsOpen = false;
+      rxBuf = new Uint8Array(0);
+      try {
+        ws = new WebSocket(url, ["mqtt"]);
+        ws.binaryType = "arraybuffer";
+      } catch (e) {
+        brokerIdx++;
+        setTimeout(connectWs, 1200);
+        return;
+      }
+      var openGuard = setTimeout(function () {
+        if (!wsOpen && !closed) {
+          try { ws.close(); } catch (e) {}
+        }
+      }, 3200);
+      ws.onopen = function () {
+        var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 30]);
+        sendWs(buildMqtt(0x10, [vh, encStr(clientId)]));
+      };
+      ws.onmessage = function (ev) {
+        if (ev.data instanceof ArrayBuffer) parseMqttPackets(new Uint8Array(ev.data));
+      };
+      ws.onclose = function () {
+        clearTimeout(openGuard);
+        wsOpen = false;
+        reportStatus();
+        if (!closed) {
+          brokerIdx++;
+          setTimeout(connectWs, 1500);
+        }
+      };
+      ws.onerror = function () {};
+    };
+    connectWs();
+    pingTmr = setInterval(function () {
+      if (wsOpen) sendWs(new Uint8Array([0xC0, 0x00]));
+      if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
+    }, 15000);
+    if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
+
+    return {
+      send: function (obj) {
+        if (dcOpen && dc && dc.readyState === "open") {
+          try { dc.send(JSON.stringify(obj)); } catch (e) { publishMqtt(obj); }
+        } else {
+          publishMqtt(obj);
+        }
+        if (bc) {
+          try {
+            var copy = {};
+            for (var k in obj) copy[k] = obj[k];
+            copy._src = clientId;
+            bc.postMessage(copy);
+          } catch (e) {}
+        }
+      },
+      close: function () {
+        closed = true;
+        clearInterval(pingTmr);
+        if (ws) try { ws.close(); } catch (e) {}
+        if (pc) try { pc.close(); } catch (e) {}
+        if (bc) try { bc.close(); } catch (e) {}
+      }
+    };
+  }
+
+  function startMobilePad(room) {
+    document.body.classList.add("pad-mode");
+    var padStatusPill = document.getElementById("padStatusPill");
+    var padTelPill = document.getElementById("padTelPill");
+    var padFsBtn = document.getElementById("padFsBtn");
+    var padDpadZone = document.getElementById("padDpadZone");
+    var allPadBtns = document.querySelectorAll("#padScreen [data-pk]");
+    var btnMap = {};
+    for (var bi = 0; bi < allPadBtns.length; bi++) {
+      btnMap[allPadBtns[bi].getAttribute("data-pk")] = allPadBtns[bi];
+    }
+
+    var state = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nmask: 0 };
+    var seq = 0;
+    var connected = false;
+    var transport = null;
+
+    var flushState = function (edgeKey) {
+      seq++;
+      for (var k in btnMap) {
+        var on = false;
+        if (k === "u" || k === "d" || k === "l" || k === "r" || k === "ok" || k === "bk") on = !!state[k];
+        else if (k.charAt(0) === "n") on = !!(state.nmask & (1 << Number(k.slice(1))));
+        btnMap[k].classList.toggle("pressed", on);
+      }
+      if (transport) {
+        transport.send({
+          t: "in",
+          s: seq,
+          u: state.u,
+          d: state.d,
+          l: state.l,
+          r: state.r,
+          ok: state.ok,
+          bk: state.bk,
+          nm: state.nmask,
+          ed: edgeKey || ""
+        });
+      }
+    };
+
+    var dpadPointers = {};
+    var recalcDpad = function () {
+      var u = 0, d = 0, l = 0, r = 0;
+      var rect = padDpadZone.getBoundingClientRect();
+      var cx = rect.left + rect.width * 0.5;
+      var cy = rect.top + rect.height * 0.5;
+      var deadX = rect.width * 0.11;
+      var deadY = rect.height * 0.11;
+      for (var pid in dpadPointers) {
+        var pt = dpadPointers[pid];
+        var dx = pt.x - cx, dy = pt.y - cy;
+        if (dy < -deadY) u = 1;
+        if (dy > deadY) d = 1;
+        if (dx < -deadX) l = 1;
+        if (dx > deadX) r = 1;
+      }
+      if (u !== state.u || d !== state.d || l !== state.l || r !== state.r) {
+        state.u = u; state.d = d; state.l = l; state.r = r;
+        flushState("");
+      }
+    };
+
+    padDpadZone.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      if (padDpadZone.setPointerCapture) try { padDpadZone.setPointerCapture(e.pointerId); } catch (err) {}
+      dpadPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      recalcDpad();
+      if (navigator.vibrate) try { navigator.vibrate(10); } catch (err) {}
+    });
+    padDpadZone.addEventListener("pointermove", function (e) {
+      if (!dpadPointers[e.pointerId]) return;
+      e.preventDefault();
+      dpadPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      recalcDpad();
+    });
+    var endDpad = function (e) {
+      if (dpadPointers[e.pointerId]) {
+        delete dpadPointers[e.pointerId];
+        recalcDpad();
+      }
+    };
+    padDpadZone.addEventListener("pointerup", endDpad);
+    padDpadZone.addEventListener("pointercancel", endDpad);
+
+    var btnPointers = {};
+    var recalcRightBtns = function (edgeKey) {
+      var ok = 0, bk = 0, nm = 0;
+      for (var pid in btnPointers) {
+        var k = btnPointers[pid];
+        if (k === "ok") ok = 1;
+        else if (k === "bk") bk = 1;
+        else if (k.charAt(0) === "n") nm |= (1 << Number(k.slice(1)));
+      }
+      if (ok !== state.ok || bk !== state.bk || nm !== state.nmask || edgeKey) {
+        state.ok = ok; state.bk = bk; state.nmask = nm;
+        flushState(edgeKey || "");
+      }
+    };
+
+    for (var ri = 0; ri < allPadBtns.length; ri++) {
+      var bEl = allPadBtns[ri];
+      var pk = bEl.getAttribute("data-pk");
+      if (pk === "u" || pk === "d" || pk === "l" || pk === "r") continue;
+      (function (el, key) {
+        el.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          if (el.setPointerCapture) try { el.setPointerCapture(e.pointerId); } catch (err) {}
+          btnPointers[e.pointerId] = key;
+          recalcRightBtns(key);
+          if (navigator.vibrate) try { navigator.vibrate(14); } catch (err) {}
+        });
+        var upFn = function (e) {
+          if (btnPointers[e.pointerId]) {
+            delete btnPointers[e.pointerId];
+            recalcRightBtns("");
+          }
+        };
+        el.addEventListener("pointerup", upFn);
+        el.addEventListener("pointercancel", upFn);
+      })(bEl, pk);
+    }
+
+    padFsBtn.addEventListener("click", function () {
+      var el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+    });
+
+    transport = createPadTransport(room, false, {
+      onStatus: function (m) {
+        if (m === "p2p") {
+          padStatusPill.textContent = "🟢 ПОДКЛЮЧЕНО P2P · " + room;
+          padStatusPill.classList.add("live");
+        } else if (m === "mqtt") {
+          padStatusPill.textContent = connected ? ("🟢 ПУЛЬТ АКТИВЕН · " + room) : ("🟡 ПОИСК ТВ · " + room);
+          padStatusPill.classList.toggle("live", connected);
+        }
+      },
+      onMessage: function (msg) {
+        if (msg.t === "ack" || msg.t === "tel") {
+          connected = true;
+          padStatusPill.classList.add("live");
+          if (msg.t === "ack") padStatusPill.textContent = "🟢 ПУЛЬТ ПОДКЛЮЧЁН · " + room;
+        }
+        if (msg.t === "tel") {
+          padTelPill.textContent = "P2 #" + (msg.pos || "-") + "/" + (msg.tot || 10) + " · КР " + (msg.lap || 1) + "/" + (msg.laps || 3) + " · " + Math.round(msg.spd || 0) + " КМ/Ч · ШИНЫ " + Math.round(msg.tire || 100) + "%";
+        }
+      }
+    });
+    setInterval(function () {
+      if (!connected && transport) transport.send({ t: "hello" });
+      else if (transport) flushState("");
+    }, 1000);
+  }
+
+  if (PAD_ROOM) {
+    startMobilePad(PAD_ROOM);
+    return;
+  }
+
   var skyCanvas = document.getElementById("skyCanvas");
   var skyCtx = skyCanvas.getContext("2d");
   var glCanvas = document.getElementById("glCanvas");
@@ -1372,6 +2651,52 @@
   var settingsScreen = document.getElementById("settingsScreen");
   var pauseScreen = document.getElementById("pauseScreen");
   var podiumScreen = document.getElementById("podiumScreen");
+  var qrScreen = document.getElementById("qrScreen");
+  var qrCanvas = document.getElementById("qrCanvas");
+  var qrRoomPill = document.getElementById("qrRoomPill");
+  var qrRoomText = document.getElementById("qrRoomText");
+  var qrConnStatus = document.getElementById("qrConnStatus");
+  var qrRowSplit = document.getElementById("qrRowSplit");
+  var qrSplitVal = document.getElementById("qrSplitVal");
+  var qrRowMode = document.getElementById("qrRowMode");
+  var qrModeVal = document.getElementById("qrModeVal");
+  var qrKeyDots = document.getElementById("qrKeyDots");
+  var qrUrlNote = document.getElementById("qrUrlNote");
+  var qrBtnStart = document.getElementById("qrBtnStart");
+  var qrBtnBack = document.getElementById("qrBtnBack");
+  var btnTwoPlayer = document.getElementById("btnTwoPlayer");
+  var mTwoPMeta = document.getElementById("mTwoPMeta");
+  var splitCenterPill = document.getElementById("splitCenterPill");
+  var p1SpBadge = document.getElementById("p1SpBadge");
+  var p1SpStats = document.getElementById("p1SpStats");
+  var p1SpAlert = document.getElementById("p1SpAlert");
+  var p1SpPitBanner = document.getElementById("p1SpPitBanner");
+  var p1SpPitOpts = document.getElementById("p1SpPitOpts");
+  var p1SpPitBar = document.getElementById("p1SpPitBar");
+  var p1SpSpeed = document.getElementById("p1SpSpeed");
+  var p1SpGear = document.getElementById("p1SpGear");
+  var p1SpErs = document.getElementById("p1SpErs");
+  var p1SpErsBar = document.getElementById("p1SpErsBar");
+  var p1SpTireLbl = document.getElementById("p1SpTireLbl");
+  var p1SpTire = document.getElementById("p1SpTire");
+  var p1SpTireBar = document.getElementById("p1SpTireBar");
+  var p1SpHp = document.getElementById("p1SpHp");
+  var p1SpHpBar = document.getElementById("p1SpHpBar");
+  var p2SpBadge = document.getElementById("p2SpBadge");
+  var p2SpStats = document.getElementById("p2SpStats");
+  var p2SpAlert = document.getElementById("p2SpAlert");
+  var p2SpPitBanner = document.getElementById("p2SpPitBanner");
+  var p2SpPitOpts = document.getElementById("p2SpPitOpts");
+  var p2SpPitBar = document.getElementById("p2SpPitBar");
+  var p2SpSpeed = document.getElementById("p2SpSpeed");
+  var p2SpGear = document.getElementById("p2SpGear");
+  var p2SpErs = document.getElementById("p2SpErs");
+  var p2SpErsBar = document.getElementById("p2SpErsBar");
+  var p2SpTireLbl = document.getElementById("p2SpTireLbl");
+  var p2SpTire = document.getElementById("p2SpTire");
+  var p2SpTireBar = document.getElementById("p2SpTireBar");
+  var p2SpHp = document.getElementById("p2SpHp");
+  var p2SpHpBar = document.getElementById("p2SpHpBar");
 
   var mCash = document.getElementById("mCash");
   var mRank = document.getElementById("mRank");
@@ -1523,6 +2848,8 @@
       aiDifficulty: 1,
       camMode: 0,
       soundVol: 2,
+      twoPlayer: false,
+      splitLayout: "v",
       soundMix: { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 }
     };
   }
@@ -1608,6 +2935,8 @@
       if (career.ownedCars.indexOf(0) < 0) career.ownedCars.push(0);
       if (typeof career.carModel !== "number" || career.carModel < 0 || career.carModel >= CAR_MODELS.length || career.ownedCars.indexOf(career.carModel) < 0) career.carModel = 0;
       if (career.trackIdx >= CIRCUITS.length || career.ownedTracks.indexOf(career.trackIdx) < 0) career.trackIdx = 0;
+      if (typeof career.twoPlayer !== "boolean") career.twoPlayer = false;
+      if (career.splitLayout !== "h") career.splitLayout = "v";
     }
   } catch (err) {}
 
@@ -1954,6 +3283,7 @@
   var rainMesh = null, garageEnvMesh = null, garageLightsMesh = null, garageTurnMesh = null, barriersMesh = null;
   var carCoreMeshes = [], carFrontWingMeshes = [], carRearWingMeshes = [], carSideMeshes = [], carWreckMeshes = [], wheelCompoundMeshes = [];
   var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pWheelMeshes = [];
+  var p2CarCore = null, p2CarFw = null, p2CarRw = null, p2CarSide = null, p2CarWreck = null, p2WheelMeshes = [];
   var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, pitStripMesh = null, pitBeaconMesh = null, parkLotMesh = null;
   var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null;
   var envSolidMesh = null, envFarMesh = null, envShaderMesh = null, envWaterMesh = null, envGlowMesh = null;
@@ -2812,6 +4142,31 @@
     var rimCol = pickCol("rims");
     pWheelMeshes = [];
     for (var ti = 0; ti < TIRE_KEYS.length; ti++) pWheelMeshes.push(buildMergedWheelCompound(TIRES[TIRE_KEYS[ti]].color, rimCol));
+  }
+
+  function rebuildPlayer2CarMeshes(modelIdx) {
+    if (!gl) return;
+    disposeMesh(p2CarCore); disposeMesh(p2CarFw); disposeMesh(p2CarRw); disposeMesh(p2CarSide); disposeMesh(p2CarWreck);
+    for (var i = 0; i < p2WheelMeshes.length; i++) disposeMesh(p2WheelMeshes[i]);
+    var p2Cyan = [0.06, 0.72, 0.96];
+    var p2Accent = [0.98, 0.98, 1.0];
+    var p2Dark = [0.08, 0.14, 0.24];
+    var cm = buildCarPartMeshes({
+      frontWing: p2Cyan,
+      nose: p2Cyan,
+      halo: p2Dark,
+      sidepods: [0.04, 0.56, 0.86],
+      engineCover: p2Accent,
+      rearWing: p2Cyan,
+      accent: p2Accent
+    }, typeof modelIdx === "number" ? modelIdx : (career.carModel || 0));
+    p2CarCore = cm.core;
+    p2CarSide = cm.side;
+    p2CarFw = cm.fw;
+    p2CarRw = cm.rw;
+    p2CarWreck = cm.wrk;
+    p2WheelMeshes = [];
+    for (var ti = 0; ti < TIRE_KEYS.length; ti++) p2WheelMeshes.push(buildMergedWheelCompound(TIRES[TIRE_KEYS[ti]].color, [0.24, 0.88, 1.0]));
   }
 
   function buildGarageMeshes() {
@@ -4374,12 +5729,14 @@
       fillModelMat(_bodyMat, car.x, car.y, car.z, bankPitch, yaw, bankRoll, 1, 1, 1);
     }
 
-    var coreM = car.isPlayer && pCarCore ? pCarCore : carCoreMeshes[car.liveryIdx];
-    var fwM = car.isPlayer && pCarFw ? pCarFw : carFrontWingMeshes[car.liveryIdx];
-    var rwM = car.isPlayer && pCarRw ? pCarRw : carRearWingMeshes[car.liveryIdx];
-    var sideM = car.isPlayer && pCarSide ? pCarSide : carSideMeshes[car.liveryIdx];
-    var wrkM = car.isPlayer && pCarWreck ? pCarWreck : carWreckMeshes[car.liveryIdx];
-    var wMesh = (car.isPlayer && pWheelMeshes.length) ? pWheelMeshes[car.tireIdx] : wheelCompoundMeshes[car.tireIdx];
+    var isP1 = car.isPlayer && !car.isP2;
+    var isP2 = !!car.isP2;
+    var coreM = isP1 && pCarCore ? pCarCore : (isP2 && p2CarCore ? p2CarCore : carCoreMeshes[car.liveryIdx]);
+    var fwM = isP1 && pCarFw ? pCarFw : (isP2 && p2CarFw ? p2CarFw : carFrontWingMeshes[car.liveryIdx]);
+    var rwM = isP1 && pCarRw ? pCarRw : (isP2 && p2CarRw ? p2CarRw : carRearWingMeshes[car.liveryIdx]);
+    var sideM = isP1 && pCarSide ? pCarSide : (isP2 && p2CarSide ? p2CarSide : carSideMeshes[car.liveryIdx]);
+    var wrkM = isP1 && pCarWreck ? pCarWreck : (isP2 && p2CarWreck ? p2CarWreck : carWreckMeshes[car.liveryIdx]);
+    var wMesh = (isP1 && pWheelMeshes.length) ? pWheelMeshes[car.tireIdx] : ((isP2 && p2WheelMeshes.length) ? p2WheelMeshes[car.tireIdx] : wheelCompoundMeshes[car.tireIdx]);
 
     if (car.wreckTimer > 0) {
       drawMeshMat(wrkM, vp, _bodyMat, _whiteCol, null, false);
@@ -4398,7 +5755,7 @@
       var drsTilt = car.ersActive ? -0.35 : 0.12;
       fillModelMat(_localMat, 0, drsY, drsZ, drsTilt, 0, 0, 0.92, 0.48, 0.85);
       mulMat4Into(_partMat, _bodyMat, _localMat);
-      var accC = car.isPlayer ? PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col : car.livery.accent;
+      var accC = isP1 ? PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col : (isP2 ? [0.98, 0.98, 1.0] : car.livery.accent);
       _drsCol[0] = accC[0]; _drsCol[1] = accC[1]; _drsCol[2] = accC[2];
       drawMeshMat(drsFlapMesh, vp, _partMat, _drsCol, null, false);
     }
@@ -4670,7 +6027,7 @@
     return ups;
   }
 
-  var playerCar = null, bots = [], allCars = [], podiumSorted = [], keys = {};
+  var playerCar = null, player2Car = null, bots = [], allCars = [], podiumSorted = [], keys = {}, keys2 = {};
   var overtakeCombo = 0, overtakeTimer = 0, raceEarnedBonus = 0, raceTakedowns = 0;
   var sponsorGoal = null, camShake = 0, slipstreamCharge = 0;
   var studioYaw = 2.65, studioZoom = 4.8;
@@ -4678,23 +6035,265 @@
   var menuCrewCheer = 0, menuCamBlend = 0, menuSetBlend = 0, menuPitPos = -1;
   var introTimer = 0, INTRO_DUR = 4.65;
 
-  function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx, ups) {
+  var padRoomId = "";
+  var padTransport = null;
+  var padConnected = false;
+  var padLinkKind = "init";
+  var padLastSeq = -1;
+  var padRawState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
+  var padPrevState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
+  var padTelAccum = 0;
+  var qrRowIdx = 0;
+  var p1AlertTimer = 0, p2AlertTimer = 0;
+
+  function genPadRoomId() {
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    var out = "";
+    for (var i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    return out;
+  }
+
+  function getQrPadUrl() {
+    if (!padRoomId) padRoomId = genPadRoomId();
+    var loc = window.location;
+    if (loc && (loc.protocol === "http:" || loc.protocol === "https:")) {
+      return loc.origin + loc.pathname + "?pad=" + encodeURIComponent(padRoomId);
+    }
+    return "https://vovchekkk-personal-space.github.io/f1-drift-3d/?pad=" + encodeURIComponent(padRoomId);
+  }
+
+  function updateSplitBodyClasses() {
+    document.body.classList.toggle("two-player", !!career.twoPlayer);
+    document.body.classList.toggle("split-v", career.splitLayout !== "h");
+    document.body.classList.toggle("split-h", career.splitLayout === "h");
+    document.body.classList.toggle("in-race-2p", !!career.twoPlayer && uiScreen === "race" && state !== "intro");
+  }
+
+  function showCarAlert(car, text, color) {
+    if (!career.twoPlayer) {
+      if (!car || car === playerCar) showAlert(text, color);
+      return;
+    }
+    var isSecond = car && car === player2Car;
+    var el = isSecond ? p2SpAlert : p1SpAlert;
+    if (!el) return;
+    el.textContent = text;
+    el.style.borderColor = color || (isSecond ? "#38bdf8" : "#facc15");
+    el.classList.add("visible");
+    if (isSecond) p2AlertTimer = 1.25;
+    else p1AlertTimer = 1.25;
+  }
+
+  function syncSplitPitOpts(car) {
+    var target = (car && car.isP2) ? p2SpPitOpts : p1SpPitOpts;
+    if (!target) return;
+    var sel = car ? (car.pitOptIdx || 0) : 0;
+    var cols = ["#ef4444", "#facc15", "#f8fafc", "#38bdf8"];
+    var html = "";
+    for (var i = 0; i < TIRE_KEYS.length; i++) {
+      var act = i === sel;
+      html += '<span style="padding:4px 8px;border-radius:8px;border:2px solid ' + (act ? cols[i] : "rgba(148,163,184,0.28)") + ';background:' + (act ? "rgba(255,255,255,0.16)" : "transparent") + ';color:' + cols[i] + '">' + TIRES[TIRE_KEYS[i]].name + '</span>';
+    }
+    target.innerHTML = html;
+  }
+
+  function syncQrKeyDots() {
+    if (!qrKeyDots) return;
+    var dots = qrKeyDots.querySelectorAll(".qr-kdot");
+    for (var i = 0; i < dots.length; i++) {
+      var k = dots[i].getAttribute("data-k");
+      var on = false;
+      if (k === "u" || k === "d" || k === "l" || k === "r" || k === "ok" || k === "bk") on = !!padRawState[k];
+      else on = !!(padRawState.nm & (1 << Number(k)));
+      dots[i].classList.toggle("on", on);
+    }
+  }
+
+  function renderQrUI() {
+    if (!qrScreen) return;
+    var url = getQrPadUrl();
+    if (qrRoomPill) qrRoomPill.textContent = "КОД: " + padRoomId;
+    if (qrRoomText) qrRoomText.textContent = "ROOM: " + padRoomId;
+    if (qrUrlNote) qrUrlNote.textContent = url;
+    if (qrCanvas) renderQrCanvas(qrCanvas, url);
+    if (qrConnStatus) {
+      qrConnStatus.classList.toggle("connected", padConnected);
+      qrConnStatus.textContent = padConnected
+        ? ("📱 ТЕЛЕФОН ИГРОКА 2 ПОДКЛЮЧЁН ✓ (" + (padLinkKind === "p2p" ? "P2P" : "СЕТЬ") + ")")
+        : "ОЖИДАНИЕ СКАНИРОВАНИЯ QR ТЕЛЕФОНОМ...";
+    }
+    if (qrSplitVal) qrSplitVal.textContent = career.splitLayout === "h" ? "◀ Горизонтально (Верх / Низ) ▶" : "◀ Вертикально (Лево / Право) ▶";
+    if (qrModeVal) qrModeVal.textContent = career.twoPlayer ? "◀ 2 Игрока (Сплит-скрин ВКЛ) ▶" : "◀ 1 Игрок (Соло) ▶";
+    if (qrRowSplit) qrRowSplit.classList.toggle("focused", qrRowIdx === 0);
+    if (qrRowMode) qrRowMode.classList.toggle("focused", qrRowIdx === 1);
+    if (qrBtnStart) qrBtnStart.classList.toggle("focused", qrRowIdx === 2);
+    if (qrBtnBack) qrBtnBack.classList.toggle("focused", qrRowIdx === 3);
+    syncQrKeyDots();
+  }
+
+  function handleP2RemoteEdge(edgeKey, raw) {
+    if (uiScreen === "qr") {
+      if (edgeKey === "l" || edgeKey === "r") {
+        var d = edgeKey === "r" ? 1 : -1;
+        if (qrRowIdx === 0) { career.splitLayout = career.splitLayout === "h" ? "v" : "h"; saveCareer(); updateSplitBodyClasses(); renderQrUI(); }
+        else if (qrRowIdx === 1) { career.twoPlayer = !career.twoPlayer; saveCareer(); updateSplitBodyClasses(); renderQrUI(); refreshMainUI(); }
+        else if (d) {}
+      } else if (edgeKey === "u") {
+        qrRowIdx = (qrRowIdx + 3) % 4; renderQrUI();
+      } else if (edgeKey === "d") {
+        qrRowIdx = (qrRowIdx + 1) % 4; renderQrUI();
+      } else if (edgeKey === "ok") {
+        if (qrRowIdx === 2) qrBtnStart.click();
+        else if (qrRowIdx === 3) qrBtnBack.click();
+      } else if (edgeKey === "bk") {
+        qrBtnBack.click();
+      }
+      return;
+    }
+
+    if (uiScreen === "podium") {
+      if (edgeKey === "ok") podNextBtn.click();
+      else if (edgeKey === "bk") podMenuBtn.click();
+      return;
+    }
+
+    if (uiScreen === "race") {
+      if (edgeKey === "bk") {
+        if (state === "paused") return;
+        state = "paused"; pauseIdx = 0; syncPauseBtns();
+        pauseMeta.textContent = "Пауза (Игрок 2) · Круг " + Math.max(1, playerCar.lap) + " / " + TOTAL_LAPS;
+        showScreen("pause");
+        return;
+      }
+      if (player2Car && player2Car.pitTimer > 0) {
+        if (edgeKey === "l") { player2Car.pitOptIdx = (player2Car.pitOptIdx + 3) % 4; syncSplitPitOpts(player2Car); }
+        else if (edgeKey === "r") { player2Car.pitOptIdx = (player2Car.pitOptIdx + 1) % 4; syncSplitPitOpts(player2Car); }
+        else if (edgeKey === "ok" || edgeKey === "n1") {
+          var elapsed2 = 4.2 - player2Car.pitTimer;
+          if (elapsed2 >= 1.85 && elapsed2 <= 3.19) finishPitStop(player2Car, true);
+        }
+        return;
+      }
+      if (edgeKey === "n4" || edgeKey === "n5" || edgeKey === "n6") {
+        ensureAudio();
+        playTone(620, 0.08, "square", 0.05, 760, "ui");
+        showCarAlert(player2Car, "БИП-БИП! P2", "#38bdf8");
+      } else if (edgeKey === "n7") {
+        document.body.classList.toggle("hide-all-ui");
+      } else if (edgeKey === "n9") {
+        ensureAudio();
+        toggleMusic();
+      }
+      if (state === "racing" && player2Car && player2Car.finished && (edgeKey === "ok" || edgeKey === "n1")) {
+        if (playerCar && playerCar.finished) finishRace(sortCarsInPlace(), playerCar.lastRank || 1);
+      }
+    } else if (uiScreen === "pause" && edgeKey === "bk") {
+      showScreen("race");
+      state = "racing";
+    }
+  }
+
+  function applyPadInput(msg) {
+    if (typeof msg.s === "number" && msg.s <= padLastSeq && padLastSeq - msg.s < 200) return;
+    if (typeof msg.s === "number") padLastSeq = msg.s;
+    padConnected = true;
+    padRawState = {
+      u: msg.u ? 1 : 0,
+      d: msg.d ? 1 : 0,
+      l: msg.l ? 1 : 0,
+      r: msg.r ? 1 : 0,
+      ok: msg.ok ? 1 : 0,
+      bk: msg.bk ? 1 : 0,
+      nm: msg.nm || 0
+    };
+    var nm = padRawState.nm;
+    keys2.up = !!padRawState.u;
+    keys2.down = !!padRawState.d;
+    keys2.left = !!padRawState.l;
+    keys2.right = !!padRawState.r;
+    keys2.drift = !!(padRawState.ok || (nm & 2));
+    keys2.ers = !!(nm & 4);
+    keys2.lookBack = !!(nm & (1 | 8));
+
+    var edge = "";
+    if (padRawState.u && !padPrevState.u) edge = "u";
+    else if (padRawState.d && !padPrevState.d) edge = "d";
+    else if (padRawState.l && !padPrevState.l) edge = "l";
+    else if (padRawState.r && !padPrevState.r) edge = "r";
+    else if (padRawState.ok && !padPrevState.ok) edge = "ok";
+    else if (padRawState.bk && !padPrevState.bk) edge = "bk";
+    else if (msg.ed) edge = msg.ed;
+    else {
+      for (var d = 0; d <= 9; d++) {
+        if ((nm & (1 << d)) && !(padPrevState.nm & (1 << d))) { edge = "n" + d; break; }
+      }
+    }
+    padPrevState = { u: padRawState.u, d: padRawState.d, l: padRawState.l, r: padRawState.r, ok: padRawState.ok, bk: padRawState.bk, nm: nm };
+    if (uiScreen === "qr") renderQrUI();
+    if (uiScreen === "main") refreshMainUI();
+    if (edge) handleP2RemoteEdge(edge, padRawState);
+  }
+
+  function ensurePadHost() {
+    if (!padRoomId) padRoomId = genPadRoomId();
+    if (padTransport) return;
+    padTransport = createPadTransport(padRoomId, true, {
+      onStatus: function (kind) {
+        padLinkKind = kind;
+        if (uiScreen === "qr") renderQrUI();
+      },
+      onMessage: function (msg) {
+        if (msg.t === "hello") {
+          padConnected = true;
+          padLastSeq = -1;
+          if (!career.twoPlayer) { career.twoPlayer = true; saveCareer(); updateSplitBodyClasses(); }
+          if (uiScreen === "qr") renderQrUI();
+          if (uiScreen === "main") refreshMainUI();
+        } else if (msg.t === "in") {
+          if (!padConnected && padTransport) padTransport.send({ t: "ack" });
+          applyPadInput(msg);
+        }
+      }
+    });
+  }
+
+  function openQrLobby() {
+    ensurePadHost();
+    career.twoPlayer = true;
+    saveCareer();
+    updateSplitBodyClasses();
+    qrRowIdx = 2;
+    showScreen("qr");
+    renderQrUI();
+    refreshMainUI();
+  }
+
+  function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx, ups, modelOverride, isP2) {
     var segIdx = FINISH_IDX - 4 - gridPos * 3;
     var lat = (gridPos % 2 === 0 ? -2.2 : 2.2);
     var tp = track[segIdx];
     var h = Math.atan2(-tp.tx, -tp.tz);
     var bodySw = PAINT_SWATCHES[career.partColors.sidepods % PAINT_SWATCHES.length];
-    var livObj = isPlayer ? { name: "Твой болид", body: bodySw.col, accent: PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col, hex: bodySw.hex } : LIVERIES[liveryIdx % LIVERIES.length];
+    var livObj = isP2
+      ? { name: "Игрок 2", body: [0.06, 0.72, 0.96], accent: [0.98, 0.98, 1.0], hex: "#38bdf8" }
+      : (isPlayer ? { name: "Твой болид", body: bodySw.col, accent: PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col, hex: bodySw.hex } : LIVERIES[liveryIdx % LIVERIES.length]);
     var carUps = ups || (isPlayer ? career.upgrades : { frontWing: 0, suspension: 0, chassis: 0, cockpit: 0, aero: 0, engine: 0, drivetrain: 0, tires: 0, rearWing: 0 });
+    var mIdUse = (typeof modelOverride === "number") ? modelOverride : (isPlayer && !isP2 ? (career.carModel || 0) : (liveryIdx % CAR_MODELS.length));
     return {
       name: name,
       isPlayer: isPlayer,
-      modelIdx: isPlayer ? (career.carModel || 0) : (liveryIdx % CAR_MODELS.length),
+      isP2: !!isP2,
+      modelIdx: mIdUse,
       liveryIdx: liveryIdx % LIVERIES.length,
       livery: livObj,
       pitBoxIdx: pitBoxIdx,
       pitAnim: 0,
       pitState: "none",
+      pitOptIdx: tireIdx,
+      slipstreamCharge: 0,
+      camShake: 0,
+      wrenchCd: 0,
+      offTrackTime: 0,
       x: tp.x + tp.nx * lat,
       y: 0.03,
       z: tp.z + tp.nz * lat,
@@ -4895,15 +6494,17 @@
     settingsScreen.classList.toggle("active", scr === "settings");
     pauseScreen.classList.toggle("active", scr === "pause");
     podiumScreen.classList.toggle("active", scr === "podium");
+    if (qrScreen) qrScreen.classList.toggle("active", scr === "qr");
+    updateSplitBodyClasses();
     var inRace = (scr === "race");
-    var showHud = inRace && state !== "intro";
+    var showHud = inRace && state !== "intro" && !career.twoPlayer;
     raceHud.classList.toggle("hidden", !showHud);
     leftPanel.classList.toggle("hidden", !showHud);
     rightPanel.classList.toggle("hidden", !showHud);
     minimapBox.classList.toggle("hidden", !showHud);
     hintBar.innerHTML = inRace
       ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Назад</span><span><b>OK / 1</b> ТУРБО</span><span><b>3 / 0 / C</b> Обзор назад (удерж.)</span><span><b>Пит #' + (getPlayerPitSlot() + 1) + '</b> Справа</span><span><b>7</b> UI · <b>Назад</b> Пауза</span>'
-      : '<span><b>◀ ▶</b> Выбор мира / Команды</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>';
+      : '<span><b>◀ ▶</b> Выбор мира / Команды</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить</span><span><b>8</b> 2 Игрока QR</span><span><b>7</b> UI · <b>9</b> Звук</span>';
   }
 
   function stepMainWorld(delta) {
@@ -4965,6 +6566,18 @@
     if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
     if (prPill) prPill.textContent = "PR " + pPR;
     for (var i = 0; i < mainBtns.length; i++) mainBtns[i].classList.toggle("focused", i === mainIdx);
+    if (btnTwoPlayer) {
+      btnTwoPlayer.classList.toggle("focused", mainIdx === 4);
+      btnTwoPlayer.classList.toggle("active-2p", !!career.twoPlayer);
+    }
+    if (mTwoPMeta) {
+      if (career.twoPlayer) {
+        mTwoPMeta.textContent = (padConnected ? "Телефон ✓" : "QR готов") + " · " + (career.splitLayout === "h" ? "Горизонтально ▲/▼" : "Вертикально ◀|▶");
+      } else {
+        mTwoPMeta.textContent = "1 Игрок (Нажмите 8 / OK)";
+      }
+    }
+    updateSplitBodyClasses();
   }
 
   function buyOrSelectMainWorld(idx) {
@@ -5322,7 +6935,9 @@
         { idx: 4, label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
         { idx: 5, label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
         { idx: 6, label: "Настройки громкости (Микшер)", val: "ОТКРЫТЬ ▶", sub: true },
-        { idx: 7, label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true }
+        { idx: 7, label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true },
+        { idx: 8, label: "Режим игроков", val: career.twoPlayer ? "2 Игрока (Сплит + QR)" : "1 Игрок (Соло)" },
+        { idx: 9, label: "Разделение экрана (2P)", val: career.splitLayout === "h" ? "Горизонтально (▲ / ▼)" : "Вертикально (◀ | ▶)" }
       ];
     } else {
       colTitle = "🔊 ГРОМКОСТЬ ПО КАТЕГОРИЯМ (ЗВУКОВОЙ МИКШЕР)";
@@ -5347,7 +6962,8 @@
     listHtml += '</div>';
 
     settingsRows.innerHTML = listHtml;
-    sBtnBack.classList.toggle("focused", settingsIdx === 8);
+    var backIdx = settingsSub ? 8 : 10;
+    sBtnBack.classList.toggle("focused", settingsIdx === backIdx);
     var rEls = settingsRows.querySelectorAll(".set-row");
     for (var j = 0; j < rEls.length; j++) {
       rEls[j].addEventListener("click", function () {
@@ -5369,6 +6985,8 @@
       else if (settingsIdx === 3) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
       else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
       else if (settingsIdx === 5) career.camMode = (career.camMode + delta + 3) % 3;
+      else if (settingsIdx === 8) { career.twoPlayer = !career.twoPlayer; if (career.twoPlayer) ensurePadHost(); updateSplitBodyClasses(); refreshMainUI(); }
+      else if (settingsIdx === 9) { career.splitLayout = career.splitLayout === "h" ? "v" : "h"; updateSplitBodyClasses(); }
     } else {
       if (!career.soundMix) career.soundMix = { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 };
       if (settingsIdx === 0) career.soundVol = (career.soundVol + delta + 4) % 4;
@@ -5430,26 +7048,38 @@
     skyDirty = true;
 
     var pPitSlot = getPlayerPitSlot();
+    var twoP = !!career.twoPlayer;
+    var p2PitSlot = (pPitSlot + 5) % PIT_BOX_SEGS.length;
     var botSlots = [];
     for (var bsi = 0; bsi < PIT_BOX_SEGS.length; bsi++) {
-      if (bsi !== pPitSlot) botSlots.push(bsi);
+      if (bsi !== pPitSlot && (!twoP || bsi !== p2PitSlot)) botSlots.push(bsi);
     }
     var gridSlots = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     var shuffledNames = shuffleArray(DRIVER_NAME_POOL);
     var shuffledTeams = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     var pGrid = gridSlots[0];
 
-    playerCar = createCar("ТЫ", true, career.livery, pGrid, career.tire, pPitSlot, career.upgrades);
+    playerCar = createCar(twoP ? "ИГРОК 1" : "ТЫ", true, career.livery, pGrid, career.tire, pPitSlot, career.upgrades, career.carModel || 0, false);
     playerCar.parked = false;
+    player2Car = null;
+    keys2.left = false; keys2.right = false; keys2.up = false; keys2.down = false;
+    keys2.drift = false; keys2.ers = false; keys2.lookBack = false;
+    var botCount = twoP ? 8 : 9;
+    if (twoP) {
+      var p2Model = ((career.carModel || 0) + 1) % CAR_MODELS.length;
+      if (gl) rebuildPlayer2CarMeshes(p2Model);
+      player2Car = createCar("ИГРОК 2", true, (career.livery + 3) % LIVERIES.length, gridSlots[1], career.tire, p2PitSlot, career.upgrades, p2Model, true);
+      player2Car.parked = false;
+    }
     bots = [];
     var diffMult = [0.91, 1.0, 1.09][career.aiDifficulty];
     var iqMult = (1 + career.trackIdx * 0.055 + Math.min(0.16, career.wins * 0.012)) * diffMult;
-    for (var b = 0; b < 9; b++) {
+    for (var b = 0; b < botCount; b++) {
       var bd = BOT_DATA[b];
       var bTire = weatherState === "rain" ? 3 : (b % 3 === 0 ? 0 : (b % 3 === 1 ? 1 : 2));
       var rankBias = Math.round((4 - b) * 0.45);
       var bUps = makeBotUpgrades(career.upgrades, career.aiDifficulty, rankBias);
-      var bGrid = gridSlots[b + 1];
+      var bGrid = gridSlots[b + (twoP ? 2 : 1)];
       var bot = createCar(shuffledNames[b], false, shuffledTeams[b], bGrid, bTire, botSlots[b], bUps);
       bot.botSkill = bd.baseSkill * iqMult;
       bot.botLine = (b % 5 - 2) * 1.1;
@@ -5458,17 +7088,21 @@
     }
 
     clearBubbles();
-    allCars = [playerCar].concat(bots);
+    allCars = player2Car ? [playerCar, player2Car].concat(bots) : [playerCar].concat(bots);
     pickSponsor();
     introTimer = 0;
     state = "intro";
     showScreen("race");
     pitBanner.classList.remove("visible");
+    if (p1SpPitBanner) p1SpPitBanner.classList.remove("visible");
+    if (p2SpPitBanner) p2SpPitBanner.classList.remove("visible");
+    if (p1SpAlert) p1SpAlert.classList.remove("visible");
+    if (p2SpAlert) p2SpAlert.classList.remove("visible");
     spectateBanner.classList.remove("visible");
     lightsBox.classList.remove("visible");
     if (introBanner) {
-      introTitle.textContent = (CIRCUITS[career.trackIdx] || CIRCUITS[0]).name + " · " + getTeamName();
-      introSub.textContent = "С ОРБИТЫ К ТРАССЕ · ПОЗИЦИЯ P" + (pGrid + 1) + " / 10";
+      introTitle.textContent = (CIRCUITS[career.trackIdx] || CIRCUITS[0]).name + " · " + (twoP ? "2 ИГРОКА" : getTeamName());
+      introSub.textContent = twoP ? ("СПЛИТ-СКРИН · P1#" + (pGrid + 1) + " · P2#" + (gridSlots[1] + 1)) : ("С ОРБИТЫ К ТРАССЕ · ПОЗИЦИЯ P" + (pGrid + 1) + " / 10");
       introBanner.classList.add("visible");
     }
     crowdBoostTimer = 5.0;
@@ -5584,14 +7218,15 @@
         car.hp = Math.max(0, car.hp - rawImp * 0.90);
         detachCarParts(car, rawImp, wnx * rawImp, wnz * rawImp);
         spawnSmoke(car.x, car.y + 0.25, car.z, [1.0, 0.74, 0.22], 7, 6.5);
-        camShake = Math.max(camShake, Math.min(0.55, rawImp * 0.015));
+        car.camShake = Math.max(car.camShake || 0, Math.min(0.55, rawImp * 0.015));
+        if (!car.isP2) camShake = Math.max(camShake, Math.min(0.55, rawImp * 0.015));
         playSfx("crash", Math.min(0.5, 0.16 + rawImp * 0.01), 0.96, "crash");
         playTone(115, 0.18, "sawtooth", 0.08, 48, "crash");
       }
       if (rawImp > 24 && car.spinOutTimer <= 0 && car.wreckTimer <= 0) car.spinOutTimer = 1.45;
       if ((rawImp > 40 || car.hp <= 0) && car.wreckTimer <= 0) {
         triggerExplosion(car);
-        if (car.isPlayer) showAlert("ВЗРЫВ ПРИ СТОЛКНОВЕНИИ!", "#ef4444");
+        if (car.isPlayer) showCarAlert(car, "ВЗРЫВ ПРИ СТОЛКНОВЕНИИ!", "#ef4444");
       }
     };
 
@@ -5732,13 +7367,14 @@
     return 0;
   }
 
-  function updatePlayer(dt) {
-    var c = playerCar;
+  function updateHumanCar(c, ctrl, dt, isP2) {
+    if (!c) return;
     if (c.finished) {
       parkAtFinish(c, dt);
       return;
     }
     if (c.pitCooldown > 0) c.pitCooldown = Math.max(0, c.pitCooldown - dt);
+    if (c.camShake > 0) c.camShake = Math.max(0, c.camShake - dt * 1.6);
 
     if (c.wreckTimer > 0) {
       c.wreckTimer -= dt;
@@ -5760,7 +7396,7 @@
       }
       if (c.wreckTimer <= 0) {
         c.hp = 68; c.spinYaw = 0; c.fwLost = false; c.rwLost = false; c.sideLost = false;
-        showAlert("ЭКСТРЕННЫЙ СБРОС БОЛИДА", "#fb923c");
+        showCarAlert(c, "ЭКСТРЕННЫЙ СБРОС БОЛИДА", "#fb923c");
       }
       return;
     }
@@ -5777,11 +7413,17 @@
       c.pitTimer -= dt;
       c.speed = 0;
       c.pitAnim = Math.min(1, c.pitAnim + dt * 4.0);
-      wrenchCd -= dt;
-      if (wrenchCd <= 0) { wrenchCd = 0.62; playPitWrench(); }
-      pitBar.style.width = Math.min(100, ((4.2 - c.pitTimer) / 4.2) * 100).toFixed(0) + "%";
-      if (pitTimerTxt) pitTimerTxt.textContent = "ОБСЛУЖИВАНИЕ: " + Math.max(0, c.pitTimer).toFixed(1) + "с · Жми OK в зелёной зоне (+$75)!";
-      if (c.pitTimer <= 0) finishPitStop(false);
+      c.wrenchCd = (c.wrenchCd || 0) - dt;
+      if (c.wrenchCd <= 0) { c.wrenchCd = 0.62; playPitWrench(); }
+      var pctW = Math.min(100, ((4.2 - c.pitTimer) / 4.2) * 100).toFixed(0) + "%";
+      if (!career.twoPlayer && !isP2) {
+        pitBar.style.width = pctW;
+        if (pitTimerTxt) pitTimerTxt.textContent = "ОБСЛУЖИВАНИЕ: " + Math.max(0, c.pitTimer).toFixed(1) + "с · Жми OK в зелёной зоне (+$75)!";
+      } else {
+        var spBar = isP2 ? p2SpPitBar : p1SpPitBar;
+        if (spBar) spBar.style.width = pctW;
+      }
+      if (c.pitTimer <= 0) finishPitStop(c, false);
       return;
     }
     c.pitAnim = Math.max(0, c.pitAnim - dt * 3.0);
@@ -5792,13 +7434,13 @@
     var inPitLane = c.lap >= 1 && (c.segIdx >= 10 && c.segIdx <= 106) && lateral > ROAD_HALF + 1.5 && lateral < ROAD_HALF + 9.4;
     var inMyBox = inPitLane && Math.abs(c.segIdx - myBoxSeg) <= 4 && lateral >= ROAD_HALF + 2.2 && lateral <= ROAD_HALF + 8.6;
 
-    var steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    var steerInput = (ctrl.left ? 1 : 0) - (ctrl.right ? 1 : 0);
     c.steer += (steerInput - c.steer) * Math.min(1, dt * 11);
 
-    var revOn = keys.down;
-    var turboBtn = keys.drift || keys.ers;
+    var revOn = ctrl.down;
+    var turboBtn = ctrl.drift || ctrl.ers;
     var wantErs = turboBtn && c.ers > 2 && !c.rwLost && !revOn;
-    var gasOn = career.gasMode === 2 ? !revOn : ((keys.up || wantErs) && !revOn);
+    var gasOn = career.gasMode === 2 ? !revOn : ((ctrl.up || wantErs) && !revOn);
     var driftTurn = Math.abs(c.steer) > 0.35 && c.speed > 26;
 
     if (inPitLane && c.pitCooldown <= 0) {
@@ -5811,29 +7453,38 @@
           c.speed = 0;
           c.driftAngle = 0;
           c.pitTimer = 4.2;
-          wrenchCd = 0.05;
-          pitOptIdx = weatherState === "rain" ? 3 : career.tire;
-          syncPitOpts();
-          pitBanner.classList.add("visible");
-          showAlert("БОКС #" + (c.pitBoxIdx + 1) + " · ПИТ-СТОП 4.2с", getTeamSwatch().hex);
+          c.wrenchCd = 0.05;
+          var defTire = weatherState === "rain" ? 3 : career.tire;
+          c.pitOptIdx = defTire;
+          if (!career.twoPlayer && !isP2) {
+            pitOptIdx = defTire;
+            syncPitOpts();
+            pitBanner.classList.add("visible");
+          } else {
+            syncSplitPitOpts(c);
+            var spBn = isP2 ? p2SpPitBanner : p1SpPitBanner;
+            if (spBn) spBn.classList.add("visible");
+          }
+          showCarAlert(c, "БОКС #" + (c.pitBoxIdx + 1) + " · ПИТ-СТОП 4.2с", c.livery.hex);
           return;
         } else {
-          showAlert("ПРИТОРМОЗИТЕ (▼) В СВОЁМ БОКСЕ!", "#facc15");
+          showCarAlert(c, "ПРИТОРМОЗИТЕ (▼) В СВОЁМ БОКСЕ!", "#facc15");
         }
       } else if (c.segIdx < myBoxSeg + 4) {
-        showAlert("БОКС #" + (c.pitBoxIdx + 1) + " ВАШЕЙ КОМАНДЫ ВПЕРЕДИ!", getTeamSwatch().hex);
+        showCarAlert(c, "БОКС #" + (c.pitBoxIdx + 1) + " КОМАНДЫ ВПЕРЕДИ!", c.livery.hex);
       }
     }
 
-    var mStat = CAR_MODELS[career.carModel || 0] || CAR_MODELS[0];
-    var hasAWD = career.upgrades.drivetrain >= 1;
-    var driveLvl = career.upgrades.drivetrain;
-    var engineMult = (1 + career.upgrades.engine * 0.055) * mStat.spd;
+    var mStat = CAR_MODELS[c.modelIdx || 0] || CAR_MODELS[0];
+    var cUps = c.upgrades || career.upgrades;
+    var hasAWD = cUps.drivetrain >= 1;
+    var driveLvl = cUps.drivetrain;
+    var engineMult = (1 + cUps.engine * 0.055) * mStat.spd;
     var drivetrainAccel = (hasAWD ? (1.95 + driveLvl * 0.14) : 1.38) * mStat.acc;
-    var aeroGrip = (1 + career.upgrades.aero * 0.05 + career.upgrades.frontWing * 0.05) * mStat.grp * (c.fwLost ? 0.78 : 1.0);
-    var suspBonus = 1 + career.upgrades.suspension * 0.065;
-    var drsBonus = (1 + career.upgrades.rearWing * 0.065) * mStat.ers * (c.rwLost ? 0.85 : 1.0);
-    var tireUpMult = 1 / (1 + career.upgrades.tires * 0.17);
+    var aeroGrip = (1 + cUps.aero * 0.05 + cUps.frontWing * 0.05) * mStat.grp * (c.fwLost ? 0.78 : 1.0);
+    var suspBonus = 1 + cUps.suspension * 0.065;
+    var drsBonus = (1 + cUps.rearWing * 0.065) * mStat.ers * (c.rwLost ? 0.85 : 1.0);
+    var tireUpMult = 1 / (1 + cUps.tires * 0.17);
 
     var tireDef = TIRES[c.tire];
     var weatherMult = weatherState === "rain" ? tireDef.wetGrip : tireDef.grip;
@@ -5846,28 +7497,31 @@
     var totalGrip = aeroGrip * weatherMult * wearMult * bankGripBonus * surfGrip * (hasAWD ? 1.08 : 0.96);
 
     var slipTarget = 0;
-    for (var bi = 0; bi < bots.length; bi++) {
-      var bt = bots[bi];
+    for (var ai = 0; ai < allCars.length; ai++) {
+      var bt = allCars[ai];
+      if (bt === c) continue;
       var dProg = bt.progress - c.progress;
       if (dProg > 3 && dProg < 28) {
         var dLat = Math.abs((bt.x - tp.x) * tp.nx + (bt.z - tp.z) * tp.nz - lateral);
         if (dLat < 2.6) { slipTarget = 1; break; }
       }
     }
-    slipstreamCharge += (slipTarget - slipstreamCharge) * Math.min(1, dt * 3.5);
-    if (slipstreamCharge > 0.35) c.ers = Math.min(100, c.ers + dt * 9);
+    c.slipstreamCharge = (c.slipstreamCharge || 0) + (slipTarget - (c.slipstreamCharge || 0)) * Math.min(1, dt * 3.5);
+    if (!isP2) slipstreamCharge = c.slipstreamCharge;
+    if (c.slipstreamCharge > 0.35) c.ers = Math.min(100, c.ers + dt * 9);
 
     if (wantErs && !c.ersActive) playSfx("boost", 0.32, 1.05);
     c.ersActive = wantErs;
     if (c.ersActive) c.ers = Math.max(0, c.ers - dt * 22);
     else c.ers = Math.min(100, c.ers + dt * 5.0);
 
-    var rawMax = 66 * engineMult * (c.ersActive ? 1.18 * drsBonus : 1.0) * (1 + slipstreamCharge * 0.14) * (hasAWD ? 1.04 : 1.0);
+    var rawMax = 66 * engineMult * (c.ersActive ? 1.18 * drsBonus : 1.0) * (1 + c.slipstreamCharge * 0.14) * (hasAWD ? 1.04 : 1.0);
     var maxSpd = Math.max(13.34, rawMax * tireSpdFactor);
     if (inPitLane) maxSpd = 26;
     else if (onGrass) {
       maxSpd = Math.max(13.34, maxSpd * 0.56);
-      offTrackTime += dt;
+      c.offTrackTime = (c.offTrackTime || 0) + dt;
+      if (!isP2) offTrackTime += dt;
       if (Math.abs(c.speed) > 12 && Math.random() < 0.55) spawnSmoke(c.x, c.y, c.z, [0.22, 0.46, 0.16], 1, 2.8);
     }
 
@@ -5892,10 +7546,10 @@
 
     if (sliding) {
       c.drifting = canDrift;
-      var targetSlip = c.steer * Math.min(0.68, (canDrift ? (0.36 + career.upgrades.aero * 0.03) : 0.14) + naturalOversteer * 0.58);
+      var targetSlip = c.steer * Math.min(0.68, (canDrift ? (0.36 + cUps.aero * 0.03) : 0.14) + naturalOversteer * 0.58);
       c.driftAngle += (targetSlip - c.driftAngle) * Math.min(1, dt * 6.8);
       if (canDrift) {
-        c.ers = Math.min(100, c.ers + dt * 13 * (1 + career.upgrades.aero * 0.1));
+        c.ers = Math.min(100, c.ers + dt * 13 * (1 + cUps.aero * 0.1));
         var pts = Math.round(Math.abs(c.driftAngle) * c.speed * dt * 12);
         c.driftScore += pts;
         c.driftCombo += pts;
@@ -5907,7 +7561,7 @@
     } else {
       if (c.drifting && c.driftCombo > 60) {
         c.speed = Math.min(maxSpd * 1.12, c.speed + 7.5 * drsBonus);
-        showAlert("ДРИФТ +" + c.driftCombo + "!", "#facc15");
+        showCarAlert(c, "ДРИФТ +" + c.driftCombo + "!", "#facc15");
         playTone(540, 0.12, "triangle", 0.05, 0, "turbo");
       }
       c.drifting = false;
@@ -5915,7 +7569,7 @@
       c.driftAngle *= Math.pow(0.02, dt);
     }
 
-    var awsFactor = career.upgrades.suspension > 0 ? (0.10 + career.upgrades.suspension * 0.02) : 0.07;
+    var awsFactor = cUps.suspension > 0 ? (0.10 + cUps.suspension * 0.02) : 0.07;
     var awsPhase = c.speed < 34 ? -1.0 : Math.min(0.65, (c.speed - 34) / 24);
     c.frontSteerVis = c.steer * 0.56 - c.driftAngle * 0.46;
     c.rearSteerVis = c.steer * awsFactor * awsPhase;
@@ -5923,7 +7577,7 @@
     if (c.speed < -0.4) {
       c.heading -= c.steer * 1.55 * Math.min(1, Math.abs(c.speed) / 8) * dt;
     } else {
-      var turnRate = (1.32 + (sliding ? 0.44 : 0) + (career.upgrades.suspension * 0.04)) * totalGrip * Math.min(1, c.speed / 19);
+      var turnRate = (1.32 + (sliding ? 0.44 : 0) + (cUps.suspension * 0.04)) * totalGrip * Math.min(1, c.speed / 19);
       c.heading += c.steer * turnRate * dt;
     }
 
@@ -5963,12 +7617,19 @@
     resolveWorldCollisions(c, latAfter);
   }
 
-  function finishPitStop(fast) {
-    var c = playerCar;
+  function updatePlayer(dt) {
+    updateHumanCar(playerCar, keys, dt, false);
+    if (player2Car) updateHumanCar(player2Car, keys2, dt, true);
+  }
+
+  function finishPitStop(carOrFast, maybeFast) {
+    var c = (typeof carOrFast === "object" && carOrFast) ? carOrFast : playerCar;
+    var fast = (typeof carOrFast === "boolean") ? carOrFast : !!maybeFast;
+    var optUse = (c === playerCar && !career.twoPlayer) ? pitOptIdx : (typeof c.pitOptIdx === "number" ? c.pitOptIdx : pitOptIdx);
     c.pitTimer = 0;
     c.pitAnim = 0;
-    c.tireIdx = pitOptIdx;
-    c.tire = TIRE_KEYS[pitOptIdx];
+    c.tireIdx = optUse;
+    c.tire = TIRE_KEYS[optUse];
     c.tireHealth = 100;
     c.hp = 100;
     c.fwLost = false;
@@ -5976,15 +7637,16 @@
     c.sideLost = false;
     c.ers = 100;
     c.pitCooldown = 8.0;
-    pitBanner.classList.remove("visible");
+    if (c === playerCar && !career.twoPlayer) pitBanner.classList.remove("visible");
+    if (c === playerCar && p1SpPitBanner) p1SpPitBanner.classList.remove("visible");
+    if (c === player2Car && p2SpPitBanner) p2SpPitBanner.classList.remove("visible");
     if (fast) {
       raceEarnedBonus += 35;
-      showAlert("БЫСТРЫЙ ПИТ + РЕМОНТ! +$35", "#4ade80");
+      showCarAlert(c, "БЫСТРЫЙ ПИТ + РЕМОНТ! +$35", "#4ade80");
       playSfx("boost", 0.25, 1.25, "turbo");
       playTone(784, 0.22, "triangle", 0.08, 1046, "turbo");
-      showAlert("БЫСТРЫЙ ПИТ + РЕМОНТ! +$35", "#4ade80");
     } else {
-      showAlert("ШИНЫ 100% · БОЛИД ОТРЕМОНТИРОВАН!", "#4ade80");
+      showCarAlert(c, "ШИНЫ 100% · БОЛИД ОТРЕМОНТИРОВАН!", "#4ade80");
       playTone(720, 0.2, "triangle", 0.07, 0, "turbo");
     }
   }
@@ -6202,6 +7864,10 @@
           b.hp = Math.max(0, b.hp - (baseImp * 0.88) / bTough);
           detachCarParts(b, baseImp / bTough, nx * baseImp, nz * baseImp);
 
+          if ((a.isPlayer || b.isPlayer)) {
+            if (a.isPlayer) a.camShake = Math.max(a.camShake || 0, Math.min(0.65, baseImp * 0.016));
+            if (b.isPlayer) b.camShake = Math.max(b.camShake || 0, Math.min(0.65, baseImp * 0.016));
+          }
           camShake = Math.max(camShake, Math.min(0.65, baseImp * 0.016));
           spawnSmoke(midX, midY + 0.25, midZ, [1.0, 0.68, 0.16], 10, 9.5);
           playSfx("crash", Math.min(0.55, 0.22 + relApproach * 0.01), 0.92 + Math.random() * 0.16, "crash");
@@ -6292,7 +7958,12 @@
       pHtml += '<div class="pod-row' + (cr.isPlayer ? ' me' : '') + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + ' <small class="pr-tag">PR ' + (cr.pr || 100) + '</small></span><span>' + (cr.finished ? formatTime(cr.finishTime) : ("Круг " + cr.lap)) + '</span></div>';
     }
     podList.innerHTML = pHtml;
-    podPrize.innerHTML = "Приз за место: <b>+$" + placeCash + "</b><br>Дрифт, обгоны и контракты: <b>+$" + (driftCash + raceEarnedBonus + sponsorCash) + "</b><br>Множитель серии: <b>x" + streakMult.toFixed(1) + "</b> → Итого: <b style='color:#facc15'>+$" + totalEarned + "</b>" + unlockMsg;
+    var p2Note = "";
+    if (career.twoPlayer && player2Car) {
+      var r2 = sorted.indexOf(player2Car) + 1;
+      p2Note = "<br>Игрок 1: <b>#" + myRank + "</b> · Игрок 2: <b>#" + r2 + "</b>";
+    }
+    podPrize.innerHTML = "Приз за место: <b>+$" + placeCash + "</b><br>Дрифт, обгоны и контракты: <b>+$" + (driftCash + raceEarnedBonus + sponsorCash) + "</b><br>Множитель серии: <b>x" + streakMult.toFixed(1) + "</b> → Итого: <b style='color:#facc15'>+$" + totalEarned + "</b>" + p2Note + unlockMsg;
 
     podIdx = 0;
     syncPodiumBtns();
@@ -6525,20 +8196,25 @@
       introTimer += dt;
       if (introBanner) {
         if (introTimer < 1.55) {
-          introSub.textContent = "С ОРБИТЫ НА ТРАССУ · " + getTeamName();
+          introSub.textContent = "С ОРБИТЫ НА ТРАССУ · " + (career.twoPlayer ? "2 ИГРОКА" : getTeamName());
         } else if (introTimer < 3.10) {
-          introSub.textContent = "ОБЗОР РЕШЁТКИ · 10 БОЛИДОВ · ТЫ P" + playerCar.lastRank;
+          introSub.textContent = career.twoPlayer
+            ? ("ОБЗОР РЕШЁТКИ · P1 #" + playerCar.lastRank + " · P2 #" + (player2Car ? player2Car.lastRank : "-"))
+            : ("ОБЗОР РЕШЁТКИ · 10 БОЛИДОВ · ТЫ P" + playerCar.lastRank);
         } else {
           introSub.textContent = "ФОКУС НА БОЛИДЕ · ПРИГОТОВИТЬСЯ К СТАРТУ!";
         }
       }
       if (introTimer >= INTRO_DUR) {
         state = "countdown";
+        updateSplitBodyClasses();
         if (introBanner) introBanner.classList.remove("visible");
-        raceHud.classList.remove("hidden");
-        leftPanel.classList.remove("hidden");
-        rightPanel.classList.remove("hidden");
-        minimapBox.classList.remove("hidden");
+        if (!career.twoPlayer) {
+          raceHud.classList.remove("hidden");
+          leftPanel.classList.remove("hidden");
+          rightPanel.classList.remove("hidden");
+          minimapBox.classList.remove("hidden");
+        }
         lightsBox.classList.add("visible");
         playTone(640, 0.14, "triangle", 0.05, 0, "turbo");
       }
@@ -6554,17 +8230,25 @@
         el.classList.toggle("red", countdownTimer > 0.4 && li < lit);
         el.classList.toggle("green", countdownTimer <= 0.4);
       }
-      if (countdownTimer <= 0.4 && !startBoostApplied && (keys.up || keys.drift)) {
-        startBoostApplied = true;
-        playerCar.speed = 38;
-        raceEarnedBonus += 20;
-        showAlert("ИДЕАЛЬНЫЙ СТАРТ! +$20", "#4ade80");
-        playSfx("boost", 0.35, 1.0);
+      if (countdownTimer <= 0.4 && !startBoostApplied) {
+        if (keys.up || keys.drift) {
+          startBoostApplied = true;
+          playerCar.speed = 38;
+          raceEarnedBonus += 20;
+          showCarAlert(playerCar, "ИДЕАЛЬНЫЙ СТАРТ! +$20", "#4ade80");
+          playSfx("boost", 0.35, 1.0);
+        }
+        if (player2Car && !player2Car._launchBoosted && (keys2.up || keys2.drift)) {
+          player2Car._launchBoosted = true;
+          player2Car.speed = 38;
+          showCarAlert(player2Car, "ИДЕАЛЬНЫЙ СТАРТ P2!", "#38bdf8");
+        }
       }
       if (countdownTimer <= 0) {
         state = "racing";
         lightsBox.classList.remove("visible");
-        if (!startBoostApplied) showAlert("СТАРТ!", "#22c55e");
+        if (!startBoostApplied) showCarAlert(playerCar, "СТАРТ!", "#22c55e");
+        if (player2Car && !player2Car._launchBoosted) showCarAlert(player2Car, "СТАРТ!", "#38bdf8");
         playTone(880, 0.24, "triangle", 0.08);
         if (bots.length > 0) {
           var aheadBots = bots.filter(function (bt) { return bt.progress >= playerCar.progress - 3; });
@@ -6640,7 +8324,17 @@
       }
     }
 
-    if (state === "racing" && playerCar.finished) {
+    if (p1AlertTimer > 0) {
+      p1AlertTimer -= dt;
+      if (p1AlertTimer <= 0 && p1SpAlert) p1SpAlert.classList.remove("visible");
+    }
+    if (p2AlertTimer > 0) {
+      p2AlertTimer -= dt;
+      if (p2AlertTimer <= 0 && p2SpAlert) p2SpAlert.classList.remove("visible");
+    }
+
+    var humansDone = playerCar.finished && (!player2Car || player2Car.finished);
+    if (state === "racing" && humansDone) {
       var pendingBot = -1;
       for (var fbi = 0; fbi < bots.length; fbi++) {
         if (!bots[fbi].finished) { pendingBot = fbi + 1; break; }
@@ -6653,9 +8347,10 @@
       spectateIdx = pendingBot;
       spectateTimer = 0;
       keys.left = false; keys.right = false; keys.up = false; keys.down = false;
-      spectateBanner.classList.add("visible");
+      keys2.left = false; keys2.right = false; keys2.up = false; keys2.down = false;
+      if (!career.twoPlayer) spectateBanner.classList.add("visible");
       updateSpectateLabel();
-      showAlert("ФИНИШ #" + myRank + "! ПАРКОВКА И ПРОСМОТР", "#38bdf8");
+      showCarAlert(playerCar, "ФИНИШ #" + myRank + "! ПАРКОВКА И ПРОСМОТР", "#38bdf8");
     }
 
     if (state === "spectate") {
@@ -6684,6 +8379,26 @@
 
     _hudUiAccum += dt;
     updateHUD(sorted, myRank);
+
+    if (padTransport && padConnected) {
+      padTelAccum += dt;
+      if (padTelAccum >= 0.2) {
+        padTelAccum = 0;
+        var p2Rank = player2Car ? (sorted.indexOf(player2Car) + 1) : myRank;
+        var p2Ref = player2Car || playerCar;
+        padTransport.send({
+          t: "tel",
+          pos: p2Rank,
+          tot: allCars.length,
+          lap: Math.max(1, Math.min(TOTAL_LAPS, p2Ref.lap)),
+          laps: TOTAL_LAPS,
+          spd: Math.abs(Math.round(p2Ref.speed * 4.5)),
+          ers: Math.round(p2Ref.ers),
+          tire: Math.round(p2Ref.tireHealth),
+          hp: Math.round(p2Ref.hp)
+        });
+      }
+    }
   }
 
   function formatTime(t) {
@@ -6745,7 +8460,7 @@
         var plLatNow = (playerCar.x - plTpNow.x) * plTpNow.nx + (playerCar.z - plTpNow.z) * plTpNow.nz;
         var inPitNow = playerCar.lap >= 1 && playerCar.segIdx >= 10 && playerCar.segIdx <= 106 && plLatNow > ROAD_HALF + 1.5;
         var needPitNav = playerCar.tireHealth < 42 || playerCar.hp < 55 || (weatherState === "rain" && playerCar.tire !== "wet") || inPitNow;
-        if (state === "racing" && uiScreen === "race" && !playerCar.finished && playerCar.pitTimer <= 0 && playerCar.lap >= 1 && needPitNav && !document.body.classList.contains("hide-all-ui")) {
+        if (!career.twoPlayer && state === "racing" && uiScreen === "race" && !playerCar.finished && playerCar.pitTimer <= 0 && playerCar.lap >= 1 && needPitNav && !document.body.classList.contains("hide-all-ui")) {
           var boxNumP = getPlayerPitSlot() + 1;
           var boxSeg = PIT_BOX_SEGS[getPlayerPitSlot()];
           var segDelta = (boxSeg - playerCar.segIdx + track.length) % track.length;
@@ -6769,6 +8484,34 @@
           pitNav.classList.remove("visible");
         }
       }
+    }
+
+    if (career.twoPlayer && playerCar && p1SpBadge) {
+      var p2Car = player2Car || playerCar;
+      var p2Rank = sorted.indexOf(p2Car) + 1;
+      if (splitCenterPill) splitCenterPill.textContent = "2 ИГРОКА · " + tmTxt + " · КРУГИ: " + TOTAL_LAPS;
+      p1SpBadge.textContent = "ИГРОК 1 · ПОЗ " + myRank + "/" + allCars.length + " · КР " + lapNum + "/" + TOTAL_LAPS;
+      p1SpStats.textContent = "Дрифт " + playerCar.driftScore;
+      var k1 = Math.round(playerCar.speed * 4.5), k1a = Math.abs(k1);
+      p1SpSpeed.textContent = String(k1a);
+      p1SpGear.textContent = playerCar.finished ? "F" : (playerCar.pitTimer > 0 ? "P" : (k1 < -1 ? "R" : String(Math.min(7, Math.max(1, Math.ceil(k1a / 45))))));
+      var e1 = Math.round(playerCar.ers), t1 = Math.round(playerCar.tireHealth), h1 = Math.round(playerCar.hp);
+      p1SpErs.textContent = e1 + "%"; p1SpErsBar.style.width = e1 + "%";
+      p1SpTireLbl.textContent = "ШИНЫ (" + TIRES[playerCar.tire].name + ")";
+      p1SpTire.textContent = t1 + "%"; p1SpTireBar.style.width = t1 + "%";
+      p1SpHp.textContent = h1 + "%"; p1SpHpBar.style.width = h1 + "%";
+
+      var lap2 = Math.max(1, Math.min(TOTAL_LAPS, p2Car.lap));
+      p2SpBadge.textContent = "ИГРОК 2 · ПОЗ " + p2Rank + "/" + allCars.length + " · КР " + lap2 + "/" + TOTAL_LAPS;
+      p2SpStats.textContent = (padConnected ? "📱 ON" : "⌨ IJKL") + " · Дрифт " + p2Car.driftScore;
+      var k2 = Math.round(p2Car.speed * 4.5), k2a = Math.abs(k2);
+      p2SpSpeed.textContent = String(k2a);
+      p2SpGear.textContent = p2Car.finished ? "F" : (p2Car.pitTimer > 0 ? "P" : (k2 < -1 ? "R" : String(Math.min(7, Math.max(1, Math.ceil(k2a / 45))))));
+      var e2 = Math.round(p2Car.ers), t2 = Math.round(p2Car.tireHealth), h2 = Math.round(p2Car.hp);
+      p2SpErs.textContent = e2 + "%"; p2SpErsBar.style.width = e2 + "%";
+      p2SpTireLbl.textContent = "ШИНЫ (" + TIRES[p2Car.tire].name + ")";
+      p2SpTire.textContent = t2 + "%"; p2SpTireBar.style.width = t2 + "%";
+      p2SpHp.textContent = h2 + "%"; p2SpHpBar.style.width = h2 + "%";
     }
   }
 
@@ -7035,6 +8778,23 @@
       skyCtx.beginPath(); skyCtx.arc(sw * 0.24, hor + 8, 96, Math.PI, Math.PI * 2); skyCtx.stroke();
       skyCtx.beginPath(); skyCtx.arc(sw * 0.76, hor + 8, 118, Math.PI, Math.PI * 2); skyCtx.stroke();
     }
+
+    if (career.twoPlayer && uiScreen === "race" && state !== "intro") {
+      if (!renderSkyCached._copy) renderSkyCached._copy = document.createElement("canvas");
+      var sc2 = renderSkyCached._copy;
+      sc2.width = sw; sc2.height = sh;
+      sc2.getContext("2d").drawImage(skyCanvas, 0, 0);
+      skyCtx.clearRect(0, 0, sw, sh);
+      if (career.splitLayout === "h") {
+        var hh = Math.floor(sh * 0.5);
+        skyCtx.drawImage(sc2, 0, 0, sw, hh);
+        skyCtx.drawImage(sc2, 0, hh, sw, sh - hh);
+      } else {
+        var hw = Math.floor(sw * 0.5);
+        skyCtx.drawImage(sc2, 0, 0, hw, sh);
+        skyCtx.drawImage(sc2, hw, 0, sw - hw, sh);
+      }
+    }
   }
 
   var _lastOverlayBg = "";
@@ -7272,14 +9032,18 @@
           fovDeg = 52 + 8 * u3;
         }
       } else {
-        var camCar = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
-        var shX = camShake > 0 ? (Math.random() - 0.5) * camShake : 0;
-        var shY = camShake > 0 ? (Math.random() - 0.5) * camShake * 0.6 : 0;
+        var camCarTmp = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
+        fovDeg = 60 + (camCarTmp.ersActive ? 7 : 0) + slipstreamCharge * 4;
+      }
+
+      var setupDriveCam = function (camCar, camCtrl, shkVal, aspect) {
+        var shX = shkVal > 0 ? (Math.random() - 0.5) * shkVal : 0;
+        var shY = shkVal > 0 ? (Math.random() - 0.5) * shkVal * 0.6 : 0;
         var camAngle = camCar.heading + camCar.driftAngle * 0.28;
         var distCam = [7.4, 5.8, 9.2][career.camMode];
         var htCam = [3.25, 2.55, 3.85][career.camMode];
-        fovDeg = 60 + (camCar.ersActive ? 7 : 0) + slipstreamCharge * 4;
-        if (keys.lookBack && uiScreen === "race") {
+        var fovUse = (aspect < 1.1 ? 66 : 60) + (camCar.ersActive ? 7 : 0) + (camCar.slipstreamCharge || 0) * 4;
+        if (camCtrl && camCtrl.lookBack && uiScreen === "race") {
           _eyeArr[0] = camCar.x - Math.sin(camAngle) * (distCam * 0.88) + shX;
           _eyeArr[1] = camCar.y + htCam * 0.92 + shY;
           _eyeArr[2] = camCar.z - Math.cos(camAngle) * (distCam * 0.88);
@@ -7294,218 +9058,241 @@
           _tgtArr[1] = camCar.y + 0.85;
           _tgtArr[2] = camCar.z - Math.cos(camAngle) * 10.5;
         }
-      }
-      if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
+        return fovUse;
+      };
 
-      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, (state === "intro" || uiScreen === "main" || uiScreen === "settings") ? 1350 : 680);
-      lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
-      mulMat4Into(_vpBuf, _projBuf, _viewBuf);
-      var vp = _vpBuf;
+      var renderSceneView = function (vx, vy, vw, vh, camFov, doBubbles) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.viewport(vx, vy, vw, vh);
+        gl.scissor(vx, vy, vw, vh);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        perspectiveMatInto(_projBuf, camFov * Math.PI / 180, vw / Math.max(1, vh), 0.3, (state === "intro" || uiScreen === "main" || uiScreen === "settings") ? 1350 : 680);
+          lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
+          mulMat4Into(_vpBuf, _projBuf, _viewBuf);
+          var vp = _vpBuf;
+          var rainDim = weatherState === "rain" && circR.id !== "ocean" && circR.id !== "sun" ? 0.76 : 1.0;
+          _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
+          _baseGrassCol[0] = _ptCol[0] * 0.85; _baseGrassCol[1] = _ptCol[1] * 0.85; _baseGrassCol[2] = _ptCol[2] * 0.85;
+          _forceEnvMode = (gMode === "water_submerged") ? 1 : 0;
 
-      var rainDim = weatherState === "rain" && circR.id !== "ocean" && circR.id !== "sun" ? 0.76 : 1.0;
-      _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
-      _baseGrassCol[0] = _ptCol[0] * 0.85; _baseGrassCol[1] = _ptCol[1] * 0.85; _baseGrassCol[2] = _ptCol[2] * 0.85;
-      _forceEnvMode = (gMode === "water_submerged") ? 1 : 0;
+          var cDx = _tgtArr[0] - _eyeArr[0], cDz = _tgtArr[2] - _eyeArr[2];
+          var cLen = Math.hypot(cDx, cDz) || 1;
+          var fX = cDx / cLen, fZ = cDz / cLen;
 
-      var cDx = _tgtArr[0] - _eyeArr[0], cDz = _tgtArr[2] - _eyeArr[2];
-      var cLen = Math.hypot(cDx, cDz) || 1;
-      var fX = cDx / cLen, fZ = cDz / cLen;
-
-      if (uiScreen === "podium" && podiumSorted.length >= 3) {
-        var ftP = track[FINISH_IDX];
-        var fRyP = Math.atan2(-ftP.tx, -ftP.tz);
-        drawMesh(podiumBaseMesh, vp, ftP.x, 0, ftP.z, 0, fRyP, 0, 1, 1, 1, _whiteCol, null, false);
-        var podOffsets = [[0, 1.12, 0], [-3.6, 0.72, 0.4], [3.6, 0.42, 0.6]];
-        for (var pdi = 0; pdi < 3; pdi++) {
-          var po = podOffsets[pdi];
-          var rxW = ftP.x + ftP.nx * po[0] + ftP.tx * po[2], rzW = ftP.z + ftP.nz * po[0] + ftP.tz * po[2];
-          fillModelMat(_mBuf, rxW, po[1], rzW, 0, fRyP, 0, 1, 1, 1);
-          drawF1Car(vp, podiumSorted[pdi], _mBuf);
-        }
-      } else if (uiScreen !== "main" && uiScreen !== "settings") {
-        for (var ci = 0; ci < allCars.length; ci++) {
-          var carObj = allCars[ci];
-          var cdx = carObj.x - _eyeArr[0], cdz = carObj.z - _eyeArr[2];
-          var cDist2 = cdx * cdx + cdz * cdz;
-          if (cDist2 < 28900 && (cdx * fX + cdz * fZ > -14 || cDist2 < 225)) drawF1Car(vp, carObj, null);
-        }
-      }
-
-      for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
-        var bSeg = track[PIT_BOX_SEGS[cSlot]];
-        var crdx = bSeg.x - _eyeArr[0], crdz = bSeg.z - _eyeArr[2];
-        if (crdx * crdx + crdz * crdz > 14400 || crdx * fX + crdz * fZ < -18) continue;
-        var boxCar = null;
-        for (var kci = 0; kci < allCars.length; kci++) {
-          if (allCars[kci].pitBoxIdx === cSlot) { boxCar = allCars[kci]; break; }
-        }
-        var pa = boxCar ? boxCar.pitAnim : 0;
-        var isMenuCheer = (uiScreen === "main" && cSlot === getPlayerPitSlot() && menuCrewCheer > 0);
-        var shift = isMenuCheer ? Math.sin(tSec * 10) * 0.25 : pa * 1.15;
-        var bobY = isMenuCheer ? Math.abs(Math.sin(tSec * 16)) * 0.42 : (pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03);
-        drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(teamCrewRight[cSlot], vp, -bSeg.nx * shift, bobY, -bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-      }
-
-      for (var fi = 0; fi < flyingParts.length; fi++) {
-        var fp = flyingParts[fi];
-        var fdx = fp.x - _eyeArr[0], fdz = fp.z - _eyeArr[2];
-        if (fdx * fdx + fdz * fdz < 14400 && fdx * fX + fdz * fZ > -10) {
-          drawMesh(cubeMesh, vp, fp.x, fp.y, fp.z, fp.rx, fp.ry, fp.rz, fp.sx, fp.sy, fp.sz, fp.col, null, false);
-        }
-      }
-
-      for (var wai = 0; wai < worldAnimList.length; wai++) {
-        var wo = worldAnimList[wai];
-        var wdx = wo.x - _eyeArr[0], wdz = wo.z - _eyeArr[2];
-        var wd2 = wdx * wdx + wdz * wdz;
-        var maxWd2 = wo.cullD2 || 36100;
-        if (wd2 > maxWd2 || (wdx * fX + wdz * fZ < -26 && wd2 > 576)) continue;
-        var wm = wo.type === "shark" ? sharkMesh : (wo.mesh === "shuttle" ? shuttleMesh : (wo.mesh === "gull" ? gullMesh : (wo.type === "fly" ? chopperMesh : (wo.mesh === "jelly" ? jellyMesh : (wo.mesh === "balloon" ? balloonMesh : (wo.mesh === "oct" ? octMesh : (wo.mesh === "cone" ? coneMesh : (wo.mesh === "arch" ? archMesh : (wo.mesh === "prings" ? pulsarRingMesh : (wo.mesh === "rotor" ? rotorMesh : (wo.mesh === "sail" ? sailMesh : (wo.mesh === "ring" ? highlightRingMesh : spherePartMesh))))))))))));
-        var wRy = wo.ryFixed !== undefined ? wo.ryFixed : ((wo.type === "spin" || wo.type === "tumble") ? wo.phase : (wo.ry || 0));
-        var wRz = wo.ryFixed !== undefined ? wo.phase : (wo.tiltZ || 0);
-        drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, wRz, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false, 1.0, wo.envMode || 0);
-      }
-
-      drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-      drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbA, circR.curbAE, false);
-      drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbB, null, false);
-      var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
-      var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
-      drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim], null, true, 1.0, roadEnv);
-      var pTCol = getTeamSwatch().col;
-      var pGlow = 0.42 + 0.32 * Math.sin(tSec * 4.5);
-      drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim * 0.94, circR.roadCol[1] * rainDim * 0.94, circR.roadCol[2] * rainDim * 0.94], null, true, 1.0, roadEnv);
-      if (pitStripMesh) drawMesh(pitStripMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, pTCol, [pTCol[0] * pGlow, pTCol[1] * pGlow, pTCol[2] * pGlow], false);
-      drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
-
-      var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
-      if (career.gfxQuality > 0) {
-        drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(standsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(lightsBulbsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.48, 0.2], false);
-        drawMesh(lightsPolesMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        if (envSolidMesh) drawMesh(envSolidMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        if (envShaderMesh) drawMesh(envShaderMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, shMode === 2 ? [0.55, 0.22, 0.02] : (shMode === 3 ? [0.40, 0.12, 0.01] : null), false, 1.0, shMode);
-        if (envGlowMesh) drawMesh(envGlowMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.glowEm, false);
-        if (envFarMesh) drawMesh(envFarMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
-      }
-
-      if (gMode === "plasma") {
-        drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.42, 0.18, 0.02], false, 1.0, 2);
-      } else if (gMode === "void_hex") {
-        var isQuant = (circR.id === "quantum");
-        drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, isQuant ? [0.42, 0.12, 0.65] : [0.12, 0.05, 0.25], false, 1.0, 4);
-      } else if (gMode !== "void_stars") {
-        _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
-        drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _ptCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
-        var baseMode = gMode === "water_submerged" ? 1 : (circR.id === "volcano" ? 3 : 0);
-        drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false, 1.0, baseMode);
-      }
-
-      if (particles.length > 0 && dynPtMesh) {
-        var maxP = Math.floor(dynPtMesh.posArr.length / 18);
-        var pCount = Math.min(particles.length, maxP);
-        var pArr = dynPtMesh.posArr, cArr = dynPtMesh.colArr;
-        for (var pi = 0; pi < pCount; pi++) {
-          var pt = particles[pi];
-          var o = pi * 18;
-          var px = pt.x, py = pt.y, pz = pt.z, s = pt.size * 0.52;
-          var pr = Math.min(1, pt.r * 1.2), pg = Math.min(1, pt.g * 1.2), pb = Math.min(1, pt.b * 1.2);
-          pArr[o] = px; pArr[o + 1] = py + s; pArr[o + 2] = pz;
-          pArr[o + 3] = px + s; pArr[o + 4] = py; pArr[o + 5] = pz;
-          pArr[o + 6] = px; pArr[o + 7] = py; pArr[o + 8] = pz + s;
-          pArr[o + 9] = px - s; pArr[o + 10] = py; pArr[o + 11] = pz;
-          pArr[o + 12] = px; pArr[o + 13] = py; pArr[o + 14] = pz - s;
-          pArr[o + 15] = px; pArr[o + 16] = py - s; pArr[o + 17] = pz;
-          for (var cv = 0; cv < 18; cv += 3) { cArr[o + cv] = pr; cArr[o + cv + 1] = pg; cArr[o + cv + 2] = pb; }
-        }
-        if (vaoExt) vaoExt.bindVertexArrayOES(null);
-        lastMesh = null;
-        gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.posBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, pArr.subarray(0, pCount * 18));
-        gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.colBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, cArr.subarray(0, pCount * 18));
-        _ptEm[0] = 0.14; _ptEm[1] = 0.14; _ptEm[2] = 0.14;
-        drawMesh(dynPtMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, _ptEm, false, 1.0, _forceEnvMode, pCount * 24);
-      }
-
-      var aCircId = circR.id;
-      if (career.gfxQuality > 0 && ambientFieldMesh && (aCircId === "sakura" || aCircId === "alps" || aCircId === "ocean" || aCircId === "volcano" || aCircId === "sun" || aCircId === "sahara" || aCircId === "canyon" || aCircId === "quantum" || aCircId === "space")) {
-        if (aCircId === "sakura") { _ptCol[0] = 0.99; _ptCol[1] = 0.68; _ptCol[2] = 0.84; }
-        else if (aCircId === "alps") { _ptCol[0] = 0.96; _ptCol[1] = 0.98; _ptCol[2] = 1.0; }
-        else if (aCircId === "ocean") { _ptCol[0] = 0.74; _ptCol[1] = 0.97; _ptCol[2] = 1.0; }
-        else if (aCircId === "volcano" || aCircId === "sun") { _ptCol[0] = 1.0; _ptCol[1] = 0.72; _ptCol[2] = 0.16; }
-        else if (aCircId === "sahara" || aCircId === "canyon") { _ptCol[0] = 0.92; _ptCol[1] = 0.70; _ptCol[2] = 0.34; }
-        else { _ptCol[0] = 0.65; _ptCol[1] = 0.88; _ptCol[2] = 1.0; }
-        var hasAmbEm = (aCircId === "volcano" || aCircId === "sun" || aCircId === "ocean" || aCircId === "quantum" || aCircId === "space");
-        if (hasAmbEm) { _ptEm[0] = _ptCol[0] * 0.55; _ptEm[1] = _ptCol[1] * 0.55; _ptEm[2] = _ptCol[2] * 0.55; }
-        var dirSign = (aCircId === "ocean" || aCircId === "volcano" || aCircId === "sun") ? -1 : 1;
-        var aRate = aCircId === "ocean" ? 3.2 : ((aCircId === "volcano" || aCircId === "sun") ? 3.6 : ((aCircId === "sahara" || aCircId === "canyon") ? 0.6 : 2.1));
-        var scrollY = ((tSec * aRate * dirSign) % 22 + 22) % 22;
-        var windX = Math.sin(tSec * 0.45) * 1.4, windZ = Math.cos(tSec * 0.35) * 1.4;
-        drawMesh(ambientFieldMesh, vp, _eyeArr[0] + windX, _eyeArr[1] + 16 - scrollY, _eyeArr[2] + windZ, 0, 0, 0, 1, 1, 1, _ptCol, hasAmbEm ? _ptEm : null, false);
-        drawMesh(ambientFieldMesh, vp, _eyeArr[0] + windX, _eyeArr[1] - 6 - scrollY, _eyeArr[2] + windZ, 0, 0, 0, 1, 1, 1, _ptCol, hasAmbEm ? _ptEm : null, false);
-      }
-
-      if (activeExplosions.length > 0) {
-        gl.enable(gl.BLEND);
-        gl.depthMask(false);
-        for (var ei = 0; ei < activeExplosions.length; ei++) {
-          var ex = activeExplosions[ei];
-          var prog = Math.min(1, ex.age / ex.maxAge);
-          var fireScale = 1.4 + Math.sin(prog * Math.PI) * 5.2;
-          var coreScale = Math.max(0.1, (1 - prog * 1.15) * 3.1);
-          var fireAlpha = Math.max(0, 1 - prog);
-          drawMesh(spherePartMesh, vp, ex.x, ex.y + prog * 2.2, ex.z, 0, prog * 3, 0, fireScale, fireScale * 0.92, fireScale, [1.0, 0.42, 0.06], [0.95, 0.28, 0.02], false, fireAlpha * 0.85);
-          if (coreScale > 0.2) {
-            drawMesh(spherePartMesh, vp, ex.x, ex.y + 0.35 + prog * 1.1, ex.z, 0, -prog * 4, 0, coreScale, coreScale, coreScale, [1.0, 0.96, 0.65], [1.0, 0.92, 0.45], false, fireAlpha);
+          if (uiScreen === "podium" && podiumSorted.length >= 3) {
+            var ftP = track[FINISH_IDX];
+            var fRyP = Math.atan2(-ftP.tx, -ftP.tz);
+            drawMesh(podiumBaseMesh, vp, ftP.x, 0, ftP.z, 0, fRyP, 0, 1, 1, 1, _whiteCol, null, false);
+            var podOffsets = [[0, 1.12, 0], [-3.6, 0.72, 0.4], [3.6, 0.42, 0.6]];
+            for (var pdi = 0; pdi < 3; pdi++) {
+              var po = podOffsets[pdi];
+              var rxW = ftP.x + ftP.nx * po[0] + ftP.tx * po[2], rzW = ftP.z + ftP.nz * po[0] + ftP.tz * po[2];
+              fillModelMat(_mBuf, rxW, po[1], rzW, 0, fRyP, 0, 1, 1, 1);
+              drawF1Car(vp, podiumSorted[pdi], _mBuf);
+            }
+          } else if (uiScreen !== "main" && uiScreen !== "settings") {
+            for (var ci = 0; ci < allCars.length; ci++) {
+              var carObj = allCars[ci];
+              var cdx = carObj.x - _eyeArr[0], cdz = carObj.z - _eyeArr[2];
+              var cDist2 = cdx * cdx + cdz * cdz;
+              if (cDist2 < 28900 && (cdx * fX + cdz * fZ > -14 || cDist2 < 225)) drawF1Car(vp, carObj, null);
+            }
           }
-          var ringScale = 1.5 + prog * 16.0;
-          drawMesh(highlightRingMesh, vp, ex.x, ex.y + 0.15, ex.z, 0, 0, 0, ringScale, 0.45, ringScale, [1.0, 0.65, 0.16], [0.85, 0.36, 0.04], false, fireAlpha * 0.72);
+
+          for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
+            var bSeg = track[PIT_BOX_SEGS[cSlot]];
+            var crdx = bSeg.x - _eyeArr[0], crdz = bSeg.z - _eyeArr[2];
+            if (crdx * crdx + crdz * crdz > 14400 || crdx * fX + crdz * fZ < -18) continue;
+            var boxCar = null;
+            for (var kci = 0; kci < allCars.length; kci++) {
+              if (allCars[kci].pitBoxIdx === cSlot) { boxCar = allCars[kci]; break; }
+            }
+            var pa = boxCar ? boxCar.pitAnim : 0;
+            var isMenuCheer = (uiScreen === "main" && cSlot === getPlayerPitSlot() && menuCrewCheer > 0);
+            var shift = isMenuCheer ? Math.sin(tSec * 10) * 0.25 : pa * 1.15;
+            var bobY = isMenuCheer ? Math.abs(Math.sin(tSec * 16)) * 0.42 : (pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03);
+            drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            drawMesh(teamCrewRight[cSlot], vp, -bSeg.nx * shift, bobY, -bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+          }
+
+          for (var fi = 0; fi < flyingParts.length; fi++) {
+            var fp = flyingParts[fi];
+            var fdx = fp.x - _eyeArr[0], fdz = fp.z - _eyeArr[2];
+            if (fdx * fdx + fdz * fdz < 14400 && fdx * fX + fdz * fZ > -10) {
+              drawMesh(cubeMesh, vp, fp.x, fp.y, fp.z, fp.rx, fp.ry, fp.rz, fp.sx, fp.sy, fp.sz, fp.col, null, false);
+            }
+          }
+
+          for (var wai = 0; wai < worldAnimList.length; wai++) {
+            var wo = worldAnimList[wai];
+            var wdx = wo.x - _eyeArr[0], wdz = wo.z - _eyeArr[2];
+            var wd2 = wdx * wdx + wdz * wdz;
+            var maxWd2 = wo.cullD2 || 36100;
+            if (wd2 > maxWd2 || (wdx * fX + wdz * fZ < -26 && wd2 > 576)) continue;
+            var wm = wo.type === "shark" ? sharkMesh : (wo.mesh === "shuttle" ? shuttleMesh : (wo.mesh === "gull" ? gullMesh : (wo.type === "fly" ? chopperMesh : (wo.mesh === "jelly" ? jellyMesh : (wo.mesh === "balloon" ? balloonMesh : (wo.mesh === "oct" ? octMesh : (wo.mesh === "cone" ? coneMesh : (wo.mesh === "arch" ? archMesh : (wo.mesh === "prings" ? pulsarRingMesh : (wo.mesh === "rotor" ? rotorMesh : (wo.mesh === "sail" ? sailMesh : (wo.mesh === "ring" ? highlightRingMesh : spherePartMesh))))))))))));
+            var wRy = wo.ryFixed !== undefined ? wo.ryFixed : ((wo.type === "spin" || wo.type === "tumble") ? wo.phase : (wo.ry || 0));
+            var wRz = wo.ryFixed !== undefined ? wo.phase : (wo.tiltZ || 0);
+            drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, wRz, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false, 1.0, wo.envMode || 0);
+          }
+
+          drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+          drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbA, circR.curbAE, false);
+          drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbB, null, false);
+          var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
+          var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
+          drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim], null, true, 1.0, roadEnv);
+          var pTCol = getTeamSwatch().col;
+          var pGlow = 0.42 + 0.32 * Math.sin(tSec * 4.5);
+          drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim * 0.94, circR.roadCol[1] * rainDim * 0.94, circR.roadCol[2] * rainDim * 0.94], null, true, 1.0, roadEnv);
+          if (pitStripMesh) drawMesh(pitStripMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, pTCol, [pTCol[0] * pGlow, pTCol[1] * pGlow, pTCol[2] * pGlow], false);
+          drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
+
+          var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
+          if (career.gfxQuality > 0) {
+            drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            drawMesh(standsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            drawMesh(lightsBulbsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.48, 0.2], false);
+            drawMesh(lightsPolesMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            if (envSolidMesh) drawMesh(envSolidMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            if (envShaderMesh) drawMesh(envShaderMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, shMode === 2 ? [0.55, 0.22, 0.02] : (shMode === 3 ? [0.40, 0.12, 0.01] : null), false, 1.0, shMode);
+            if (envGlowMesh) drawMesh(envGlowMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.glowEm, false);
+            if (envFarMesh) drawMesh(envFarMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
+          }
+
+          if (gMode === "plasma") {
+            drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.42, 0.18, 0.02], false, 1.0, 2);
+          } else if (gMode === "void_hex") {
+            var isQuant = (circR.id === "quantum");
+            drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, isQuant ? [0.42, 0.12, 0.65] : [0.12, 0.05, 0.25], false, 1.0, 4);
+          } else if (gMode !== "void_stars") {
+            _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
+            drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _ptCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
+            var baseMode = gMode === "water_submerged" ? 1 : (circR.id === "volcano" ? 3 : 0);
+            drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false, 1.0, baseMode);
+          }
+
+          if (particles.length > 0 && dynPtMesh) {
+            var maxP = Math.floor(dynPtMesh.posArr.length / 18);
+            var pCount = Math.min(particles.length, maxP);
+            var pArr = dynPtMesh.posArr, cArr = dynPtMesh.colArr;
+            for (var pi = 0; pi < pCount; pi++) {
+              var pt = particles[pi];
+              var o = pi * 18;
+              var px = pt.x, py = pt.y, pz = pt.z, s = pt.size * 0.52;
+              var pr = Math.min(1, pt.r * 1.2), pg = Math.min(1, pt.g * 1.2), pb = Math.min(1, pt.b * 1.2);
+              pArr[o] = px; pArr[o + 1] = py + s; pArr[o + 2] = pz;
+              pArr[o + 3] = px + s; pArr[o + 4] = py; pArr[o + 5] = pz;
+              pArr[o + 6] = px; pArr[o + 7] = py; pArr[o + 8] = pz + s;
+              pArr[o + 9] = px - s; pArr[o + 10] = py; pArr[o + 11] = pz;
+              pArr[o + 12] = px; pArr[o + 13] = py; pArr[o + 14] = pz - s;
+              pArr[o + 15] = px; pArr[o + 16] = py - s; pArr[o + 17] = pz;
+              for (var cv = 0; cv < 18; cv += 3) { cArr[o + cv] = pr; cArr[o + cv + 1] = pg; cArr[o + cv + 2] = pb; }
+            }
+            if (vaoExt) vaoExt.bindVertexArrayOES(null);
+            lastMesh = null;
+            gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.posBuf);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, pArr.subarray(0, pCount * 18));
+            gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.colBuf);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, cArr.subarray(0, pCount * 18));
+            _ptEm[0] = 0.14; _ptEm[1] = 0.14; _ptEm[2] = 0.14;
+            drawMesh(dynPtMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, _ptEm, false, 1.0, _forceEnvMode, pCount * 24);
+          }
+
+          var aCircId = circR.id;
+          if (career.gfxQuality > 0 && ambientFieldMesh && (aCircId === "sakura" || aCircId === "alps" || aCircId === "ocean" || aCircId === "volcano" || aCircId === "sun" || aCircId === "sahara" || aCircId === "canyon" || aCircId === "quantum" || aCircId === "space")) {
+            if (aCircId === "sakura") { _ptCol[0] = 0.99; _ptCol[1] = 0.68; _ptCol[2] = 0.84; }
+            else if (aCircId === "alps") { _ptCol[0] = 0.96; _ptCol[1] = 0.98; _ptCol[2] = 1.0; }
+            else if (aCircId === "ocean") { _ptCol[0] = 0.74; _ptCol[1] = 0.97; _ptCol[2] = 1.0; }
+            else if (aCircId === "volcano" || aCircId === "sun") { _ptCol[0] = 1.0; _ptCol[1] = 0.72; _ptCol[2] = 0.16; }
+            else if (aCircId === "sahara" || aCircId === "canyon") { _ptCol[0] = 0.92; _ptCol[1] = 0.70; _ptCol[2] = 0.34; }
+            else { _ptCol[0] = 0.65; _ptCol[1] = 0.88; _ptCol[2] = 1.0; }
+            var hasAmbEm = (aCircId === "volcano" || aCircId === "sun" || aCircId === "ocean" || aCircId === "quantum" || aCircId === "space");
+            if (hasAmbEm) { _ptEm[0] = _ptCol[0] * 0.55; _ptEm[1] = _ptCol[1] * 0.55; _ptEm[2] = _ptCol[2] * 0.55; }
+            var dirSign = (aCircId === "ocean" || aCircId === "volcano" || aCircId === "sun") ? -1 : 1;
+            var aRate = aCircId === "ocean" ? 3.2 : ((aCircId === "volcano" || aCircId === "sun") ? 3.6 : ((aCircId === "sahara" || aCircId === "canyon") ? 0.6 : 2.1));
+            var scrollY = ((tSec * aRate * dirSign) % 22 + 22) % 22;
+            var windX = Math.sin(tSec * 0.45) * 1.4, windZ = Math.cos(tSec * 0.35) * 1.4;
+            drawMesh(ambientFieldMesh, vp, _eyeArr[0] + windX, _eyeArr[1] + 16 - scrollY, _eyeArr[2] + windZ, 0, 0, 0, 1, 1, 1, _ptCol, hasAmbEm ? _ptEm : null, false);
+            drawMesh(ambientFieldMesh, vp, _eyeArr[0] + windX, _eyeArr[1] - 6 - scrollY, _eyeArr[2] + windZ, 0, 0, 0, 1, 1, 1, _ptCol, hasAmbEm ? _ptEm : null, false);
+          }
+
+          if (activeExplosions.length > 0) {
+            gl.enable(gl.BLEND);
+            gl.depthMask(false);
+            for (var ei = 0; ei < activeExplosions.length; ei++) {
+              var ex = activeExplosions[ei];
+              var prog = Math.min(1, ex.age / ex.maxAge);
+              var fireScale = 1.4 + Math.sin(prog * Math.PI) * 5.2;
+              var coreScale = Math.max(0.1, (1 - prog * 1.15) * 3.1);
+              var fireAlpha = Math.max(0, 1 - prog);
+              drawMesh(spherePartMesh, vp, ex.x, ex.y + prog * 2.2, ex.z, 0, prog * 3, 0, fireScale, fireScale * 0.92, fireScale, [1.0, 0.42, 0.06], [0.95, 0.28, 0.02], false, fireAlpha * 0.85);
+              if (coreScale > 0.2) {
+                drawMesh(spherePartMesh, vp, ex.x, ex.y + 0.35 + prog * 1.1, ex.z, 0, -prog * 4, 0, coreScale, coreScale, coreScale, [1.0, 0.96, 0.65], [1.0, 0.92, 0.45], false, fireAlpha);
+              }
+              var ringScale = 1.5 + prog * 16.0;
+              drawMesh(highlightRingMesh, vp, ex.x, ex.y + 0.15, ex.z, 0, 0, 0, ringScale, 0.45, ringScale, [1.0, 0.65, 0.16], [0.85, 0.36, 0.04], false, fireAlpha * 0.72);
+            }
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+          }
+
+          if (gMode === "water_submerged") {
+            gl.enable(gl.BLEND);
+            gl.depthMask(false);
+            gl.disable(gl.CULL_FACE);
+            drawMesh(waterRoofMesh, vp, 0, Math.sin(tSec * 1.1) * 0.25, 0, 0, 0, 0, 1, 1, 1, [0.16, 0.78, 0.92], [0.06, 0.30, 0.38], false, 0.36, 1);
+            if (envWaterMesh) drawMesh(envWaterMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.52, 0.92, 0.98], [0.18, 0.45, 0.55], false, 0.14, 1);
+            gl.enable(gl.CULL_FACE);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+          }
+
+          if (pitBeaconMesh && (uiScreen === "race" || (uiScreen === "main" && menuCamBlend > 0.08))) {
+            var pbP = track[PIT_BOX_SEGS[getPlayerPitSlot()]];
+            var pbx = pbP.x + pbP.nx * (ROAD_HALF + 5.1), pbz = pbP.z + pbP.nz * (ROAD_HALF + 5.1);
+            var bCol = getTeamSwatch().col;
+            var bPulse = 0.55 + 0.35 * Math.sin(tSec * 5.0);
+            gl.enable(gl.BLEND);
+            gl.depthMask(false);
+            gl.disable(gl.CULL_FACE);
+            drawMesh(pitBeaconMesh, vp, pbx, 0, pbz, 0, Math.atan2(-pbP.tx, -pbP.tz), 0, 1, 1, 1, bCol, [bCol[0] * bPulse, bCol[1] * bPulse, bCol[2] * bPulse], false, 0.32);
+            var ringS = 2.6 + 0.35 * Math.sin(tSec * 6.0);
+            drawMesh(highlightRingMesh, vp, pbx, 0.14, pbz, 0, tSec * 2.2, 0, ringS, 1.0, ringS, bCol, [bCol[0] * 0.85, bCol[1] * 0.85, bCol[2] * 0.85], false, 0.72);
+            gl.enable(gl.CULL_FACE);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+          }
+
+          if (weatherState === "rain" && uiScreen === "race" && circR.id !== "ocean" && circR.id !== "sun" && circR.id !== "space") {
+            gl.enable(gl.BLEND);
+            gl.depthMask(false);
+            var fallY = (tSec * 28) % 18;
+            drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY + 8, _eyeArr[2], 0, 0, 0, 1, 1, 1, [0.76, 0.90, 1.0], [0.22, 0.34, 0.45], false, 0.44);
+            drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY - 10, _eyeArr[2], 0, 0, 0, 1, 1, 1, [0.76, 0.90, 1.0], [0.22, 0.34, 0.45], false, 0.44);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+          }
+          if (doBubbles) projectBubbles(vp, glCanvas.clientWidth || window.innerWidth, glCanvas.clientHeight || window.innerHeight);
+          gl.disable(gl.SCISSOR_TEST);
+        };
+
+        var isSplitRender = !!(career.twoPlayer && player2Car && uiScreen === "race" && state !== "intro");
+        if (isSplitRender) {
+          var vSplit = career.splitLayout !== "h";
+          var halfW = Math.floor(w * 0.5), halfH = Math.floor(h * 0.5);
+          var c1Car = playerCar.finished && !player2Car.finished ? player2Car : ((state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar);
+          var f1 = setupDriveCam(c1Car, keys, playerCar.camShake || camShake, vSplit ? halfW / Math.max(1, h) : w / Math.max(1, h - halfH));
+          renderSceneView(0, vSplit ? 0 : halfH, vSplit ? halfW : w, vSplit ? h : (h - halfH), f1, false);
+          var c2Car = player2Car.finished && !playerCar.finished ? playerCar : ((state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : player2Car);
+          var f2 = setupDriveCam(c2Car, keys2, player2Car.camShake || 0, vSplit ? (w - halfW) / Math.max(1, h) : w / Math.max(1, halfH));
+          renderSceneView(vSplit ? halfW : 0, 0, vSplit ? (w - halfW) : w, vSplit ? h : halfH, f2, false);
+        } else {
+          var camCar = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
+          if (uiScreen === "race" && state !== "intro") fovDeg = setupDriveCam(camCar, keys, camShake, w / Math.max(1, h));
+          if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
+          renderSceneView(0, 0, w, h, fovDeg, uiScreen === "race" && !career.twoPlayer);
         }
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
-      }
-
-      if (gMode === "water_submerged") {
-        gl.enable(gl.BLEND);
-        gl.depthMask(false);
-        gl.disable(gl.CULL_FACE);
-        drawMesh(waterRoofMesh, vp, 0, Math.sin(tSec * 1.1) * 0.25, 0, 0, 0, 0, 1, 1, 1, [0.16, 0.78, 0.92], [0.06, 0.30, 0.38], false, 0.36, 1);
-        if (envWaterMesh) drawMesh(envWaterMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.52, 0.92, 0.98], [0.18, 0.45, 0.55], false, 0.14, 1);
-        gl.enable(gl.CULL_FACE);
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
-      }
-
-      if (pitBeaconMesh && (uiScreen === "race" || (uiScreen === "main" && menuCamBlend > 0.08))) {
-        var pbP = track[PIT_BOX_SEGS[getPlayerPitSlot()]];
-        var pbx = pbP.x + pbP.nx * (ROAD_HALF + 5.1), pbz = pbP.z + pbP.nz * (ROAD_HALF + 5.1);
-        var bCol = getTeamSwatch().col;
-        var bPulse = 0.55 + 0.35 * Math.sin(tSec * 5.0);
-        gl.enable(gl.BLEND);
-        gl.depthMask(false);
-        gl.disable(gl.CULL_FACE);
-        drawMesh(pitBeaconMesh, vp, pbx, 0, pbz, 0, Math.atan2(-pbP.tx, -pbP.tz), 0, 1, 1, 1, bCol, [bCol[0] * bPulse, bCol[1] * bPulse, bCol[2] * bPulse], false, 0.32);
-        var ringS = 2.6 + 0.35 * Math.sin(tSec * 6.0);
-        drawMesh(highlightRingMesh, vp, pbx, 0.14, pbz, 0, tSec * 2.2, 0, ringS, 1.0, ringS, bCol, [bCol[0] * 0.85, bCol[1] * 0.85, bCol[2] * 0.85], false, 0.72);
-        gl.enable(gl.CULL_FACE);
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
-      }
-
-      if (weatherState === "rain" && uiScreen === "race" && circR.id !== "ocean" && circR.id !== "sun" && circR.id !== "space") {
-        gl.enable(gl.BLEND);
-        gl.depthMask(false);
-        var fallY = (tSec * 28) % 18;
-        drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY + 8, _eyeArr[2], 0, 0, 0, 1, 1, 1, [0.76, 0.90, 1.0], [0.22, 0.34, 0.45], false, 0.44);
-        drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY - 10, _eyeArr[2], 0, 0, 0, 1, 1, 1, [0.76, 0.90, 1.0], [0.22, 0.34, 0.45], false, 0.44);
-        gl.depthMask(true);
-        gl.disable(gl.BLEND);
-      }
-      projectBubbles(vp, glCanvas.clientWidth || window.innerWidth, glCanvas.clientHeight || window.innerHeight);
     }
   }
 
@@ -7589,6 +9376,11 @@
   podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
+  if (btnTwoPlayer) btnTwoPlayer.addEventListener("click", function () { ensureAudio(); openQrLobby(); });
+  if (qrRowSplit) qrRowSplit.addEventListener("click", function () { ensureAudio(); career.splitLayout = career.splitLayout === "h" ? "v" : "h"; saveCareer(); updateSplitBodyClasses(); renderQrUI(); });
+  if (qrRowMode) qrRowMode.addEventListener("click", function () { ensureAudio(); career.twoPlayer = !career.twoPlayer; saveCareer(); updateSplitBodyClasses(); renderQrUI(); refreshMainUI(); });
+  if (qrBtnStart) qrBtnStart.addEventListener("click", function () { ensureAudio(); career.twoPlayer = true; saveCareer(); updateSplitBodyClasses(); startRace(false); });
+  if (qrBtnBack) qrBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
 
   document.addEventListener("keydown", function (e) {
     var code = e.keyCode || e.which, key = e.key || "";
@@ -7599,16 +9391,39 @@
       return;
     }
 
+    if (uiScreen === "qr") {
+      if (key === "ArrowUp" || code === 38) { e.preventDefault(); qrRowIdx = (qrRowIdx + 3) % 4; renderQrUI(); }
+      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); qrRowIdx = (qrRowIdx + 1) % 4; renderQrUI(); }
+      else if (key === "ArrowLeft" || code === 37 || key === "ArrowRight" || code === 39) {
+        e.preventDefault();
+        if (qrRowIdx === 0) qrRowSplit.click();
+        else if (qrRowIdx === 1) qrRowMode.click();
+        else qrRowIdx = qrRowIdx === 2 ? 3 : 2, renderQrUI();
+      } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
+        e.preventDefault(); ensureAudio();
+        if (qrRowIdx === 0) qrRowSplit.click();
+        else if (qrRowIdx === 1) qrRowMode.click();
+        else if (qrRowIdx === 2) qrBtnStart.click();
+        else qrBtnBack.click();
+      } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
+        e.preventDefault(); qrBtnBack.click();
+      }
+      return;
+    }
+
     if (uiScreen === "main") {
       var curAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
+      if (key === "8" || code === 56 || code === 104) {
+        e.preventDefault(); ensureAudio(); openQrLobby(); return;
+      }
       if (key === "ArrowUp" || code === 38) {
         e.preventDefault();
-        mainIdx = (mainIdx + mainBtns.length - 1) % mainBtns.length;
+        mainIdx = (mainIdx + 4) % 5;
         if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowDown" || code === 40) {
         e.preventDefault();
-        mainIdx = (mainIdx + 1) % mainBtns.length;
+        mainIdx = (mainIdx + 1) % 5;
         if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowLeft" || code === 37) {
@@ -7618,7 +9433,9 @@
         if (mainIdx === 0) { e.preventDefault(); stepMainWorld(1); }
         else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(1); }
       } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
-        e.preventDefault(); ensureAudio(); mainBtns[mainIdx].click();
+        e.preventDefault(); ensureAudio();
+        if (mainIdx === 4 && btnTwoPlayer) btnTwoPlayer.click();
+        else if (mainBtns[mainIdx]) mainBtns[mainIdx].click();
       }
       return;
     }
@@ -7699,22 +9516,24 @@
     }
 
     if (uiScreen === "settings") {
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + 8) % 9; if (settingsSub || settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % 9; if (settingsSub || settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
+      var sTot = settingsSub ? 9 : 11;
+      var sMaxOpt = settingsSub ? 8 : 10;
+      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + sTot - 1) % sTot; if (settingsSub || settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
+      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % sTot; if (settingsSub || settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
       else if (key === "ArrowLeft" || code === 37) {
         e.preventDefault();
         if (!settingsSub && settingsIdx === 7) { if (resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
-        else if ((settingsSub || settingsIdx !== 6) && settingsIdx < 8) adjustSetting(-1);
+        else if ((settingsSub || settingsIdx !== 6) && settingsIdx < sMaxOpt) adjustSetting(-1);
       } else if (key === "ArrowRight" || code === 39) {
         e.preventDefault();
         if (!settingsSub && settingsIdx === 7) { if (resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
         else if (!settingsSub && settingsIdx === 6) { ensureAudio(); openSoundSubmenu(); }
-        else if (settingsIdx < 8) adjustSetting(1);
+        else if (settingsIdx < sMaxOpt) adjustSetting(1);
       } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
         if (!settingsSub && settingsIdx === 6) openSoundSubmenu();
         else if (!settingsSub && settingsIdx === 7) confirmOrResetCareer();
-        else if (settingsIdx < 8) adjustSetting(1);
+        else if (settingsIdx < sMaxOpt) adjustSetting(1);
         else sBtnBack.click();
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
         e.preventDefault(); sBtnBack.click();
@@ -7780,6 +9599,12 @@
     else if (key === "ArrowRight" || code === 39 || key === "d" || key === "D") { e.preventDefault(); keys.right = true; }
     else if (key === "ArrowUp" || code === 38 || key === "w" || key === "W") { e.preventDefault(); keys.up = true; }
     else if (key === "ArrowDown" || code === 40 || key === "s" || key === "S") { e.preventDefault(); keys.down = true; }
+    else if (key === "j" || key === "J") { keys2.left = true; }
+    else if (key === "l" || key === "L") { keys2.right = true; }
+    else if (key === "i" || key === "I") { keys2.up = true; }
+    else if (key === "k" || key === "K") { keys2.down = true; }
+    else if (key === "u" || key === "U") { keys2.drift = true; }
+    else if (key === "o" || key === "O") { keys2.lookBack = true; }
     else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49 || code === 97) { e.preventDefault(); keys.drift = true; }
     else if (key === "Shift" || code === 16 || key === "2" || code === 50) { e.preventDefault(); keys.ers = true; }
     else if (key === "3" || code === 51 || code === 99 || key === "0" || code === 48 || code === 96 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") { e.preventDefault(); keys.lookBack = true; }
@@ -7800,6 +9625,12 @@
     else if (key === "ArrowRight" || code === 39 || key === "d" || key === "D") keys.right = false;
     else if (key === "ArrowUp" || code === 38 || key === "w" || key === "W") keys.up = false;
     else if (key === "ArrowDown" || code === 40 || key === "s" || key === "S") keys.down = false;
+    else if (key === "j" || key === "J") keys2.left = false;
+    else if (key === "l" || key === "L") keys2.right = false;
+    else if (key === "i" || key === "I") keys2.up = false;
+    else if (key === "k" || key === "K") keys2.down = false;
+    else if (key === "u" || key === "U") keys2.drift = false;
+    else if (key === "o" || key === "O") keys2.lookBack = false;
     else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49 || code === 97) keys.drift = false;
     else if (key === "Shift" || code === 16 || key === "2" || code === 50) keys.ers = false;
     else if (key === "3" || code === 51 || code === 99 || key === "0" || code === 48 || code === 96 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") keys.lookBack = false;
@@ -7826,6 +9657,7 @@
   resize();
   refreshMainUI();
   updateHUD();
+  if (career.twoPlayer) ensurePadHost();
   showScreen("main");
   window.requestAnimationFrame(lastLoop);
 })();
