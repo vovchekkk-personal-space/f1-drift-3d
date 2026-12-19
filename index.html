@@ -4612,8 +4612,8 @@
       var bx = pbTp.x + pbTp.nx * boxCenterLat, bz = pbTp.z + pbTp.nz * boxCenterLat;
 
       pushBoxTo(stP, stN, stU, stI, stC, bx, 0.035, bz, pbRy, 3.6, 0.02, 7.6, [0.13, 0.16, 0.22]);
-      pushBoxTo(stP, stN, stU, stI, stC, bx - pbTp.nx * 1.85, 0.045, bz, pbRy, 0.28, 0.03, 7.6, boxCol);
-      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.85, 0.045, bz, pbRy, 0.28, 0.03, 7.6, boxCol);
+      pushBoxTo(stP, stN, stU, stI, stC, bx - pbTp.nx * 1.85, 0.045, bz - pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
+      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.85, 0.045, bz + pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
       pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.tx * 3.8, 0.05, bz + pbTp.tz * 3.8, pbRy, 3.9, 0.035, 0.4, boxCol);
       pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 3.6, 2.2, bz + pbTp.nz * 3.6, pbRy, 0.35, 4.4, 0.35, [0.28, 0.32, 0.40]);
       pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.2, 4.2, bz + pbTp.nz * 1.2, pbRy, 5.2, 0.45, 0.55, boxCol);
@@ -6494,6 +6494,9 @@
           career.twoPlayer = true;
           if (padTransport) padTransport.send({ t: "ack" });
           if (firstConn) {
+            if (getP2TeamIdx() === getPlayerPitSlot()) {
+              career.p2TeamColor = (getPlayerPitSlot() + 1) % PAINT_SWATCHES.length;
+            }
             pStates[0].ready = false;
             pStates[1] = makePlayerUIState(1);
             pStates[1].pitPos = getP2PitSlot();
@@ -6513,6 +6516,9 @@
           career.twoPlayer = true;
           if (firstIn && padTransport) padTransport.send({ t: "ack" });
           if (firstIn) {
+            if (getP2TeamIdx() === getPlayerPitSlot()) {
+              career.p2TeamColor = (getPlayerPitSlot() + 1) % PAINT_SWATCHES.length;
+            }
             pStates[0].ready = false;
             pStates[1] = makePlayerUIState(1);
             pStates[1].pitPos = getP2PitSlot();
@@ -6860,10 +6866,7 @@
   }
 
   function getP2PitSlot() {
-    var p1Slot = getPlayerPitSlot();
-    var p2Slot = (getP2TeamIdx() * 3) % PIT_BOX_SEGS.length;
-    if (p2Slot === p1Slot) p2Slot = (p1Slot + 5) % PIT_BOX_SEGS.length;
-    return p2Slot;
+    return getP2TeamIdx() % PIT_BOX_SEGS.length;
   }
 
   function stepOwnedCar(curModel, delta) {
@@ -6901,11 +6904,14 @@
   }
 
   function stepPlayerTeamColor(pIdx, delta) {
-    if (pIdx === 1) {
-      career.p2TeamColor = (getP2TeamIdx() + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
-    } else {
-      career.teamColor = ((career.teamColor || 0) + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
-    }
+    var twoP = !!(career.twoPlayer && padConnected);
+    var countT = Math.min(PAINT_SWATCHES.length, TEAM_NAMES.length, PIT_BOX_SEGS.length);
+    var curT = pIdx === 1 ? getP2TeamIdx() : ((career.teamColor || 0) % countT + countT) % countT;
+    var otherT = pIdx === 1 ? ((career.teamColor || 0) % countT + countT) % countT : getP2TeamIdx();
+    var nextT = (curT + delta + countT) % countT;
+    if (twoP && nextT === otherT) nextT = (nextT + delta + countT) % countT;
+    if (pIdx === 1) career.p2TeamColor = nextT;
+    else career.teamColor = nextT;
     saveCareer();
     var activeSlot = getPlayerPitSlotByIdx(pIdx);
     if (pIdx === 0 && playerCar) playerCar.pitBoxIdx = activeSlot;
@@ -6992,6 +6998,8 @@
       pStates[0].ready = false;
       pStates[1].ready = false;
       pStates[1].screen = "main";
+    } else if (getP2TeamIdx() === getPlayerPitSlot()) {
+      career.p2TeamColor = (getPlayerPitSlot() + 1) % Math.min(PAINT_SWATCHES.length, TEAM_NAMES.length, PIT_BOX_SEGS.length);
     }
     if (pStates[0].mainIdx > 4) pStates[0].mainIdx = 0;
     if (pStates[1].mainIdx === 3 || pStates[1].mainIdx > 2) pStates[1].mainIdx = Math.min(2, pStates[1].mainIdx);
@@ -9866,7 +9874,7 @@
           var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
           var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
           drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim], null, true, 1.0, roadEnv);
-          var pTCol = getTeamSwatch().col;
+          var pTCol = getPlayerTeamSwatchByIdx(viewIdx).col;
           var pGlow = 0.42 + 0.32 * Math.sin(tSec * 4.5);
           drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim * 0.94, circR.roadCol[1] * rainDim * 0.94, circR.roadCol[2] * rainDim * 0.94], null, true, 1.0, roadEnv);
           if (pitStripMesh) drawMesh(pitStripMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, pTCol, [pTCol[0] * pGlow, pTCol[1] * pGlow, pTCol[2] * pGlow], false);
