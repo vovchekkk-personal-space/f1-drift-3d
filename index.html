@@ -4580,6 +4580,11 @@
     } else {
       if (!uvArr) uvArr = new Float32Array(vCnt * 2);
       var uvTyped = uvArr instanceof Float32Array ? uvArr : new Float32Array(uvArr);
+      if (uvTyped.length < vCnt * 2) {
+        var uvPad = new Float32Array(vCnt * 2);
+        uvPad.set(uvTyped);
+        uvTyped = uvPad;
+      }
       uvBuf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
       gl.bufferData(gl.ARRAY_BUFFER, uvTyped, gl.STATIC_DRAW);
@@ -4626,6 +4631,10 @@
 
   function mergeMeshes(parts) {
     var p = [], n = [], u = [], c = [], idx = [];
+    var hasAnyUv = false;
+    for (var pk = 0; pk < parts.length; pk++) {
+      if (parts[pk].mesh._raw && parts[pk].mesh._raw.u) { hasAnyUv = true; break; }
+    }
     for (var pi = 0; pi < parts.length; pi++) {
       var pt = parts[pi];
       var m = pt.mesh._raw;
@@ -4648,10 +4657,17 @@
         n.push(tnx / nl, tny / nl, tnz / nl);
         c.push(mc[vi] * col[0], mc[vi + 1] * col[1], mc[vi + 2] * col[2]);
       }
-      if (mu) { for (var ui = 0; ui < mu.length; ui++) u.push(mu[ui]); }
+      if (hasAnyUv) {
+        var uvNeed = (mp.length / 3) * 2;
+        if (mu && mu.length >= uvNeed) {
+          for (var ui = 0; ui < uvNeed; ui++) u.push(mu[ui]);
+        } else {
+          for (var ui2 = 0; ui2 < uvNeed; ui2++) u.push(0);
+        }
+      }
       for (var ii = 0; ii < mi.length; ii++) idx.push(base + mi[ii]);
     }
-    return createMesh(p, n, u.length ? u : null, idx, c, false);
+    return createMesh(p, n, hasAnyUv ? u : null, idx, c, false);
   }
 
   function disposeMesh(m) {
