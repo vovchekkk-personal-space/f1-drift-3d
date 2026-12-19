@@ -1628,6 +1628,8 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
   body.pad-mode .pad-screen { display: flex; }
   .pad-topbar {
@@ -1672,11 +1674,19 @@
     gap: 8px;
     padding: 12px;
     touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .pad-dpad-zone .pad-btn:not(#padJoyCenter) {
+    pointer-events: none;
   }
   .pad-right-zone {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    touch-action: none;
   }
   .pad-action-row {
     display: grid;
@@ -1706,13 +1716,15 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-    transition: transform 0.06s ease, background 0.06s ease, border-color 0.06s ease;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
   .pad-btn small {
     font-size: 10px;
     font-weight: 800;
     color: #94a3b8;
     letter-spacing: 0.04em;
+    pointer-events: none;
   }
   .pad-btn.ok-btn {
     background: linear-gradient(180deg, rgba(220, 38, 38, 0.92), rgba(153, 27, 27, 0.96));
@@ -2329,12 +2341,14 @@
     }
   }
 
+  var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
+
   function createPadTransport(roomId, isHost, handlers) {
     var topicC2H = "f1d3d_p2/" + roomId + "/c2h";
     var topicH2C = "f1d3d_p2/" + roomId + "/h2c";
     var sendTopic = isHost ? topicH2C : topicC2H;
     var recvTopic = isHost ? topicC2H : topicH2C;
-    var brokers = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
+    var brokers = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
     var brokerIdx = 0;
     var ws = null;
     var wsOpen = false;
@@ -2342,11 +2356,23 @@
     var pc = null;
     var dc = null;
     var dcOpen = false;
+    var pendingIce = [];
+    var remoteReady = false;
+    var clientSeen = false;
+    var rtcRetryTmr = null;
     var pingTmr = null;
     var closed = false;
     var rxBuf = new Uint8Array(0);
     var clientId = (isHost ? "tv_" : "mob_") + roomId + "_" + Math.floor(Math.random() * 99999);
     var linkMode = "init";
+    var rtcCfg = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun.cloudflare.com:3478" }
+      ],
+      iceCandidatePoolSize: 4
+    };
 
     var encStr = function (s) {
       var u = unescape(encodeURIComponent(s));
@@ -2400,19 +2426,55 @@
       }
     };
 
+    var flushPendingIce = function () {
+      if (!pc || !remoteReady || !pendingIce.length) return;
+      var list = pendingIce.splice(0, pendingIce.length);
+      for (var i = 0; i < list.length; i++) {
+        pc.addIceCandidate(new RTCIceCandidate(list[i])).catch(function () {});
+      }
+    };
+
+    var onDcPayload = function (data) {
+      if (data instanceof ArrayBuffer) {
+        var b = new Uint8Array(data);
+        if (b.length >= 6 && b[0] === 0x49) {
+          var s = b[1] | (b[2] << 8);
+          var mask = b[3] | (b[4] << 8);
+          var ed = PAD_EDGE_LIST[b[5]] || "";
+          handleIncoming({ t: "in", s: s, m: mask, ed: ed });
+        }
+        return;
+      }
+      if (typeof Blob !== "undefined" && data instanceof Blob) {
+        data.arrayBuffer().then(onDcPayload).catch(function () {});
+        return;
+      }
+      try { handleIncoming(JSON.parse(data)); } catch (e) {}
+    };
+
     var startWebRtcHost = function () {
-      if (!isHost || typeof RTCPeerConnection !== "function") return;
+      if (!isHost || typeof RTCPeerConnection !== "function" || closed) return;
       try {
-        if (pc) pc.close();
-        pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        if (pc) {
+          try { pc.close(); } catch (e) {}
+        }
+        dcOpen = false;
+        remoteReady = false;
+        pendingIce = [];
+        pc = new RTCPeerConnection(rtcCfg);
         dc = pc.createDataChannel("p2", { ordered: false, maxRetransmits: 0 });
+        dc.binaryType = "arraybuffer";
         dc.onopen = function () { dcOpen = true; reportStatus(); };
         dc.onclose = function () { dcOpen = false; reportStatus(); };
-        dc.onmessage = function (ev) {
-          try { handleIncoming(JSON.parse(ev.data)); } catch (e) {}
-        };
+        dc.onmessage = function (ev) { onDcPayload(ev.data); };
         pc.onicecandidate = function (ev) {
           if (ev.candidate) publishMqtt({ t: "ice", cand: ev.candidate });
+        };
+        pc.oniceconnectionstatechange = function () {
+          if (pc && (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected")) {
+            dcOpen = false;
+            reportStatus();
+          }
         };
         pc.createOffer().then(function (offer) {
           return pc.setLocalDescription(offer).then(function () {
@@ -2426,28 +2488,38 @@
       if (isHost || typeof RTCPeerConnection !== "function") return;
       try {
         if (msg.t === "offer") {
-          if (pc) pc.close();
-          pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+          if (pc) {
+            try { pc.close(); } catch (e) {}
+          }
+          dcOpen = false;
+          remoteReady = false;
+          pendingIce = [];
+          pc = new RTCPeerConnection(rtcCfg);
           pc.ondatachannel = function (ev) {
             dc = ev.channel;
+            dc.binaryType = "arraybuffer";
             dc.onopen = function () { dcOpen = true; reportStatus(); };
             dc.onclose = function () { dcOpen = false; reportStatus(); };
-            dc.onmessage = function (mev) {
-              try { handleIncoming(JSON.parse(mev.data)); } catch (e) {}
-            };
+            dc.onmessage = function (mev) { onDcPayload(mev.data); };
           };
           pc.onicecandidate = function (ev) {
             if (ev.candidate) publishMqtt({ t: "ice", cand: ev.candidate });
           };
           pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function () {
+            remoteReady = true;
+            flushPendingIce();
             return pc.createAnswer();
           }).then(function (ans) {
             return pc.setLocalDescription(ans).then(function () {
               publishMqtt({ t: "answer", sdp: ans });
             });
           }).catch(function () {});
-        } else if (msg.t === "ice" && pc && msg.cand) {
-          pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {});
+        } else if (msg.t === "ice" && msg.cand) {
+          if (pc && remoteReady) {
+            pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {});
+          } else {
+            pendingIce.push(msg.cand);
+          }
         }
       } catch (e) {}
     };
@@ -2456,14 +2528,24 @@
       if (!msg || typeof msg !== "object") return;
       if (msg.t === "offer" || msg.t === "ice") {
         if (!isHost) { handleWebRtcClient(msg); return; }
-        if (isHost && msg.t === "ice" && pc && msg.cand) { pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {}); return; }
+        if (isHost && msg.t === "ice" && msg.cand) {
+          if (pc && remoteReady) pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {});
+          else pendingIce.push(msg.cand);
+          return;
+        }
       }
       if (msg.t === "answer" && isHost && pc) {
-        pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(function () {});
+        pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function () {
+          remoteReady = true;
+          flushPendingIce();
+        }).catch(function () {});
         return;
       }
       if (isHost && msg.t === "hello") {
-        startWebRtcHost();
+        clientSeen = true;
+        if (!dcOpen && (!pc || pc.iceConnectionState === "new" || pc.iceConnectionState === "failed" || pc.iceConnectionState === "closed" || pc.iceConnectionState === "disconnected")) {
+          startWebRtcHost();
+        }
         publishMqtt({ t: "ack" });
         if (bc) try { bc.postMessage({ t: "ack" }); } catch (e) {}
       }
@@ -2533,16 +2615,16 @@
         ws.binaryType = "arraybuffer";
       } catch (e) {
         brokerIdx++;
-        setTimeout(connectWs, 1200);
+        setTimeout(connectWs, 900);
         return;
       }
       var openGuard = setTimeout(function () {
         if (!wsOpen && !closed) {
           try { ws.close(); } catch (e) {}
         }
-      }, 3200);
+      }, 2200);
       ws.onopen = function () {
-        var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 30]);
+        var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 20]);
         sendWs(buildMqtt(0x10, [vh, encStr(clientId)]));
       };
       ws.onmessage = function (ev) {
@@ -2554,7 +2636,7 @@
         reportStatus();
         if (!closed) {
           brokerIdx++;
-          setTimeout(connectWs, 1500);
+          setTimeout(connectWs, 900);
         }
       };
       ws.onerror = function () {};
@@ -2563,10 +2645,19 @@
     pingTmr = setInterval(function () {
       if (wsOpen) sendWs(new Uint8Array([0xC0, 0x00]));
       if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
-    }, 15000);
+    }, 10000);
+    if (isHost) {
+      rtcRetryTmr = setInterval(function () {
+        if (!closed && clientSeen && wsOpen && !dcOpen && (!pc || pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "closed")) {
+          startWebRtcHost();
+        }
+      }, 3800);
+    }
     if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
 
     return {
+      isP2P: function () { return dcOpen || !!bc; },
+      isDirectRtc: function () { return dcOpen; },
       send: function (obj) {
         if (dcOpen && dc && dc.readyState === "open") {
           try { dc.send(JSON.stringify(obj)); } catch (e) { publishMqtt(obj); }
@@ -2582,9 +2673,37 @@
           } catch (e) {}
         }
       },
+      sendInput: function (seqVal, maskVal, edgeKey) {
+        var edIdx = edgeKey ? PAD_EDGE_LIST.indexOf(edgeKey) : 0;
+        if (edIdx < 0) edIdx = 0;
+        if (dcOpen && dc && dc.readyState === "open") {
+          try {
+            var pkt = new Uint8Array(6);
+            pkt[0] = 0x49;
+            pkt[1] = seqVal & 255;
+            pkt[2] = (seqVal >> 8) & 255;
+            pkt[3] = maskVal & 255;
+            pkt[4] = (maskVal >> 8) & 255;
+            pkt[5] = edIdx;
+            dc.send(pkt);
+          } catch (e) {
+            publishMqtt({ t: "in", s: seqVal, m: maskVal, ed: edgeKey || "" });
+          }
+        } else {
+          var mqttObj = { t: "in", s: seqVal, m: maskVal };
+          if (edgeKey) mqttObj.ed = edgeKey;
+          publishMqtt(mqttObj);
+        }
+        if (bc) {
+          try {
+            bc.postMessage({ _src: clientId, t: "in", s: seqVal, m: maskVal, ed: edgeKey || "" });
+          } catch (e) {}
+        }
+      },
       close: function () {
         closed = true;
         clearInterval(pingTmr);
+        if (rtcRetryTmr) clearInterval(rtcRetryTmr);
         if (ws) try { ws.close(); } catch (e) {}
         if (pc) try { pc.close(); } catch (e) {}
         if (bc) try { bc.close(); } catch (e) {}
@@ -2594,14 +2713,18 @@
 
   function startMobilePad(room) {
     document.body.classList.add("pad-mode");
+    var padScreenEl = document.getElementById("padScreen");
     var padStatusPill = document.getElementById("padStatusPill");
     var padTelPill = document.getElementById("padTelPill");
     var padFsBtn = document.getElementById("padFsBtn");
     var padDpadZone = document.getElementById("padDpadZone");
     var allPadBtns = document.querySelectorAll("#padScreen [data-pk]");
     var btnMap = {};
+    var prevVis = {};
     for (var bi = 0; bi < allPadBtns.length; bi++) {
-      btnMap[allPadBtns[bi].getAttribute("data-pk")] = allPadBtns[bi];
+      var bkKey = allPadBtns[bi].getAttribute("data-pk");
+      btnMap[bkKey] = allPadBtns[bi];
+      prevVis[bkKey] = false;
     }
 
     var state = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nmask: 0 };
@@ -2609,35 +2732,74 @@
     var connected = false;
     var kicked = false;
     var transport = null;
+    var currentMask = 0;
+    var retryTmr1 = null;
+    var retryTmr2 = null;
+    var dpadRect = null;
 
-    var flushState = function (edgeKey) {
-      seq++;
+    var refreshDpadRect = function () {
+      if (padDpadZone) dpadRect = padDpadZone.getBoundingClientRect();
+    };
+    window.addEventListener("resize", refreshDpadRect);
+    window.addEventListener("orientationchange", function () { setTimeout(refreshDpadRect, 120); });
+
+    if (padScreenEl) {
+      padScreenEl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      padScreenEl.addEventListener("selectstart", function (e) { e.preventDefault(); });
+    }
+
+    var computeMask = function () {
+      return (state.u ? 1 : 0) |
+        (state.d ? 2 : 0) |
+        (state.l ? 4 : 0) |
+        (state.r ? 8 : 0) |
+        (state.ok ? 16 : 0) |
+        (state.bk ? 32 : 0) |
+        ((state.nmask & 1023) << 6);
+    };
+
+    var syncBtnClasses = function () {
       for (var k in btnMap) {
         var on = false;
         if (k === "u" || k === "d" || k === "l" || k === "r" || k === "ok" || k === "bk") on = !!state[k];
         else if (k.charAt(0) === "n") on = !!(state.nmask & (1 << Number(k.slice(1))));
-        btnMap[k].classList.toggle("pressed", on);
+        if (on !== prevVis[k]) {
+          prevVis[k] = on;
+          btnMap[k].classList.toggle("pressed", on);
+        }
       }
-      if (transport) {
-        transport.send({
-          t: "in",
-          s: seq,
-          u: state.u,
-          d: state.d,
-          l: state.l,
-          r: state.r,
-          ok: state.ok,
-          bk: state.bk,
-          nm: state.nmask,
-          ed: edgeKey || ""
-        });
+    };
+
+    var sendMaskFrame = function (edgeKey) {
+      if (!transport) return;
+      seq = (seq % 65535) + 1;
+      transport.sendInput(seq, currentMask, edgeKey || "");
+    };
+
+    var flushState = function (edgeKey, prevMaskOpt) {
+      var prevM = (typeof prevMaskOpt === "number") ? prevMaskOpt : currentMask;
+      currentMask = computeMask();
+      syncBtnClasses();
+      if (!transport) return;
+      sendMaskFrame(edgeKey);
+      if (currentMask !== prevM) {
+        if (retryTmr1) clearTimeout(retryTmr1);
+        if (retryTmr2) clearTimeout(retryTmr2);
+        var releasedAny = (prevM & ~currentMask) !== 0;
+        if (transport.isDirectRtc && transport.isDirectRtc()) {
+          retryTmr1 = setTimeout(function () { sendMaskFrame(""); }, 18);
+          retryTmr2 = setTimeout(function () { sendMaskFrame(""); }, 48);
+        } else if (releasedAny) {
+          retryTmr1 = setTimeout(function () { sendMaskFrame(""); }, 42);
+        }
       }
     };
 
     var dpadPointers = {};
     var recalcDpad = function () {
       var u = 0, d = 0, l = 0, r = 0;
-      var rect = padDpadZone.getBoundingClientRect();
+      if (!dpadRect || dpadRect.width < 10) refreshDpadRect();
+      var rect = dpadRect;
       var cx = rect.left + rect.width * 0.5;
       var cy = rect.top + rect.height * 0.5;
       var deadX = rect.width * 0.11;
@@ -2651,23 +2813,31 @@
         if (dx > deadX) r = 1;
       }
       if (u !== state.u || d !== state.d || l !== state.l || r !== state.r) {
+        var oldM = currentMask;
+        var ed = "";
+        if (u && !state.u) ed = "u";
+        else if (d && !state.d) ed = "d";
+        else if (l && !state.l) ed = "l";
+        else if (r && !state.r) ed = "r";
         state.u = u; state.d = d; state.l = l; state.r = r;
-        flushState("");
+        flushState(ed, oldM);
       }
     };
 
     padDpadZone.addEventListener("pointerdown", function (e) {
       if (e.target && e.target.closest && e.target.closest("#padJoyCenter")) return;
       e.preventDefault();
+      refreshDpadRect();
       if (padDpadZone.setPointerCapture) try { padDpadZone.setPointerCapture(e.pointerId); } catch (err) {}
       dpadPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
       recalcDpad();
-      if (navigator.vibrate) try { navigator.vibrate(10); } catch (err) {}
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
     });
     padDpadZone.addEventListener("pointermove", function (e) {
       if (!dpadPointers[e.pointerId]) return;
       e.preventDefault();
-      dpadPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      dpadPointers[e.pointerId].x = e.clientX;
+      dpadPointers[e.pointerId].y = e.clientY;
       recalcDpad();
     });
     var endDpad = function (e) {
@@ -2678,6 +2848,7 @@
     };
     padDpadZone.addEventListener("pointerup", endDpad);
     padDpadZone.addEventListener("pointercancel", endDpad);
+    padDpadZone.addEventListener("lostpointercapture", endDpad);
 
     var btnPointers = {};
     var recalcRightBtns = function (edgeKey) {
@@ -2689,8 +2860,9 @@
         else if (k.charAt(0) === "n") nm |= (1 << Number(k.slice(1)));
       }
       if (ok !== state.ok || bk !== state.bk || nm !== state.nmask || edgeKey) {
+        var oldM = currentMask;
         state.ok = ok; state.bk = bk; state.nmask = nm;
-        flushState(edgeKey || "");
+        flushState(edgeKey || "", oldM);
       }
     };
 
@@ -2705,7 +2877,7 @@
           if (el.setPointerCapture) try { el.setPointerCapture(e.pointerId); } catch (err) {}
           btnPointers[e.pointerId] = key;
           recalcRightBtns(key);
-          if (navigator.vibrate) try { navigator.vibrate(14); } catch (err) {}
+          if (navigator.vibrate) try { navigator.vibrate(10); } catch (err) {}
         });
         var upFn = function (e) {
           if (btnPointers[e.pointerId]) {
@@ -2715,8 +2887,22 @@
         };
         el.addEventListener("pointerup", upFn);
         el.addEventListener("pointercancel", upFn);
+        el.addEventListener("lostpointercapture", upFn);
       })(bEl, pk);
     }
+
+    var releaseAllPad = function () {
+      var hadAny = false;
+      for (var p1 in dpadPointers) { delete dpadPointers[p1]; hadAny = true; }
+      for (var p2 in btnPointers) { delete btnPointers[p2]; hadAny = true; }
+      if (hadAny || currentMask !== 0) {
+        var oldM = currentMask;
+        state.u = 0; state.d = 0; state.l = 0; state.r = 0; state.ok = 0; state.bk = 0; state.nmask = 0;
+        flushState("", oldM);
+      }
+    };
+    window.addEventListener("blur", releaseAllPad);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) releaseAllPad(); });
 
     padFsBtn.addEventListener("click", function () {
       var el = document.documentElement;
@@ -2728,10 +2914,10 @@
       onStatus: function (m) {
         if (kicked) return;
         if (m === "p2p") {
-          padStatusPill.textContent = "🟢 ПОДКЛЮЧЕНО P2P · " + room;
+          padStatusPill.textContent = "🟢 P2P Wi-Fi · " + room;
           padStatusPill.classList.add("live");
         } else if (m === "mqtt") {
-          padStatusPill.textContent = connected ? ("🟢 ПУЛЬТ АКТИВЕН · " + room) : ("🟡 ПОИСК ТВ · " + room);
+          padStatusPill.textContent = connected ? ("🟡 MQTT Релей · " + room) : ("🟡 ПОИСК ТВ · " + room);
           padStatusPill.classList.toggle("live", connected);
         }
       },
@@ -2748,7 +2934,9 @@
         if (msg.t === "ack" || msg.t === "tel") {
           connected = true;
           padStatusPill.classList.add("live");
-          if (msg.t === "ack") padStatusPill.textContent = "🟢 ПУЛЬТ ПОДКЛЮЧЁН · " + room;
+          if (msg.t === "ack" && transport && !transport.isDirectRtc()) {
+            padStatusPill.textContent = "🟡 MQTT Релей · " + room;
+          }
         }
         if (msg.t === "tel") {
           padTelPill.textContent = "ПУЛЬТ ИГРОКА 2 · ПОДКЛЮЧЁН";
@@ -2756,9 +2944,18 @@
       }
     });
     setInterval(function () {
-      if (!connected && transport) transport.send({ t: "hello" });
-      else if (transport) flushState("");
-    }, 1000);
+      if (!transport || kicked) return;
+      if (!connected) {
+        transport.send({ t: "hello" });
+      } else if (currentMask !== 0 && transport.isP2P()) {
+        sendMaskFrame("");
+      }
+    }, 50);
+    setInterval(function () {
+      if (connected && !kicked && transport && (!transport.isP2P() || currentMask === 0)) {
+        sendMaskFrame("");
+      }
+    }, 1200);
   }
 
   if (PAD_ROOM) {
@@ -2943,21 +3140,21 @@
   ];
 
   var CIRCUITS = [
-    { id: "sunny", name: "1. Автодром Солнца", diff: "★☆☆☆☆ · Учебный автодром", reqWins: 0, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0e2954", skyBot: "#60a5fa", fogCol: [0.32, 0.72, 0.96], grassCol: [0.11, 0.38, 0.16], roadCol: [0.17, 0.19, 0.23], curbA: [0.88, 0.16, 0.18], curbAE: null, curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.5, 0.2] },
-    { id: "dunes", name: "2. Зандворт Дюны-Pro", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0284c7", skyBot: "#bae6fd", fogCol: [0.54, 0.83, 0.97], grassCol: [0.76, 0.64, 0.36], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
-    { id: "britain", name: "3. Сильверстоун Дождь", diff: "★★☆☆☆ · Туманный Альбион", reqWins: 2, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0f172a", skyBot: "#475569", fogCol: [0.24, 0.30, 0.39], grassCol: [0.08, 0.26, 0.14], roadCol: [0.12, 0.14, 0.18], curbA: [0.16, 0.56, 0.92], curbAE: null, curbB: [0.92, 0.95, 0.98], glowEm: [0.2, 0.4, 0.7] },
-    { id: "sakura", name: "4. Сузука Сакура-GP", diff: "★★★☆☆ · Закат над Фудзи", reqWins: 4, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#311036", skyBot: "#fb7185", fogCol: [0.68, 0.36, 0.50], grassCol: [0.16, 0.32, 0.22], roadCol: [0.15, 0.16, 0.20], curbA: [0.98, 0.42, 0.64], curbAE: [0.18, 0.04, 0.10], curbB: [0.98, 0.94, 0.96], glowEm: [0.7, 0.3, 0.45] },
-    { id: "neon", name: "5. Ночной Неон Гран-При", diff: "★★★☆☆ · Ночной свет огней", reqWins: 6, laps: 3, night: true, stars: true, groundMode: "grass", skyTop: "#08041c", skyBot: "#2e1065", fogCol: [0.16, 0.05, 0.28], grassCol: [0.05, 0.11, 0.18], roadCol: [0.10, 0.12, 0.18], curbA: [0.14, 0.86, 0.98], curbAE: [0.06, 0.32, 0.40], curbB: [0.94, 0.96, 0.98], glowEm: [0.25, 0.85, 1.0] },
-    { id: "canyon", name: "6. Пыльный Каньон Невады", diff: "★★★★☆ · Красные скалы", reqWins: 9, laps: 4, night: false, stars: false, groundMode: "grass", skyTop: "#451a03", skyBot: "#fb923c", fogCol: [0.76, 0.42, 0.20], grassCol: [0.58, 0.24, 0.11], roadCol: [0.22, 0.18, 0.16], curbA: [0.98, 0.72, 0.16], curbAE: null, curbB: [0.96, 0.90, 0.82], glowEm: [0.6, 0.3, 0.1] },
-    { id: "alps", name: "7. Альпийский Ледник", diff: "★★★★☆ · Снежный перевал", reqWins: 13, laps: 4, night: false, stars: true, groundMode: "grass", skyTop: "#082f49", skyBot: "#bae6fd", fogCol: [0.62, 0.82, 0.96], grassCol: [0.80, 0.90, 0.98], roadCol: [0.20, 0.25, 0.34], curbA: [0.12, 0.68, 0.98], curbAE: [0.04, 0.16, 0.28], curbB: [0.98, 0.99, 1.0], glowEm: [0.35, 0.75, 0.98] },
-    { id: "nyc", name: "8. Нью-Йорк Манхэттен", diff: "★★★★★ · Небоскрёбы и Таймс-Сквер", reqWins: 18, laps: 4, night: true, stars: true, groundMode: "grass", skyTop: "#040814", skyBot: "#172554", fogCol: [0.07, 0.10, 0.18], grassCol: [0.08, 0.09, 0.13], roadCol: [0.13, 0.14, 0.17], curbA: [0.98, 0.80, 0.14], curbAE: [0.28, 0.20, 0.03], curbB: [0.92, 0.94, 0.98], glowEm: [0.95, 0.78, 0.25] },
-    { id: "ocean", name: "9. Глубина Океана (Под водой)", diff: "★★★★★ · Подводная трасса, акулы и каустика", reqWins: 24, laps: 4, night: false, stars: false, groundMode: "water_submerged", skyTop: "#022c3a", skyBot: "#0891b2", fogCol: [0.03, 0.34, 0.45], grassCol: [0.26, 0.34, 0.32], roadCol: [0.08, 0.22, 0.28], curbA: [0.14, 0.96, 0.88], curbAE: [0.08, 0.38, 0.36], curbB: [0.98, 0.46, 0.74], glowEm: [0.22, 0.96, 0.90] },
-    { id: "sahara", name: "10. Огненная Буря Сахары", diff: "★★★★★ · Пирамиды и буря", reqWins: 32, laps: 4, night: false, stars: false, groundMode: "grass", skyTop: "#7c2d12", skyBot: "#fde047", fogCol: [0.88, 0.66, 0.28], grassCol: [0.78, 0.58, 0.24], roadCol: [0.25, 0.20, 0.15], curbA: [0.92, 0.24, 0.14], curbAE: null, curbB: [0.98, 0.92, 0.74], glowEm: [0.75, 0.45, 0.12] },
-    { id: "tokyo", name: "11. Кибер-Токио 2099", diff: "★★★★★★ · Лазерный мегаполис", reqWins: 42, laps: 4, night: true, stars: true, groundMode: "grass", skyTop: "#110324", skyBot: "#701a75", fogCol: [0.24, 0.05, 0.32], grassCol: [0.05, 0.05, 0.10], roadCol: [0.08, 0.09, 0.14], curbA: [0.96, 0.18, 0.72], curbAE: [0.46, 0.08, 0.32], curbB: [0.14, 0.92, 0.98], glowEm: [0.94, 0.24, 0.78] },
-    { id: "volcano", name: "12. Кратер Вулкана (Лава)", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, groundMode: "grass", skyTop: "#180302", skyBot: "#9a3412", fogCol: [0.38, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.11, 0.10, 0.12], curbA: [0.98, 0.34, 0.06], curbAE: [0.68, 0.18, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [1.0, 0.38, 0.06] },
-    { id: "space", name: "13. Орбита Сатурна (Космос)", diff: "★★★★★★★ · Вакуум без земли, Сатурн и кольца", reqWins: 68, laps: 5, night: true, stars: true, groundMode: "void_stars", skyTop: "#000105", skyBot: "#090f24", fogCol: [0.02, 0.03, 0.08], grassCol: [0.08, 0.10, 0.16], roadCol: [0.16, 0.19, 0.28], curbA: [0.38, 0.78, 0.98], curbAE: [0.18, 0.42, 0.65], curbB: [0.85, 0.88, 0.96], glowEm: [0.40, 0.82, 1.0] },
-    { id: "quantum", name: "14. Квантовый Горизонт", diff: "★★★★★★★★ · Энерго-матрица и порталы", reqWins: 84, laps: 5, night: true, stars: true, groundMode: "void_hex", skyTop: "#090118", skyBot: "#4c1d95", fogCol: [0.20, 0.07, 0.40], grassCol: [0.06, 0.03, 0.14], roadCol: [0.10, 0.08, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.42, 0.14, 0.72], curbB: [0.22, 0.96, 0.78], glowEm: [0.32, 0.14, 0.46] },
-    { id: "sun", name: "15. Корона Солнца · ИМБА", diff: "👑 ФИНАЛ · Плазма Звезды и протуберанцы (~100 побед)", reqWins: 0, laps: 5, night: false, stars: false, groundMode: "plasma", skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.56, 0.12], grassCol: [0.78, 0.32, 0.04], roadCol: [0.22, 0.14, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.88, 0.62, 0.14], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.78, 0.22] }
+    { id: "sunny", name: "1. Автодром Солнца", bgmTitle: "Crazy Frog - Axel F", bgmFile: "audio/music.mp3?v=cf1", diff: "★☆☆☆☆ · Учебный автодром", reqWins: 0, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0e2954", skyBot: "#60a5fa", fogCol: [0.32, 0.72, 0.96], grassCol: [0.11, 0.38, 0.16], roadCol: [0.17, 0.19, 0.23], curbA: [0.88, 0.16, 0.18], curbAE: null, curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.5, 0.2] },
+    { id: "dunes", name: "2. Зандворт Дюны-Pro", bgmTitle: "Darude - Sandstorm", bgmFile: "audio/bgm_dunes.mp3", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0284c7", skyBot: "#bae6fd", fogCol: [0.54, 0.83, 0.97], grassCol: [0.76, 0.64, 0.36], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
+    { id: "britain", name: "3. Сильверстоун Дождь", bgmTitle: "Blur - Song 2", bgmFile: "audio/bgm_britain.mp3", diff: "★★☆☆☆ · Туманный Альбион", reqWins: 2, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0f172a", skyBot: "#475569", fogCol: [0.24, 0.30, 0.39], grassCol: [0.08, 0.26, 0.14], roadCol: [0.12, 0.14, 0.18], curbA: [0.16, 0.56, 0.92], curbAE: null, curbB: [0.92, 0.95, 0.98], glowEm: [0.2, 0.4, 0.7] },
+    { id: "sakura", name: "4. Сузука Сакура-GP", bgmTitle: "Teriyaki Boyz - Tokyo Drift", bgmFile: "audio/bgm_sakura.mp3", diff: "★★★☆☆ · Закат над Фудзи", reqWins: 4, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#311036", skyBot: "#fb7185", fogCol: [0.68, 0.36, 0.50], grassCol: [0.16, 0.32, 0.22], roadCol: [0.15, 0.16, 0.20], curbA: [0.98, 0.42, 0.64], curbAE: [0.18, 0.04, 0.10], curbB: [0.98, 0.94, 0.96], glowEm: [0.7, 0.3, 0.45] },
+    { id: "neon", name: "5. Ночной Неон Гран-При", bgmTitle: "Eiffel 65 - Blue", bgmFile: "audio/bgm_neon.mp3", diff: "★★★☆☆ · Ночной свет огней", reqWins: 6, laps: 3, night: true, stars: true, groundMode: "grass", skyTop: "#08041c", skyBot: "#2e1065", fogCol: [0.16, 0.05, 0.28], grassCol: [0.05, 0.11, 0.18], roadCol: [0.10, 0.12, 0.18], curbA: [0.14, 0.86, 0.98], curbAE: [0.06, 0.32, 0.40], curbB: [0.94, 0.96, 0.98], glowEm: [0.25, 0.85, 1.0] },
+    { id: "canyon", name: "6. Пыльный Каньон Невады", bgmTitle: "AC/DC - Thunderstruck", bgmFile: "audio/bgm_canyon.mp3", diff: "★★★★☆ · Красные скалы", reqWins: 9, laps: 4, night: false, stars: false, groundMode: "grass", skyTop: "#451a03", skyBot: "#fb923c", fogCol: [0.76, 0.42, 0.20], grassCol: [0.58, 0.24, 0.11], roadCol: [0.22, 0.18, 0.16], curbA: [0.98, 0.72, 0.16], curbAE: null, curbB: [0.96, 0.90, 0.82], glowEm: [0.6, 0.3, 0.1] },
+    { id: "alps", name: "7. Альпийский Ледник", bgmTitle: "Gigi D'Agostino - L'Amour Toujours", bgmFile: "audio/bgm_alps.mp3", diff: "★★★★☆ · Снежный перевал", reqWins: 13, laps: 4, night: false, stars: true, groundMode: "grass", skyTop: "#082f49", skyBot: "#bae6fd", fogCol: [0.62, 0.82, 0.96], grassCol: [0.80, 0.90, 0.98], roadCol: [0.20, 0.25, 0.34], curbA: [0.12, 0.68, 0.98], curbAE: [0.04, 0.16, 0.28], curbB: [0.98, 0.99, 1.0], glowEm: [0.35, 0.75, 0.98] },
+    { id: "nyc", name: "8. Нью-Йорк Манхэттен", bgmTitle: "Black Eyed Peas - Pump It", bgmFile: "audio/bgm_nyc.mp3", diff: "★★★★★ · Небоскрёбы и Таймс-Сквер", reqWins: 18, laps: 4, night: true, stars: true, groundMode: "grass", skyTop: "#040814", skyBot: "#172554", fogCol: [0.07, 0.10, 0.18], grassCol: [0.08, 0.09, 0.13], roadCol: [0.13, 0.14, 0.17], curbA: [0.98, 0.80, 0.14], curbAE: [0.28, 0.20, 0.03], curbB: [0.92, 0.94, 0.98], glowEm: [0.95, 0.78, 0.25] },
+    { id: "ocean", name: "9. Глубина Океана (Под водой)", bgmTitle: "Scatman John - Scatman", bgmFile: "audio/bgm_ocean.mp3", diff: "★★★★★ · Подводная трасса, акулы и каустика", reqWins: 24, laps: 4, night: false, stars: false, groundMode: "water_submerged", skyTop: "#022c3a", skyBot: "#0891b2", fogCol: [0.03, 0.34, 0.45], grassCol: [0.26, 0.34, 0.32], roadCol: [0.08, 0.22, 0.28], curbA: [0.14, 0.96, 0.88], curbAE: [0.08, 0.38, 0.36], curbB: [0.98, 0.46, 0.74], glowEm: [0.22, 0.96, 0.90] },
+    { id: "sahara", name: "10. Огненная Буря Сахары", bgmTitle: "Safri Duo - Played-A-Live", bgmFile: "audio/bgm_sahara.mp3", diff: "★★★★★ · Пирамиды и буря", reqWins: 32, laps: 4, night: false, stars: false, groundMode: "grass", skyTop: "#7c2d12", skyBot: "#fde047", fogCol: [0.88, 0.66, 0.28], grassCol: [0.78, 0.58, 0.24], roadCol: [0.25, 0.20, 0.15], curbA: [0.92, 0.24, 0.14], curbAE: null, curbB: [0.98, 0.92, 0.74], glowEm: [0.75, 0.45, 0.12] },
+    { id: "tokyo", name: "11. Кибер-Токио 2099", bgmTitle: "Dave Rodgers - Deja Vu", bgmFile: "audio/bgm_tokyo.mp3", diff: "★★★★★★ · Лазерный мегаполис", reqWins: 42, laps: 4, night: true, stars: true, groundMode: "grass", skyTop: "#110324", skyBot: "#701a75", fogCol: [0.24, 0.05, 0.32], grassCol: [0.05, 0.05, 0.10], roadCol: [0.08, 0.09, 0.14], curbA: [0.96, 0.18, 0.72], curbAE: [0.46, 0.08, 0.32], curbB: [0.14, 0.92, 0.98], glowEm: [0.94, 0.24, 0.78] },
+    { id: "volcano", name: "12. Кратер Вулкана (Лава)", bgmTitle: "The Prodigy - Firestarter", bgmFile: "audio/bgm_volcano.mp3", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, groundMode: "grass", skyTop: "#180302", skyBot: "#9a3412", fogCol: [0.38, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.11, 0.10, 0.12], curbA: [0.98, 0.34, 0.06], curbAE: [0.68, 0.18, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [1.0, 0.38, 0.06] },
+    { id: "space", name: "13. Орбита Сатурна (Космос)", bgmTitle: "Max Coveri - Running In The 90s", bgmFile: "audio/bgm_space.mp3", diff: "★★★★★★★ · Вакуум без земли, Сатурн и кольца", reqWins: 68, laps: 5, night: true, stars: true, groundMode: "void_stars", skyTop: "#000105", skyBot: "#090f24", fogCol: [0.02, 0.03, 0.08], grassCol: [0.08, 0.10, 0.16], roadCol: [0.16, 0.19, 0.28], curbA: [0.38, 0.78, 0.98], curbAE: [0.18, 0.42, 0.65], curbB: [0.85, 0.88, 0.96], glowEm: [0.40, 0.82, 1.0] },
+    { id: "quantum", name: "14. Квантовый Горизонт", bgmTitle: "Scooter - How Much Is The Fish?", bgmFile: "audio/bgm_quantum.mp3", diff: "★★★★★★★★ · Энерго-матрица и порталы", reqWins: 84, laps: 5, night: true, stars: true, groundMode: "void_hex", skyTop: "#090118", skyBot: "#4c1d95", fogCol: [0.20, 0.07, 0.40], grassCol: [0.06, 0.03, 0.14], roadCol: [0.10, 0.08, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.42, 0.14, 0.72], curbB: [0.22, 0.96, 0.78], glowEm: [0.32, 0.14, 0.46] },
+    { id: "sun", name: "15. Корона Солнца · ИМБА", bgmTitle: "Queen - Don't Stop Me Now", bgmFile: "audio/bgm_sun.mp3", diff: "👑 ФИНАЛ · Плазма Звезды и протуберанцы (~100 побед)", reqWins: 0, laps: 5, night: false, stars: false, groundMode: "plasma", skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.56, 0.12], grassCol: [0.78, 0.32, 0.04], roadCol: [0.22, 0.14, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.88, 0.62, 0.14], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.78, 0.22] }
   ];
 
   function trackCost(idx) {
@@ -5963,7 +6160,7 @@
   var MIX_STEPS = [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5];
   var MIX_LABELS = ["Выкл", "25%", "50%", "75%", "100%", "125%", "150%"];
   var SOUND_CHANNELS = [
-    { key: "music", label: "Музыка (Crazy Frog)" },
+    { key: "music", label: "Музыка трассы (хиты)" },
     { key: "engine", label: "Двигатель болида" },
     { key: "skid", label: "Визг шин и дрифт" },
     { key: "crash", label: "Аварии и взрывы" },
@@ -5982,6 +6179,92 @@
   var sfxBuffers = {}, sfxLoading = false;
   var loopAudio = { engLow: null, engMid: null, engHigh: null, skid: null, crowd: null, bgm: null };
   var crowdBoostTimer = 0;
+  var bgmCache = {}, bgmLru = [], bgmWantIdx = 0, bgmPlayingIdx = -1, bgmReqSeq = 0, bgmSwitchTmr = null;
+
+  function makeLoopChannel(bufName) {
+    var b = (typeof bufName === "string") ? sfxBuffers[bufName] : bufName;
+    if (!audioCtx || !b) return null;
+    var src = audioCtx.createBufferSource();
+    var gain = audioCtx.createGain();
+    src.buffer = b;
+    src.loop = true;
+    gain.gain.value = 0;
+    src.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start(0);
+    return { src: src, gain: gain };
+  }
+
+  function updateMusicBtnLabel() {
+    if (!musicBtn) return;
+    if (musicMuted) {
+      musicBtn.textContent = "9 · ЗВУК: ВЫКЛ";
+      musicBtn.style.color = "#94a3b8";
+      return;
+    }
+    var circNow = CIRCUITS[bgmWantIdx] || CIRCUITS[0];
+    musicBtn.textContent = "9 · ЗВУК: ВКЛ · ♫ " + (circNow ? circNow.bgmTitle : "Axel F");
+    musicBtn.style.color = "#38bdf8";
+  }
+
+  function applyBgmBuffer(idx, decoded) {
+    if (!audioCtx || !decoded) return;
+    if (loopAudio.bgm) {
+      try { loopAudio.bgm.src.stop(); } catch (e) {}
+      try { loopAudio.bgm.src.disconnect(); } catch (e) {}
+      try { loopAudio.bgm.gain.disconnect(); } catch (e) {}
+      loopAudio.bgm = null;
+    }
+    loopAudio.bgm = makeLoopChannel(decoded);
+    bgmPlayingIdx = idx;
+  }
+
+  function loadBgmTrackNow(idx) {
+    var circ = CIRCUITS[idx] || CIRCUITS[0];
+    if (!audioCtx || !circ || !circ.bgmFile) return;
+    if (bgmPlayingIdx === idx && loopAudio.bgm) return;
+    if (bgmCache[idx]) {
+      applyBgmBuffer(idx, bgmCache[idx]);
+      return;
+    }
+    var myReq = ++bgmReqSeq;
+    fetch(circ.bgmFile).then(function (r) {
+      if (!r.ok) throw new Error("http");
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      return audioCtx.decodeAudioData(buf);
+    }).then(function (decoded) {
+      bgmCache[idx] = decoded;
+      if (idx === 0) sfxBuffers.bgm = decoded;
+      var pos = bgmLru.indexOf(idx);
+      if (pos !== -1) bgmLru.splice(pos, 1);
+      bgmLru.push(idx);
+      while (bgmLru.length > 2) {
+        var evict = bgmLru.shift();
+        if (evict !== idx && evict !== bgmWantIdx) delete bgmCache[evict];
+      }
+      if (myReq === bgmReqSeq && bgmWantIdx === idx) applyBgmBuffer(idx, decoded);
+    }).catch(function () {
+      if (!loopAudio.bgm && bgmCache[0]) applyBgmBuffer(0, bgmCache[0]);
+    });
+  }
+
+  function syncTrackMusic(idx, immediate) {
+    var safeIdx = ((idx % CIRCUITS.length) + CIRCUITS.length) % CIRCUITS.length;
+    bgmWantIdx = safeIdx;
+    updateMusicBtnLabel();
+    if (!audioCtx) return;
+    if (bgmPlayingIdx === safeIdx && loopAudio.bgm) return;
+    if (bgmSwitchTmr) { clearTimeout(bgmSwitchTmr); bgmSwitchTmr = null; }
+    if (immediate) {
+      loadBgmTrackNow(safeIdx);
+    } else {
+      bgmSwitchTmr = setTimeout(function () {
+        bgmSwitchTmr = null;
+        loadBgmTrackNow(bgmWantIdx);
+      }, 280);
+    }
+  }
 
   function loadAudioAssets() {
     if (!audioCtx || sfxLoading) return;
@@ -5993,8 +6276,7 @@
       skid: "audio/skid.wav",
       crowd: "audio/crowd.mp3",
       crash: "audio/crash.mp3",
-      boost: "audio/boost.mp3",
-      bgm: "audio/music.mp3?v=cf1"
+      boost: "audio/boost.mp3"
     };
     Object.keys(files).forEach(function (name) {
       fetch(files[name]).then(function (r) {
@@ -6007,19 +6289,7 @@
         startLoopChannels();
       }).catch(function () {});
     });
-  }
-
-  function makeLoopChannel(bufName) {
-    if (!audioCtx || !sfxBuffers[bufName]) return null;
-    var src = audioCtx.createBufferSource();
-    var gain = audioCtx.createGain();
-    src.buffer = sfxBuffers[bufName];
-    src.loop = true;
-    gain.gain.value = 0;
-    src.connect(gain);
-    gain.connect(audioCtx.destination);
-    src.start(0);
-    return { src: src, gain: gain };
+    syncTrackMusic(previewWorldIdx, true);
   }
 
   function startLoopChannels() {
@@ -6029,7 +6299,6 @@
     if (!loopAudio.engHigh && sfxBuffers.engine_high) loopAudio.engHigh = makeLoopChannel("engine_high");
     if (!loopAudio.skid && sfxBuffers.skid) loopAudio.skid = makeLoopChannel("skid");
     if (!loopAudio.crowd && sfxBuffers.crowd) loopAudio.crowd = makeLoopChannel("crowd");
-    if (!loopAudio.bgm && sfxBuffers.bgm) loopAudio.bgm = makeLoopChannel("bgm");
   }
 
   function silenceRaceAudio() {
@@ -6139,8 +6408,7 @@
 
   function toggleMusic() {
     musicMuted = !musicMuted;
-    musicBtn.textContent = musicMuted ? "9 · ЗВУК: ВЫКЛ" : "9 · ЗВУК: ВКЛ";
-    musicBtn.style.color = musicMuted ? "#94a3b8" : "#38bdf8";
+    updateMusicBtnLabel();
     if (musicMuted) silenceContinuousAudio();
   }
 
@@ -6492,18 +6760,34 @@
   }
 
   function applyPadInput(msg) {
-    if (typeof msg.s === "number" && msg.s <= padLastSeq && padLastSeq - msg.s < 200) return;
+    if (typeof msg.s === "number" && padLastSeq >= 0) {
+      var diff = (msg.s - padLastSeq + 65536) & 65535;
+      if (diff === 0 || diff > 32768) return;
+    }
     if (typeof msg.s === "number") padLastSeq = msg.s;
     padConnected = true;
-    padRawState = {
-      u: msg.u ? 1 : 0,
-      d: msg.d ? 1 : 0,
-      l: msg.l ? 1 : 0,
-      r: msg.r ? 1 : 0,
-      ok: msg.ok ? 1 : 0,
-      bk: msg.bk ? 1 : 0,
-      nm: msg.nm || 0
-    };
+    if (typeof msg.m === "number") {
+      var m = msg.m;
+      padRawState = {
+        u: (m & 1) ? 1 : 0,
+        d: (m & 2) ? 1 : 0,
+        l: (m & 4) ? 1 : 0,
+        r: (m & 8) ? 1 : 0,
+        ok: (m & 16) ? 1 : 0,
+        bk: (m & 32) ? 1 : 0,
+        nm: (m >> 6) & 1023
+      };
+    } else {
+      padRawState = {
+        u: msg.u ? 1 : 0,
+        d: msg.d ? 1 : 0,
+        l: msg.l ? 1 : 0,
+        r: msg.r ? 1 : 0,
+        ok: msg.ok ? 1 : 0,
+        bk: msg.bk ? 1 : 0,
+        nm: msg.nm || 0
+      };
+    }
     var nm = padRawState.nm;
     keys2.up = !!padRawState.u;
     keys2.down = !!padRawState.d;
@@ -6859,6 +7143,7 @@
     previewWorldIdx = idx;
     if (gl && track.length > 0) buildTrackMeshes();
     skyDirty = true;
+    syncTrackMusic(idx, false);
   }
 
   function syncHubVisibility() {
@@ -7119,7 +7404,7 @@
 
   function sendPadTelemetry(force) {
     if (!padTransport || !padConnected) return;
-    if (!force && padTelAccum < 0.2) return;
+    if (!force && padTelAccum < 2.5) return;
     padTelAccum = 0;
     padTransport.send({ t: "tel" });
   }
@@ -7769,6 +8054,7 @@
   function startRace(keepTrack) {
     previewWorldIdx = career.trackIdx;
     mainWorldCursor = career.trackIdx;
+    syncTrackMusic(career.trackIdx, true);
     if (!keepTrack || track.length === 0) {
       buildTrack(career.trackIdx);
       buildTrackMeshes();
@@ -10449,6 +10735,7 @@
   resize();
   refreshMainUI();
   updateHUD();
+  syncTrackMusic(career.trackIdx, false);
   showScreen("main");
   window.requestAnimationFrame(lastLoop);
 })();
