@@ -2222,6 +2222,24 @@
   var _lastEnvMode = -1;
   var _forceEnvMode = 0;
   var _sortedCars = [];
+  function updateSpectateLabel() {
+    if (!spectateInfo || !allCars.length) return;
+    var len = allCars.length;
+    spectateIdx = ((spectateIdx % len) + len) % len;
+    var sc = allCars[spectateIdx];
+    var stTxt = sc.parked ? "НА ПАРКОВКЕ" : (sc.finished ? "ФИНИШИРОВАЛ" : ("КРУГ " + Math.min(TOTAL_LAPS, sc.lap) + "/" + TOTAL_LAPS));
+    var myRankN = playerCar ? (playerCar.lastRank || 1) : 1;
+    spectateInfo.textContent = "ФИНИШ #" + myRankN + "! [" + (spectateIdx + 1) + "/" + len + "] " + sc.name + " · " + stTxt;
+  }
+
+  function stepSpectate(delta) {
+    var len = allCars.length;
+    if (!len) return;
+    spectateIdx = ((spectateIdx + delta) % len + len) % len;
+    updateSpectateLabel();
+    playTone(delta > 0 ? 540 : 460, 0.05, "sine", 0.03, 0, "ui");
+  }
+
   var _hudUiAccum = 0;
   var skyDirty = true;
   var drawnCircuitIdx = -1;
@@ -6186,8 +6204,9 @@
       state = "spectate";
       spectateIdx = pendingBot;
       spectateTimer = 0;
+      keys.left = false; keys.right = false; keys.up = false; keys.down = false;
       spectateBanner.classList.add("visible");
-      spectateInfo.textContent = "ФИНИШ #" + myRank + "! НАБЛЮДЕНИЕ: " + allCars[spectateIdx].name;
+      updateSpectateLabel();
       showAlert("ФИНИШ #" + myRank + "! ПАРКОВКА И ПРОСМОТР", "#38bdf8");
     }
 
@@ -6196,15 +6215,7 @@
       for (var sbi = 0; sbi < bots.length; sbi++) {
         if (!bots[sbi].finished) { anyUnfinished = true; break; }
       }
-      if (allCars[spectateIdx] && allCars[spectateIdx].finished && anyUnfinished) {
-        for (var nbi = 0; nbi < bots.length; nbi++) {
-          if (!bots[nbi].finished) {
-            spectateIdx = nbi + 1;
-            spectateInfo.textContent = "ФИНИШ #" + myRank + "! НАБЛЮДЕНИЕ: " + allCars[spectateIdx].name;
-            break;
-          }
-        }
-      }
+      updateSpectateLabel();
       if (!anyUnfinished) {
         spectateTimer += dt;
         if (spectateTimer >= 2.5) {
@@ -7217,12 +7228,10 @@
     if (state === "spectate") {
       if (key === "ArrowLeft" || code === 37 || key === "a" || key === "A") {
         e.preventDefault();
-        spectateIdx = 1 + ((spectateIdx - 1 - 1 + bots.length) % bots.length);
-        spectateInfo.textContent = "ФИНИШ #" + playerCar.lastRank + "! НАБЛЮДЕНИЕ: " + allCars[spectateIdx].name;
+        stepSpectate(-1);
       } else if (key === "ArrowRight" || code === 39 || key === "d" || key === "D") {
         e.preventDefault();
-        spectateIdx = 1 + ((spectateIdx - 1 + 1) % bots.length);
-        spectateInfo.textContent = "ФИНИШ #" + playerCar.lastRank + "! НАБЛЮДЕНИЕ: " + allCars[spectateIdx].name;
+        stepSpectate(1);
       } else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49) {
         e.preventDefault();
       } else if (key === "3" || code === 51 || code === 99 || key === "0" || code === 48 || code === 96 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") {
