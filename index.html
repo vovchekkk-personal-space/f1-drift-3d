@@ -42,7 +42,99 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
+    overflow: hidden;
     transition: background 0.25s ease;
+  }
+  .bubble-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 4;
+  }
+  .bot-bubble {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: 245px;
+    padding: 5px 10px;
+    border-radius: 11px;
+    background: rgba(8, 12, 24, 0.92);
+    border: 1.5px solid #38bdf8;
+    border-left-width: 4px;
+    color: #f8fafc;
+    font-size: clamp(11px, 0.95vw, 13px);
+    font-weight: 800;
+    line-height: 1.22;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+    white-space: normal;
+    text-align: left;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .bot-bubble .b-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.85em;
+    color: #94a3b8;
+    margin-bottom: 1px;
+  }
+  .bot-bubble .b-name {
+    color: #f8fafc;
+    font-weight: 900;
+  }
+  .bot-bubble::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%);
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid rgba(8, 12, 24, 0.92);
+  }
+  .pit-nav {
+    position: absolute;
+    top: 9.8vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 16px;
+    border-radius: 14px;
+    background: rgba(8, 12, 24, 0.92);
+    border: 2px solid #4ade80;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+    z-index: 6;
+    font-weight: 900;
+    font-size: clamp(12px, 1.15vw, 16px);
+    color: #f8fafc;
+  }
+  .pit-nav.visible {
+    display: flex;
+  }
+  .pit-nav-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(74, 222, 128, 0.22);
+    color: #4ade80;
+    font-size: 16px;
+  }
+  .team-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border: 1px solid rgba(255, 255, 255, 0.45);
   }
   .hud {
     position: absolute;
@@ -228,28 +320,30 @@
     transition: opacity 0.2s ease;
   }
   .board {
-    min-width: 235px;
-    padding: 9px 13px;
+    min-width: 270px;
+    padding: 8px 12px;
     border-radius: 14px;
     background: rgba(8, 12, 24, 0.84);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    font-size: clamp(11px, 1.05vw, 14px);
+    font-size: clamp(10px, 0.94vw, 13px);
   }
   .board-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 3px 0;
+    gap: 8px;
+    padding: 2px 0;
     color: #cbd5e1;
   }
   .board-row.me {
     color: #facc15;
     font-weight: 800;
   }
-  .board-row.bounty {
-    color: #fb7185;
+  .pr-tag {
+    color: #38bdf8;
     font-weight: 800;
+    font-size: 0.88em;
+    margin-left: 4px;
   }
   .swatch {
     width: 10px;
@@ -1106,7 +1200,8 @@
 <div class="stage">
   <canvas id="skyCanvas"></canvas>
   <canvas id="glCanvas"></canvas>
-  <div id="worldOverlay"></div>
+  <div id="worldOverlay"><div class="bubble-layer" id="bubbleLayer"></div></div>
+  <div class="pit-nav" id="pitNav"><span class="pit-nav-arrow" id="pitNavArrow">▶</span><span id="pitNavText">ПИТ-ЛЕЙН СПРАВА</span></div>
 
   <div class="hud hidden" id="raceHud">
     <div class="brand">
@@ -1115,9 +1210,10 @@
       <div class="pill" id="weatherPill">СОЛНЕЧНО</div>
       <div class="pill cash" id="cashPill">$0</div>
       <div class="pill" id="drivePill">FWD</div>
+      <div class="pill" id="prPill">PR 100</div>
     </div>
     <div class="race-stats">
-      <div class="r-stat"><span>ПОЗ</span><strong class="pos-big" id="posVal">6 / 6</strong></div>
+      <div class="r-stat"><span>ПОЗ</span><strong class="pos-big" id="posVal">1 / 11</strong></div>
       <div class="r-stat"><span>КРУГ</span><strong id="lapVal">1 / 3</strong></div>
       <div class="r-stat"><span>ВРЕМЯ</span><strong id="timeVal">0:00.0</strong></div>
       <div class="r-stat"><span>ДРИФТ</span><strong id="driftVal">0</strong></div>
@@ -1195,14 +1291,15 @@
       <div class="main-sub">Проходи трассы с наклонными бэнкингами, тарань и взрывай соперников на высоких скоростях, обслуживай болид у механиков и прокачивай 3D-машину деталь за деталью!</div>
       <div class="stats-grid">
         <div class="stat-tile"><span>БАЛАНС</span><strong id="mCash">$0</strong></div>
-        <div class="stat-tile"><span>РАНГ</span><strong id="mRank">НОВИЧОК</strong></div>
+        <div class="stat-tile"><span>РАНГ / PR</span><strong id="mRank">НОВИЧОК · PR 100</strong></div>
         <div class="stat-tile"><span>ПОБЕД</span><strong id="mWins">0</strong></div>
         <div class="stat-tile"><span>СЕРИЯ</span><strong id="mStreak">x1.0</strong></div>
       </div>
       <div class="menu-nav" id="mainNav">
         <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
         <button class="nav-btn" data-a="worlds" type="button"><span>ГАЛЕРЕЯ МИРОВ (15)</span><span class="meta" id="mWorldsMeta">5 фото каждого мира</span></button>
-        <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta">Улучшить детали</span></button>
+        <button class="nav-btn" data-a="teamcol" type="button"><span>ЦВЕТ КОМАНДЫ (ПИТ-СТОП)</span><span class="meta" id="mTeamMeta">◀ Corsa Red ▶</span></button>
+        <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta" id="mGarageMeta">Улучшить детали · PR 100</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
       </div>
     </div>
@@ -1336,6 +1433,7 @@
   </div>
 </div>
 
+<script src="bot_phrases.js"></script>
 <script>
 (function () {
   var skyCanvas = document.getElementById("skyCanvas");
@@ -1357,6 +1455,11 @@
   var weatherPill = document.getElementById("weatherPill");
   var cashPill = document.getElementById("cashPill");
   var drivePill = document.getElementById("drivePill");
+  var prPill = document.getElementById("prPill");
+  var pitNav = document.getElementById("pitNav");
+  var pitNavArrow = document.getElementById("pitNavArrow");
+  var pitNavText = document.getElementById("pitNavText");
+  var bubbleLayer = document.getElementById("bubbleLayer");
   var posVal = document.getElementById("posVal");
   var lapVal = document.getElementById("lapVal");
   var timeVal = document.getElementById("timeVal");
@@ -1399,6 +1502,8 @@
   var mStreak = document.getElementById("mStreak");
   var mTrackMeta = document.getElementById("mTrackMeta");
   var mWorldsMeta = document.getElementById("mWorldsMeta");
+  var mTeamMeta = document.getElementById("mTeamMeta");
+  var mGarageMeta = document.getElementById("mGarageMeta");
   var mGfxMeta = document.getElementById("mGfxMeta");
   var mPreviewTitle = document.getElementById("mPreviewTitle");
   var mPreviewDesc = document.getElementById("mPreviewDesc");
@@ -1456,7 +1561,12 @@
     { name: "Papaya Racing", body: [0.96, 0.45, 0.08], accent: [0.14, 0.65, 0.92], hex: "#f97316" },
     { name: "Silver Arrow", body: [0.16, 0.72, 0.76], accent: [0.85, 0.88, 0.94], hex: "#14b8a6" },
     { name: "British Emerald", body: [0.06, 0.48, 0.34], accent: [0.82, 0.95, 0.25], hex: "#10b981" },
-    { name: "Cobalt Bull", body: [0.14, 0.24, 0.62], accent: [0.96, 0.72, 0.12], hex: "#2563eb" }
+    { name: "Cobalt Bull", body: [0.14, 0.24, 0.62], accent: [0.96, 0.72, 0.12], hex: "#2563eb" },
+    { name: "Alpine Azure", body: [0.12, 0.56, 0.96], accent: [0.96, 0.42, 0.72], hex: "#0ea5e9" },
+    { name: "Hyper Violet", body: [0.56, 0.20, 0.92], accent: [0.22, 0.94, 0.86], hex: "#9333ea" },
+    { name: "Solar Gold", body: [0.94, 0.74, 0.10], accent: [0.12, 0.14, 0.18], hex: "#eab308" },
+    { name: "Crimson Haas", body: [0.90, 0.92, 0.96], accent: [0.88, 0.14, 0.18], hex: "#e2e8f0" },
+    { name: "Neon Venom", body: [0.44, 0.86, 0.12], accent: [0.09, 0.11, 0.15], hex: "#84cc16" }
   ];
 
   var TIRES = {
@@ -1532,6 +1642,7 @@
       partColors: { frontWing: 0, nose: 0, halo: 9, sidepods: 0, engineCover: 2, rearWing: 0, rims: 2 },
       tire: 1,
       livery: 0,
+      teamColor: 0,
       weatherStart: 0,
       gasMode: 0,
       gasModeV3: true,
@@ -1540,6 +1651,26 @@
       camMode: 0,
       soundVol: 2
     };
+  }
+
+  function calcCarPR(ups) {
+    if (!ups) return 100;
+    return 100 +
+      (ups.engine || 0) * 18 +
+      (ups.drivetrain || 0) * 17 +
+      (ups.aero || 0) * 15 +
+      (ups.rearWing || 0) * 15 +
+      (ups.frontWing || 0) * 14 +
+      (ups.suspension || 0) * 14 +
+      (ups.tires || 0) * 13 +
+      (ups.chassis || 0) * 12 +
+      (ups.cockpit || 0) * 10;
+  }
+
+  function getTeamSwatch() {
+    var idx = (career.teamColor || 0) % PAINT_SWATCHES.length;
+    if (idx < 0) idx += PAINT_SWATCHES.length;
+    return PAINT_SWATCHES[idx];
   }
 
   var career = defaultCareer();
@@ -1562,6 +1693,7 @@
           career[k] = savedCareer[k];
         }
       }
+      if (typeof savedCareer.teamColor !== "number") career.teamColor = career.partColors.sidepods || 0;
       if (!savedCareer.gasModeV3) {
         career.gasMode = savedCareer.autoGas ? 2 : 0;
         career.gasModeV3 = true;
@@ -1745,14 +1877,14 @@
       track[ci].curv = (tNext.tx - tPrev.tx) * track[ci].nx + (tNext.tz - tPrev.tz) * track[ci].nz;
       var sFactor = -Math.max(-1, Math.min(1, track[ci].curv * 9.0));
       track[ci].bank = track[ci].rawBank * sFactor;
-      if (ci >= 10 && ci <= 122) track[ci].bank = 0;
+      if (ci >= 8 && ci <= 132) track[ci].bank = 0;
     }
     for (var pass = 0; pass < 3; pass++) {
       var sm = new Float32Array(segCount);
       for (var si = 0; si < segCount; si++) {
         sm[si] = (track[(si - 2 + segCount) % segCount].bank + track[(si - 1 + segCount) % segCount].bank + track[si].bank * 2 + track[(si + 1) % segCount].bank + track[(si + 2) % segCount].bank) / 6;
       }
-      for (var sj = 0; sj < segCount; sj++) track[sj].bank = (sj >= 14 && sj <= 120) ? 0 : sm[sj];
+      for (var sj = 0; sj < segCount; sj++) track[sj].bank = (sj >= 8 && sj <= 132) ? 0 : sm[sj];
     }
   }
 
@@ -1769,8 +1901,8 @@
   function getSurfaceY(tp, lat, segIdx) {
     var curbW = 1.25;
     var bankEdge = ROAD_HALF + curbW;
-    if (segIdx >= 14 && segIdx <= 104 && lat > ROAD_HALF + 1.2 && lat < ROAD_HALF + 9.5 && Math.abs(tp.bank) < 0.04) return 0.05;
-    if (segIdx >= 76 && segIdx <= 120 && lat < -(ROAD_HALF + 1.2) && lat > -(ROAD_HALF + 15.2) && Math.abs(tp.bank) < 0.04) return 0.05;
+    if (segIdx >= 10 && segIdx <= 106 && lat > ROAD_HALF + 1.2 && lat < ROAD_HALF + 9.5 && Math.abs(tp.bank) < 0.04) return 0.05;
+    if (segIdx >= 70 && segIdx <= 130 && lat < -(ROAD_HALF + 1.2) && lat > -(ROAD_HALF + 15.2) && Math.abs(tp.bank) < 0.04) return 0.05;
     var sb = Math.sin(tp.bank);
     var lift = Math.abs(sb) * bankEdge;
     var absLat = Math.abs(lat);
@@ -1845,9 +1977,9 @@
     return bestIdx;
   }
 
-  var PIT_BOX_SEGS = [22, 34, 46, 58, 78, 90];
-  var PLAYER_PIT_SLOT = 2;
-  var PARK_SLOTS = [83, 89, 95, 101, 107, 113];
+  var PIT_BOX_SEGS = [14, 22, 30, 38, 46, 54, 62, 70, 78, 86, 94];
+  var PLAYER_PIT_SLOT = 5;
+  var PARK_SLOTS = [74, 79, 84, 89, 94, 99, 104, 109, 114, 119, 124];
   var PARK_LAT = -(ROAD_HALF + 8.6);
   var PARK_ANGLE = 0.68;
 
@@ -1858,13 +1990,13 @@
   var roadTex = null, solidWhiteTex = null;
   var lastMesh = null;
 
-  var cubeMesh = null, octMesh = null, wheelMesh = null, drsFlapMesh = null, tailMesh = null, bountyMesh = null, highlightRingMesh = null, spherePartMesh = null, podiumBaseMesh = null;
+  var cubeMesh = null, octMesh = null, wheelMesh = null, drsFlapMesh = null, tailMesh = null, highlightRingMesh = null, spherePartMesh = null, podiumBaseMesh = null;
   var coneMesh = null, pyramidMesh = null, cylMesh = null, archMesh = null, sphereLowMesh = null, waterRoofMesh = null, plasmaFloorMesh = null;
   var sharkMesh = null, jellyMesh = null, chopperMesh = null, balloonMesh = null, ambientFieldMesh = null, dynPtMesh = null;
   var rainMesh = null, garageEnvMesh = null, garageLightsMesh = null, garageTurnMesh = null, barriersMesh = null;
   var carCoreMeshes = [], carFrontWingMeshes = [], carRearWingMeshes = [], carSideMeshes = [], carWreckMeshes = [], wheelCompoundMeshes = [];
   var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pWheelMeshes = [];
-  var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, parkLotMesh = null;
+  var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, pitStripMesh = null, pitBeaconMesh = null, parkLotMesh = null;
   var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null;
   var envSolidMesh = null, envFarMesh = null, envShaderMesh = null, envWaterMesh = null, envGlowMesh = null;
   var worldAnimList = [], ambientParticles = [], MAX_AMBIENT = 135, lightningFlash = 0;
@@ -2572,7 +2704,7 @@
   }
 
   function buildTrackMeshes() {
-    disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(parkLotMesh);
+    disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(pitStripMesh); disposeMesh(parkLotMesh);
     disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh); disposeMesh(barriersMesh);
     disposeMesh(envSolidMesh); disposeMesh(envFarMesh); disposeMesh(envShaderMesh); disposeMesh(envWaterMesh); disposeMesh(envGlowMesh);
     for (var tc = 0; tc < teamCrewLeft.length; tc++) { disposeMesh(teamCrewLeft[tc]); disposeMesh(teamCrewRight[tc]); }
@@ -2584,6 +2716,7 @@
     var crp = [], crn = [], cridx = [];
     var cwp = [], cwn = [], cwidx = [];
     var pp = [], pn = [], pidx = [];
+    var psp = [], psn = [], psu = [], psIdx = [], psc = [];
     var pkP = [], pkN = [], pkIdx = [];
 
     var m = track.length;
@@ -2616,15 +2749,29 @@
       pushQuadN(targetP, targetN, null, targetIdx, null, acxL, acyL + 0.02, aczL, axL, ayL + 0.02, azL, bxL, byL + 0.02, bzL, bcxL, bcyL + 0.02, bczL, sNx, sNy, sNz);
       pushQuadN(targetP, targetN, null, targetIdx, null, axR, ayR + 0.02, azR, acxR, acyR + 0.02, aczR, bcxR, bcyR + 0.02, bczR, bxR, byR + 0.02, bzR, sNx, sNy, sNz);
 
-      if (i >= 14 && i <= 104) {
+      if (i >= 10 && i <= 106) {
         pushQuadN(pp, pn, null, pidx, null,
           a.x + a.nx * (ROAD_HALF + 1.4), 0.025, a.z + a.nz * (ROAD_HALF + 1.4),
           a.x + a.nx * (ROAD_HALF + 9.2), 0.025, a.z + a.nz * (ROAD_HALF + 9.2),
           b.x + b.nx * (ROAD_HALF + 9.2), 0.025, b.z + b.nz * (ROAD_HALF + 9.2),
           b.x + b.nx * (ROAD_HALF + 1.4), 0.025, b.z + b.nz * (ROAD_HALF + 1.4), 0, 1, 0);
+        pushQuadN(psp, psn, null, psIdx, psc,
+          a.x + a.nx * (ROAD_HALF + 1.35), 0.042, a.z + a.nz * (ROAD_HALF + 1.35),
+          a.x + a.nx * (ROAD_HALF + 1.95), 0.042, a.z + a.nz * (ROAD_HALF + 1.95),
+          b.x + b.nx * (ROAD_HALF + 1.95), 0.042, b.z + b.nz * (ROAD_HALF + 1.95),
+          b.x + b.nx * (ROAD_HALF + 1.35), 0.042, b.z + b.nz * (ROAD_HALF + 1.35), 0, 1, 0, [1, 1, 1]);
+        pushQuadN(psp, psn, null, psIdx, psc,
+          a.x + a.nx * (ROAD_HALF + 8.65), 0.042, a.z + a.nz * (ROAD_HALF + 8.65),
+          a.x + a.nx * (ROAD_HALF + 9.25), 0.042, a.z + a.nz * (ROAD_HALF + 9.25),
+          b.x + b.nx * (ROAD_HALF + 9.25), 0.042, b.z + b.nz * (ROAD_HALF + 9.25),
+          b.x + b.nx * (ROAD_HALF + 8.65), 0.042, b.z + b.nz * (ROAD_HALF + 8.65), 0, 1, 0, [1, 1, 1]);
+        if (i % 3 === 0) {
+          var chevAng = Math.atan2(-a.tx, -a.tz);
+          pushBoxTo(psp, psn, psu, psIdx, psc, a.x + a.nx * (ROAD_HALF + 5.2), 0.048, a.z + a.nz * (ROAD_HALF + 5.2), chevAng, 2.2, 0.02, 0.7, [1, 1, 1]);
+        }
       }
 
-      if (i >= 76 && i <= 120) {
+      if (i >= 70 && i <= 130) {
         pushQuadN(pkP, pkN, null, pkIdx, null,
           a.x - a.nx * (ROAD_HALF + 14.6), 0.025, a.z - a.nz * (ROAD_HALF + 14.6),
           a.x - a.nx * (ROAD_HALF + 1.4), 0.025, a.z - a.nz * (ROAD_HALF + 1.4),
@@ -2638,6 +2785,7 @@
     curbRedMesh = createMesh(crp, crn, null, cridx, null, true);
     curbWhiteMesh = createMesh(cwp, cwn, null, cwidx, null, true);
     pitMesh = createMesh(pp, pn, null, pidx, null, true);
+    pitStripMesh = createMesh(psp, psn, psu, psIdx, psc, false);
     parkLotMesh = createMesh(pkP, pkN, null, pkIdx, null, true);
 
     var barP = [], barN = [], barU = [], barI = [], barC = [];
@@ -2672,26 +2820,28 @@
       }
     }
 
-    pushBoxTo(stP, stN, stU, stI, stC, track[58].x + track[58].nx * 20.4, 2.0, track[58].z + track[58].nz * 20.4, fRy, 4.4, 4.0, 96, [0.16, 0.21, 0.29]);
+    pushBoxTo(stP, stN, stU, stI, stC, track[54].x + track[54].nx * 20.4, 2.0, track[54].z + track[54].nz * 20.4, fRy, 4.4, 4.0, 265, [0.16, 0.21, 0.29]);
 
-    var slotLiveries = [4, 0, -1, 1, 2, 3];
+    var pTeamCol = getTeamSwatch().col;
+    var slotLiveries = [0, 1, 2, 3, 4, -1, 5, 6, 7, 8, 9];
     for (var pbi = 0; pbi < PIT_BOX_SEGS.length; pbi++) {
       var pbTp = track[PIT_BOX_SEGS[pbi]];
       var pbRy = Math.atan2(-pbTp.tx, -pbTp.tz);
       var isPlBox = (pbi === PLAYER_PIT_SLOT);
-      var boxCol = isPlBox ? [0.14, 0.92, 0.48] : LIVERIES[slotLiveries[pbi]].body;
-      var crewSuitCol = isPlBox ? PAINT_SWATCHES[career.partColors.sidepods % PAINT_SWATCHES.length].col : boxCol;
+      var livIdxSlot = slotLiveries[pbi % slotLiveries.length];
+      var boxCol = isPlBox ? pTeamCol : LIVERIES[livIdxSlot >= 0 ? livIdxSlot : (pbi % LIVERIES.length)].body;
+      var crewSuitCol = isPlBox ? pTeamCol : boxCol;
       var boxCenterLat = ROAD_HALF + 5.1;
       var bx = pbTp.x + pbTp.nx * boxCenterLat, bz = pbTp.z + pbTp.nz * boxCenterLat;
 
-      pushBoxTo(stP, stN, stU, stI, stC, bx, 0.035, bz, pbRy, 3.6, 0.02, 7.6, [0.12, 0.15, 0.20]);
-      pushBoxTo(stP, stN, stU, stI, stC, bx - pbTp.nx * 1.85, 0.04, bz, pbRy, 0.24, 0.025, 7.6, boxCol);
-      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.85, 0.04, bz, pbRy, 0.24, 0.025, 7.6, boxCol);
-      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.tx * 3.8, 0.045, bz + pbTp.tz * 3.8, pbRy, 3.9, 0.03, 0.35, boxCol);
+      pushBoxTo(stP, stN, stU, stI, stC, bx, 0.035, bz, pbRy, 3.6, 0.02, 7.6, isPlBox ? [0.16, 0.22, 0.28] : [0.12, 0.15, 0.20]);
+      pushBoxTo(stP, stN, stU, stI, stC, bx - pbTp.nx * 1.85, 0.045, bz, pbRy, 0.28, 0.03, 7.6, boxCol);
+      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.85, 0.045, bz, pbRy, 0.28, 0.03, 7.6, boxCol);
+      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.tx * 3.8, 0.05, bz + pbTp.tz * 3.8, pbRy, 3.9, 0.035, 0.4, boxCol);
       pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 3.6, 2.2, bz + pbTp.nz * 3.6, pbRy, 0.35, 4.4, 0.35, [0.28, 0.32, 0.40]);
       pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.2, 4.2, bz + pbTp.nz * 1.2, pbRy, 5.2, 0.45, 0.55, boxCol);
       if (isPlBox) {
-        pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 0.2, 4.65, bz + pbTp.nz * 0.2, pbRy, 2.4, 0.4, 0.4, [0.98, 0.85, 0.18]);
+        pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 0.2, 4.7, bz + pbTp.nz * 0.2, pbRy, 3.0, 0.45, 0.45, [1.0, 0.92, 0.22]);
       }
 
       var clP = [], clN = [], clU = [], clI = [], clC = [];
@@ -3315,7 +3465,10 @@
     waterRoofMesh = makePlaneMesh(-650, 880, -750, 750, 26.0, 16, 16);
     drsFlapMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 1.5, sy: 0.07, sz: 0.24, col: [1, 1, 1] }]);
     tailMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 0.14, sy: 0.18, sz: 0.1, col: [1, 1, 1] }]);
-    bountyMesh = mergeMeshes([{ mesh: octMesh, x: 0, y: 0, z: 0, sx: 0.45, sy: 0.55, sz: 0.45, col: [1, 1, 1] }]);
+    pitBeaconMesh = mergeMeshes([
+      { mesh: cylMesh, x: 0, y: 8.5, z: 0, sx: 0.85, sy: 17.0, sz: 0.85, col: [1, 1, 1] },
+      { mesh: cubeMesh, x: 0, y: 0.08, z: 0, sx: 3.4, sy: 0.04, sz: 7.4, col: [1, 1, 1] }
+    ]);
     highlightRingMesh = makeTorusMesh(18, 8, 0.5, 0.08);
     podiumBaseMesh = mergeMeshes([
       { mesh: cubeMesh, x: 0, y: 0.55, z: 0, sx: 3.4, sy: 1.1, sz: 5.2, col: [0.98, 0.82, 0.16] },
@@ -3501,10 +3654,6 @@
       mulMat4Into(_partMat, _bodyMat, _localMat);
       drawMeshMat(wMesh, vp, _partMat, _whiteCol, null, false);
     }
-
-    if (car.isBounty && !car.finished && uiScreen === "race") {
-      drawMesh(bountyMesh, vp, car.x, car.y + 1.85 + Math.sin(raceTime * 6) * 0.14, car.z, 0, raceTime * 3.5, 0, 1, 1, 1, [0.99, 0.25, 0.32], [0.65, 0.12, 0.16], false);
-    }
   }
 
   var uiScreen = "main";
@@ -3685,12 +3834,50 @@
   }
 
   var BOT_DATA = [
-    { name: "Макс", liveryIdx: 4, baseSkill: 0.98, lineOff: -2.0 },
-    { name: "Шарль", liveryIdx: 0, baseSkill: 0.96, lineOff: 1.8 },
-    { name: "Ландо", liveryIdx: 1, baseSkill: 0.94, lineOff: -1.4 },
-    { name: "Льюис", liveryIdx: 2, baseSkill: 0.92, lineOff: 2.2 },
-    { name: "Фернандо", liveryIdx: 3, baseSkill: 0.90, lineOff: 0.0 }
+    { name: "Макс", liveryIdx: 4, baseSkill: 0.99, lineOff: -2.2 },
+    { name: "Шарль", liveryIdx: 0, baseSkill: 0.97, lineOff: 1.9 },
+    { name: "Ландо", liveryIdx: 1, baseSkill: 0.96, lineOff: -1.5 },
+    { name: "Льюис", liveryIdx: 2, baseSkill: 0.95, lineOff: 2.3 },
+    { name: "Фернандо", liveryIdx: 3, baseSkill: 0.93, lineOff: 0.1 },
+    { name: "Оскар", liveryIdx: 5, baseSkill: 0.92, lineOff: -3.0 },
+    { name: "Джордж", liveryIdx: 6, baseSkill: 0.91, lineOff: 3.1 },
+    { name: "Карлос", liveryIdx: 7, baseSkill: 0.90, lineOff: -0.9 },
+    { name: "Пьер", liveryIdx: 8, baseSkill: 0.89, lineOff: 1.2 },
+    { name: "Юки", liveryIdx: 9, baseSkill: 0.88, lineOff: -2.7 }
   ];
+
+  var DRIVER_NAME_POOL = [
+    "Макс", "Шарль", "Ландо", "Льюис", "Фернандо", "Оскар", "Джордж", "Карлос", "Пьер", "Юки",
+    "Алекс", "Кими", "Нико", "Эстебан", "Валттери", "Даниэль", "Серхио", "Лэнс", "Кевин", "Олли",
+    "Лиам", "Франко", "Джек", "Габриэль", "Исак", "Айртон", "Ален", "Михаэль", "Себастьян", "Мика",
+    "Дженсон", "Ники", "Жиль", "Хуан", "Фелипе", "Марк", "Роман", "Роберт", "Камуи", "Пастор"
+  ];
+
+  function shuffleArray(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function makeBotUpgrades(playerUps, diffIdx, rankBias) {
+    var keys = ["frontWing", "suspension", "chassis", "cockpit", "aero", "engine", "drivetrain", "tires", "rearWing"];
+    var pTotal = 0;
+    for (var i = 0; i < keys.length; i++) pTotal += (playerUps[keys[i]] || 0);
+    var mult = [0.82, 1.0, 1.15][diffIdx || 1];
+    var target = Math.max(0, Math.min(keys.length * MAX_PART_LV, Math.round(pTotal * mult + rankBias)));
+    var ups = {};
+    for (var j = 0; j < keys.length; j++) ups[keys[j]] = 0;
+    var safety = 0;
+    while (target > 0 && safety < 250) {
+      safety++;
+      var k = keys[Math.floor(Math.random() * keys.length)];
+      if (ups[k] < MAX_PART_LV) { ups[k]++; target--; }
+    }
+    return ups;
+  }
 
   var playerCar = null, bots = [], allCars = [], podiumSorted = [], keys = {};
   var overtakeCombo = 0, overtakeTimer = 0, raceEarnedBonus = 0, raceTakedowns = 0;
@@ -3698,16 +3885,18 @@
   var studioYaw = 2.65, studioZoom = 4.8;
   var spectateIdx = 1, spectateTimer = 0;
 
-  function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx) {
+  function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx, ups) {
     var segIdx = FINISH_IDX - 4 - gridPos * 3;
     var lat = (gridPos % 2 === 0 ? -2.2 : 2.2);
     var tp = track[segIdx];
     var h = Math.atan2(-tp.tx, -tp.tz);
-    var livObj = isPlayer ? { name: "Твой болид", body: PAINT_SWATCHES[career.partColors.sidepods % PAINT_SWATCHES.length].col, accent: PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col, hex: PAINT_SWATCHES[career.partColors.sidepods % PAINT_SWATCHES.length].hex } : LIVERIES[liveryIdx];
+    var tSw = getTeamSwatch();
+    var livObj = isPlayer ? { name: tSw.name, body: tSw.col, accent: PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col, hex: tSw.hex } : LIVERIES[liveryIdx % LIVERIES.length];
+    var carUps = ups || (isPlayer ? career.upgrades : { frontWing: 0, suspension: 0, chassis: 0, cockpit: 0, aero: 0, engine: 0, drivetrain: 0, tires: 0, rearWing: 0 });
     return {
       name: name,
       isPlayer: isPlayer,
-      liveryIdx: liveryIdx,
+      liveryIdx: liveryIdx % LIVERIES.length,
       livery: livObj,
       pitBoxIdx: pitBoxIdx,
       pitAnim: 0,
@@ -3754,8 +3943,11 @@
       botLine: lat,
       botDodge: 0,
       wantPit: false,
-      isBounty: false,
-      bountyClaimed: false
+      upgrades: carUps,
+      pr: calcCarPR(carUps),
+      prevErsActive: false,
+      lowTireSpoken: false,
+      chatCooldown: 0
     };
   }
 
@@ -3765,6 +3957,116 @@
     alertChip.style.borderColor = color || "#38bdf8";
     alertChip.classList.add("visible");
     alertTimer = 1.15;
+  }
+
+  var activeBubbles = [];
+  var globalSpeechCd = 0;
+  var MAX_BUBBLES = 5;
+
+  function clearBubbles() {
+    for (var i = 0; i < activeBubbles.length; i++) {
+      if (activeBubbles[i].el && activeBubbles[i].el.parentNode) activeBubbles[i].el.parentNode.removeChild(activeBubbles[i].el);
+    }
+    activeBubbles = [];
+    if (bubbleLayer) bubbleLayer.innerHTML = "";
+    globalSpeechCd = 0;
+  }
+
+  function triggerBotSpeech(car, category, urgent) {
+    if (!car || car.isPlayer || !bubbleLayer || uiScreen !== "race") return;
+    if (document.body.classList.contains("hide-all-ui")) return;
+    var db = window.BOT_PHRASES;
+    if (!db || !db[category] || !db[category].length) return;
+    if (!urgent && (globalSpeechCd > 0 || car.chatCooldown > 0)) return;
+    if (urgent && (globalSpeechCd > 0.35 || car.chatCooldown > 1.8)) return;
+
+    var pool = db[category];
+    var text = pool[Math.floor(Math.random() * pool.length)];
+    globalSpeechCd = urgent ? 0.45 : 1.05;
+    car.chatCooldown = urgent ? 2.4 : 6.2;
+
+    for (var i = 0; i < activeBubbles.length; i++) {
+      if (activeBubbles[i].car === car) {
+        activeBubbles[i].textEl.textContent = text;
+        activeBubbles[i].age = 0;
+        activeBubbles[i].maxAge = 2.8;
+        return;
+      }
+    }
+
+    if (activeBubbles.length >= MAX_BUBBLES) {
+      var oldest = activeBubbles.shift();
+      if (oldest && oldest.el && oldest.el.parentNode) oldest.el.parentNode.removeChild(oldest.el);
+    }
+
+    var el = document.createElement("div");
+    el.className = "bot-bubble";
+    el.style.borderColor = car.livery.hex;
+
+    var head = document.createElement("div");
+    head.className = "b-head";
+    var dot = document.createElement("i");
+    dot.className = "swatch";
+    dot.style.background = car.livery.hex;
+    var nm = document.createElement("span");
+    nm.className = "b-name";
+    nm.textContent = car.name;
+    var prSpan = document.createElement("span");
+    prSpan.textContent = "PR " + (car.pr || 100);
+    head.appendChild(dot);
+    head.appendChild(nm);
+    head.appendChild(prSpan);
+
+    var txtEl = document.createElement("div");
+    txtEl.textContent = text;
+
+    el.appendChild(head);
+    el.appendChild(txtEl);
+    bubbleLayer.appendChild(el);
+    activeBubbles.push({ car: car, el: el, textEl: txtEl, age: 0, maxAge: 3.1 });
+  }
+
+  function updateBubbles(dt) {
+    if (globalSpeechCd > 0) globalSpeechCd = Math.max(0, globalSpeechCd - dt);
+    for (var ci = 0; ci < bots.length; ci++) {
+      if (bots[ci].chatCooldown > 0) bots[ci].chatCooldown = Math.max(0, bots[ci].chatCooldown - dt);
+    }
+    for (var i = activeBubbles.length - 1; i >= 0; i--) {
+      activeBubbles[i].age += dt;
+      if (activeBubbles[i].age >= activeBubbles[i].maxAge || uiScreen !== "race") {
+        var rm = activeBubbles.splice(i, 1)[0];
+        if (rm.el && rm.el.parentNode) rm.el.parentNode.removeChild(rm.el);
+      }
+    }
+  }
+
+  function projectBubbles(vp, w, h) {
+    if (!activeBubbles.length || uiScreen !== "race" || document.body.classList.contains("hide-all-ui")) return;
+    for (var i = 0; i < activeBubbles.length; i++) {
+      var b = activeBubbles[i], car = b.car;
+      var wx = car.x, wy = car.y + 1.55, wz = car.z;
+      var dx = wx - _eyeArr[0], dy = wy - _eyeArr[1], dz = wz - _eyeArr[2];
+      var dist2 = dx * dx + dy * dy + dz * dz;
+      var cw = vp[3] * wx + vp[7] * wy + vp[11] * wz + vp[15];
+      if (cw <= 0.45 || dist2 > 9025) {
+        b.el.style.opacity = "0";
+        continue;
+      }
+      var cx = vp[0] * wx + vp[4] * wy + vp[8] * wz + vp[12];
+      var cy = vp[1] * wx + vp[5] * wy + vp[9] * wz + vp[13];
+      var sx = (cx / cw * 0.5 + 0.5) * w;
+      var sy = (-cy / cw * 0.5 + 0.5) * h;
+      if (sx < -90 || sx > w + 90 || sy < -30 || sy > h + 50) {
+        b.el.style.opacity = "0";
+        continue;
+      }
+      var dist = Math.sqrt(dist2);
+      var scl = Math.max(0.72, Math.min(1.0, 1.08 - dist * 0.0042));
+      var rem = b.maxAge - b.age;
+      var fade = rem < 0.4 ? Math.max(0, rem / 0.4) : Math.min(1, b.age / 0.16);
+      b.el.style.opacity = fade.toFixed(2);
+      b.el.style.transform = "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0) translate(-50%,-100%) scale(" + scl.toFixed(2) + ")";
+    }
   }
 
   var hintBar = document.getElementById("hintBar");
@@ -3788,6 +4090,8 @@
     if (scr !== "race") {
       silenceRaceAudio();
       spectateBanner.classList.remove("visible");
+      if (pitNav) pitNav.classList.remove("visible");
+      clearBubbles();
     }
     if (scr !== "settings") resetConfirm = false;
     if (scr !== "garage" && gl) rebuildPlayerCarMeshes();
@@ -3803,10 +4107,10 @@
     rightPanel.classList.toggle("hidden", !inRace);
     minimapBox.classList.toggle("hidden", !inRace);
     hintBar.innerHTML = inRace
-      ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Задний ход</span><span><b>OK / 1</b> ТУРБО (ERS)</span><span><b>Пит-бокс #3</b> Справа · 4.2с</span><span><b>7</b> Скрыть UI · <b>Назад</b> Пауза</span>'
+      ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Задний ход</span><span><b>OK / 1</b> ТУРБО (ERS)</span><span><b>Пит-бокс #6</b> Справа · 4.2с</span><span><b>7</b> Скрыть UI · <b>Назад</b> Пауза</span>'
       : (scr === "worlds"
         ? '<span><b>◀ ▶ ▲ ▼</b> Выбор плитки</span><span><b>OK</b> Смотреть 5 фото</span><span><b>7</b> Скрыть UI</span><span><b>Назад</b> В меню</span>'
-        : '<span><b>◀ ▶</b> Выбор мира (1–15)</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>');
+        : '<span><b>◀ ▶</b> Выбор мира / Цвета</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить / Купить</span><span><b>7</b> Скрыть UI</span><span><b>9</b> Звук</span>');
   }
 
   function stepMainWorld(delta) {
@@ -3820,9 +4124,31 @@
     playTone(delta > 0 ? 520 : 480, 0.05, "sine", 0.03);
   }
 
+  function stepTeamColor(delta) {
+    career.teamColor = ((career.teamColor || 0) + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
+    career.partColors.sidepods = career.teamColor;
+    career.partColors.frontWing = career.teamColor;
+    career.partColors.nose = career.teamColor;
+    career.partColors.rearWing = career.teamColor;
+    saveCareer();
+    if (gl) {
+      rebuildPlayerCarMeshes();
+      if (track.length > 0) buildTrackMeshes();
+    }
+    var sw = getTeamSwatch();
+    if (playerCar) {
+      playerCar.livery.name = sw.name;
+      playerCar.livery.body = sw.col;
+      playerCar.livery.hex = sw.hex;
+    }
+    refreshMainUI();
+    playTone(delta > 0 ? 580 : 440, 0.05, "sine", 0.03);
+  }
+
   function refreshMainUI() {
+    var pPR = calcCarPR(career.upgrades);
     mCash.textContent = "$" + career.money;
-    mRank.textContent = rankLabel();
+    mRank.textContent = rankLabel() + " · PR " + pPR;
     mWins.textContent = String(career.wins);
     mStreak.textContent = "x" + (1 + Math.min(1.0, career.winStreak * 0.25)).toFixed(1);
     var ownedCount = career.ownedTracks.length;
@@ -3843,6 +4169,12 @@
       mWorldsMeta.textContent = canBuyNew ? ("Доступен новый мир! (" + ownedCount + "/15)") : ("5 фото каждого мира (" + ownedCount + "/15)");
       mWorldsMeta.style.color = canBuyNew ? "#facc15" : "";
     }
+    if (mTeamMeta) {
+      var swT = getTeamSwatch();
+      mTeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + swT.hex + '"></i>' + swT.name + ' ▶';
+      mTeamMeta.style.color = swT.hex;
+    }
+    if (mGarageMeta) mGarageMeta.textContent = "Улучшить детали · PR " + pPR;
     mGfxMeta.textContent = ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
     var showIdx = mainIdx === 0 ? mainWorldCursor : career.trackIdx;
     var showC = CIRCUITS[showIdx] || CIRCUITS[0];
@@ -3851,6 +4183,7 @@
     cashPill.textContent = "$" + career.money;
     trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
     if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
+    if (prPill) prPill.textContent = "PR " + pPR;
     for (var i = 0; i < mainBtns.length; i++) mainBtns[i].classList.toggle("focused", i === mainIdx);
   }
 
@@ -4221,7 +4554,7 @@
     gDriveBadge.classList.toggle("awd", awdOn);
     var spdPct = 100 + career.upgrades.engine * 6 + career.upgrades.drivetrain * 3;
     var grpPct = 100 + career.upgrades.suspension * 6 + career.upgrades.aero * 4 + (awdOn ? 10 : 0);
-    gSpecStats.textContent = "Скорость " + spdPct + "% · Сцепление " + grpPct + "%";
+    gSpecStats.textContent = "PR " + calcCarPR(career.upgrades) + " · Скорость " + spdPct + "% · Сцепление " + grpPct + "%";
 
     gModeUpgrade.classList.toggle("selected", garageMode === 0);
     gModePaint.classList.toggle("selected", garageMode === 1);
@@ -4398,23 +4731,31 @@
     weatherTimer = 34;
     skyDirty = true;
 
-    var botSlots = [0, 1, 3, 4, 5];
-    playerCar = createCar("ТЫ", true, career.livery, 5, career.tire, PLAYER_PIT_SLOT);
+    var botSlots = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10];
+    var gridSlots = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    var shuffledNames = shuffleArray(DRIVER_NAME_POOL);
+    var shuffledTeams = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    var pGrid = gridSlots[0];
+
+    playerCar = createCar("ТЫ", true, career.livery, pGrid, career.tire, PLAYER_PIT_SLOT, career.upgrades);
     playerCar.parked = false;
     bots = [];
     var diffMult = [0.91, 1.0, 1.09][career.aiDifficulty];
-    var iqMult = (1 + career.trackIdx * 0.075 + Math.min(0.18, career.wins * 0.015)) * diffMult;
-    for (var b = 0; b < BOT_DATA.length; b++) {
+    var iqMult = (1 + career.trackIdx * 0.055 + Math.min(0.16, career.wins * 0.012)) * diffMult;
+    for (var b = 0; b < 10; b++) {
       var bd = BOT_DATA[b];
-      var bTire = weatherState === "rain" ? 3 : (b % 2 === 0 ? 0 : 1);
-      var bot = createCar(bd.name, false, bd.liveryIdx, b, bTire, botSlots[b]);
+      var bTire = weatherState === "rain" ? 3 : (b % 3 === 0 ? 0 : (b % 3 === 1 ? 1 : 2));
+      var rankBias = Math.round((4 - b) * 0.45);
+      var bUps = makeBotUpgrades(career.upgrades, career.aiDifficulty, rankBias);
+      var bGrid = gridSlots[b + 1];
+      var bot = createCar(shuffledNames[b], false, shuffledTeams[b], bGrid, bTire, botSlots[b], bUps);
       bot.botSkill = bd.baseSkill * iqMult;
-      bot.botLine = bd.lineOff;
+      bot.botLine = (b % 5 - 2) * 1.1;
       bot.parked = false;
-      if (b === 0) bot.isBounty = true;
       bots.push(bot);
     }
 
+    clearBubbles();
     allCars = [playerCar].concat(bots);
     pickSponsor();
     state = "countdown";
@@ -4425,6 +4766,7 @@
     _hud.lb = "";
     updateWeatherUI();
     updateHUD();
+    showAlert("СТАРТ С ПОЗИЦИИ P" + (pGrid + 1) + " / 11", "#38bdf8");
   }
 
   function updateWeatherUI() {
@@ -4739,7 +5081,7 @@
     var tp = track[c.segIdx];
     var lateral = (c.x - tp.x) * tp.nx + (c.z - tp.z) * tp.nz;
     var myBoxSeg = PIT_BOX_SEGS[c.pitBoxIdx];
-    var inPitLane = c.lap >= 1 && (c.segIdx >= 14 && c.segIdx <= 104) && lateral > ROAD_HALF + 1.5 && lateral < ROAD_HALF + 9.4;
+    var inPitLane = c.lap >= 1 && (c.segIdx >= 10 && c.segIdx <= 106) && lateral > ROAD_HALF + 1.5 && lateral < ROAD_HALF + 9.4;
     var inMyBox = inPitLane && Math.abs(c.segIdx - myBoxSeg) <= 4 && lateral >= ROAD_HALF + 2.2 && lateral <= ROAD_HALF + 8.6;
 
     var steerInput = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
@@ -4765,13 +5107,13 @@
           pitOptIdx = weatherState === "rain" ? 3 : career.tire;
           syncPitOpts();
           pitBanner.classList.add("visible");
-          showAlert("БОКС #3 · ПИТ-СТОП 4.2с", "#4ade80");
+          showAlert("БОКС #6 · ПИТ-СТОП 4.2с", getTeamSwatch().hex);
           return;
         } else {
           showAlert("ПРИТОРМОЗИТЕ (▼) В СВОЁМ БОКСЕ!", "#facc15");
         }
       } else if (c.segIdx < myBoxSeg + 4) {
-        showAlert("ЗЕЛЁНЫЙ БОКС #3 ВПЕРЕДИ — ОСТАНОВИТЕСЬ!", "#38bdf8");
+        showAlert("БОКС #6 ВАШЕЙ КОМАНДЫ ВПЕРЕДИ!", getTeamSwatch().hex);
       }
     }
 
@@ -4790,7 +5132,7 @@
     var tireSpdFactor = Math.exp(-1.72 * wear * (0.45 + 0.55 * wear));
     var wearMult = 0.62 + 0.38 * (c.tireHealth / 100);
     var bankGripBonus = 1 + Math.abs(tp.bank) * 1.45 * suspBonus;
-    var onGrass = Math.abs(lateral) > ROAD_HALF + 1.5 && !inPitLane && !(c.segIdx >= 76 && c.segIdx <= 120 && lateral < -(ROAD_HALF + 1.2));
+    var onGrass = Math.abs(lateral) > ROAD_HALF + 1.5 && !inPitLane && !(c.segIdx >= 70 && c.segIdx <= 130 && lateral < -(ROAD_HALF + 1.2));
     var surfGrip = onGrass ? 0.56 : 1.0;
     var totalGrip = aeroGrip * weatherMult * wearMult * bankGripBonus * surfGrip * (hasAWD ? 1.08 : 0.96);
 
@@ -4971,13 +5313,15 @@
       if (bot.pitTimer <= 0) {
         bot.pitAnim = 0;
         bot.wantPit = false;
-        bot.tireIdx = weatherState === "rain" ? 3 : 1;
+        var remFinish = Math.max(0.2, TOTAL_LAPS + 1 - bot.lap - ((bot.segIdx - FINISH_IDX + track.length) % track.length) / track.length);
+        bot.tireIdx = weatherState === "rain" ? 3 : (remFinish <= 1.35 ? 0 : (remFinish <= 2.3 ? 1 : 2));
         bot.tire = TIRE_KEYS[bot.tireIdx];
         bot.tireHealth = 100;
         bot.hp = 100;
         bot.fwLost = false;
         bot.rwLost = false;
         bot.sideLost = false;
+        bot.lowTireSpoken = false;
         bot.pitCooldown = 18;
       }
       return;
@@ -4993,17 +5337,38 @@
       if (bot.spinOutTimer <= 0) bot.spinYaw = 0;
     }
 
+    var bUps = bot.upgrades || career.upgrades;
+    var bHasAWD = bUps.drivetrain >= 1;
+    var bEngineMult = 1 + bUps.engine * 0.055;
+    var bAeroGrip = (1 + bUps.aero * 0.05 + bUps.frontWing * 0.05) * (bot.fwLost ? 0.78 : 1.0);
+    var bSuspBonus = 1 + bUps.suspension * 0.065;
+    var bDrsBonus = (1 + bUps.rearWing * 0.065) * (bot.rwLost ? 0.85 : 1.0);
+    var bTireUpMult = 1 / (1 + bUps.tires * 0.17);
+    var bTireDef = TIRES[bot.tire] || TIRES.medium;
+
     bot.botDodge *= Math.pow(0.08, dt);
-    var smartIQ = Math.min(1, career.trackIdx * 0.22 + career.wins * 0.04);
+    var smartIQ = Math.min(1, career.trackIdx * 0.18 + career.wins * 0.03 + career.aiDifficulty * 0.18);
     var curTp = track[bot.segIdx];
     var apexLine = -Math.max(-1, Math.min(1, curTp.curv * 12)) * 4.4 * smartIQ;
     var myBoxSegB = PIT_BOX_SEGS[bot.pitBoxIdx];
-    if ((bot.tireHealth < 26 || bot.hp < 50 || (weatherState === "rain" && bot.tire !== "wet")) && bot.pitCooldown <= 0 && bot.lap >= 1) {
+    var bRelSeg = ((bot.segIdx - FINISH_IDX + track.length) % track.length) / track.length;
+    var bRemLaps = Math.max(0.1, TOTAL_LAPS + 1 - (bot.lap + bRelSeg));
+    var bExpectedWear = bRemLaps * bTireDef.lapWear * bTireUpMult;
+    if (bot.tireHealth < 30 && !bot.lowTireSpoken) {
+      bot.lowTireSpoken = true;
+      triggerBotSpeech(bot, "lowTires", false);
+    }
+    var pitUrgentTire = bot.tireHealth < 20 && bRemLaps > 0.35;
+    var pitStrategic = bot.tireHealth < Math.min(34, bExpectedWear * 0.72) && bRemLaps > 0.72;
+    var pitWeather = weatherState === "rain" && bot.tire !== "wet" && bRemLaps > 0.52;
+    var pitDamage = bot.hp < 44 && bRemLaps > 0.32;
+    if ((pitUrgentTire || pitStrategic || pitWeather || pitDamage) && bot.pitCooldown <= 0 && bot.lap >= 1) {
+      if (!bot.wantPit) triggerBotSpeech(bot, "pit", false);
       bot.wantPit = true;
     }
 
     var targetLat = Math.max(-5.8, Math.min(5.8, bot.botLine * (1 - smartIQ * 0.65) + apexLine + bot.botDodge));
-    if (bot.wantPit && bot.segIdx >= 8 && bot.segIdx <= myBoxSegB + 2) {
+    if (bot.wantPit && bot.segIdx >= 6 && bot.segIdx <= myBoxSegB + 2) {
       targetLat = ROAD_HALF + 5.1;
     }
 
@@ -5026,25 +5391,33 @@
     var desiredH = Math.atan2(-(tx - bot.x), -(tz - bot.z));
     var diffH = Math.atan2(Math.sin(desiredH - bot.heading), Math.cos(desiredH - bot.heading));
     bot.steer = Math.max(-1, Math.min(1, diffH * 2.2));
-    bot.heading += bot.steer * 2.45 * dt;
+    bot.heading += bot.steer * (2.35 + bUps.suspension * 0.04) * dt;
 
     var curvMag = Math.abs(curTp.curv);
-    var bankAid = Math.abs(curTp.bank) * 26;
-    var rubber = Math.max(-4, Math.min(6, (playerCar.progress - bot.progress) * 0.04));
+    var bankAid = Math.abs(curTp.bank) * 24 * bSuspBonus;
+    var rubber = Math.max(-3.5, Math.min(5.0, (playerCar.progress - bot.progress) * 0.035));
     var bWear = Math.max(0, Math.min(1, 1 - bot.tireHealth / 100));
     var bTireFactor = Math.exp(-1.72 * bWear * (0.45 + 0.55 * bWear));
-    var targetSpd = Math.max(13.34, (64 * bot.botSkill + rubber - curvMag * (28 - smartIQ * 6) + bankAid) * bTireFactor);
-    if (weatherState === "rain" && bot.tire !== "wet") targetSpd = Math.max(13.34, targetSpd * 0.80);
+    var bWMult = weatherState === "rain" ? bTireDef.wetGrip : bTireDef.grip;
+    var bRawMax = 65 * bEngineMult * (bHasAWD ? 1.04 : 1.0) * bot.botSkill;
+    var bUseErs = curvMag < 0.045 && bot.speed > 52 && bot.spinOutTimer <= 0 && !bot.wantPit && !bot.rwLost && Math.abs(bot.progress - playerCar.progress) < 75;
+    if (bUseErs && !bot.prevErsActive && Math.random() < 0.35) triggerBotSpeech(bot, "boost", false);
+    bot.prevErsActive = bUseErs;
+    bot.ersActive = bUseErs;
+    var drsBoostB = bUseErs ? (1.14 * Math.min(1.3, bDrsBonus)) : 1.0;
+    var cornerBrake = Math.max(0, curvMag - 0.05) * (24 / Math.max(0.85, bAeroGrip));
+    var targetSpd = Math.max(13.34, ((bRawMax * drsBoostB) + rubber - cornerBrake + bankAid) * bTireFactor * (0.86 + bWMult * 0.14));
+    if (weatherState === "rain" && bot.tire !== "wet") targetSpd = Math.max(13.34, targetSpd * 0.78);
     if (bot.spinOutTimer > 0) targetSpd = 16;
-    if (bot.wantPit && bot.segIdx >= 14 && bot.segIdx <= myBoxSegB + 2) targetSpd = Math.abs(bot.segIdx - myBoxSegB) < 6 ? 12 : 24;
-    targetSpd = Math.max(12, Math.min(78, targetSpd));
+    if (bot.wantPit && bot.segIdx >= 10 && bot.segIdx <= myBoxSegB + 2) targetSpd = Math.abs(bot.segIdx - myBoxSegB) < 6 ? 12 : 24;
+    targetSpd = Math.max(12, Math.min(86, targetSpd));
 
-    bot.speed += (targetSpd - bot.speed) * Math.min(1, dt * 2.6);
+    bot.speed += (targetSpd - bot.speed) * Math.min(1, dt * (bHasAWD ? 2.85 : 2.35));
     var botSlide = curvMag > 0.13 || (weatherState === "rain" && curvMag > 0.08);
     bot.driftAngle += ((botSlide ? bot.steer * 0.28 : 0) - bot.driftAngle) * Math.min(1, dt * 5);
+    if (botSlide && bot.speed > 38 && Math.random() < 0.008) triggerBotSpeech(bot, "drift", false);
     bot.frontSteerVis = bot.steer * 0.54 - bot.driftAngle * 0.4;
     bot.rearSteerVis = bot.steer * 0.07 * (bot.speed < 34 ? -1 : 0.6);
-    bot.ersActive = curvMag < 0.045 && bot.speed > 56 && bot.spinOutTimer <= 0 && !bot.wantPit;
 
     var bLatNow = (bot.x - curTp.x) * curTp.nx + (bot.z - curTp.z) * curTp.nz;
     if (bot.wantPit && Math.abs(bot.segIdx - myBoxSegB) <= 2 && bLatNow > ROAD_HALF + 2.5) {
@@ -5054,6 +5427,7 @@
       bot.heading = Math.atan2(-btTp.tx, -btTp.tz);
       bot.speed = 0;
       bot.pitTimer = 3.9;
+      triggerBotSpeech(bot, "pit", true);
       return;
     }
 
@@ -5066,9 +5440,11 @@
     bot.rearSpin -= stepDist * 0.7;
     bot.wheelSpin = bot.frontSpin;
 
+    var prevFinishState = bot.finished;
     var newIdx = sampleTrackIdx(bot.x, bot.z, bot.segIdx);
     var lapFrac = stepCarProgress(bot, bot.segIdx, newIdx, stepDist);
-    bot.tireHealth = Math.max(0, bot.tireHealth - lapFrac * 38);
+    if (!prevFinishState && bot.finished) triggerBotSpeech(bot, "finish", true);
+    bot.tireHealth = Math.max(0, bot.tireHealth - lapFrac * bTireDef.lapWear * (botSlide ? 1.18 : 1.0) * bTireUpMult);
     var nTp = track[newIdx];
     var bLatAfter = (bot.x - nTp.x) * nTp.nx + (bot.z - nTp.z) * nTp.nz;
     var botBaseY = getSurfaceY(nTp, bLatAfter, newIdx);
@@ -5124,11 +5500,12 @@
             if (car.parked || car.pitTimer > 0) continue;
             if ((car.hp <= 0 || baseImp > 44) && car.wreckTimer <= 0) {
               triggerExplosion(car);
+              if (!car.isPlayer) triggerBotSpeech(car, "wreck", true);
+              else if (!other.isPlayer) triggerBotSpeech(other, "wreck", true);
               if (other.isPlayer && !car.isPlayer) {
                 raceTakedowns++;
                 career.takedowns++;
-                var expReward = car.isBounty ? 100 : 60;
-                if (car.isBounty) car.bountyClaimed = true;
+                var expReward = 75;
                 raceEarnedBonus += expReward;
                 showAlert("ВЗРЫВ СОПЕРНИКА! +$" + expReward, "#fb7185");
               } else if (car.isPlayer) {
@@ -5136,14 +5513,16 @@
               }
             } else if (baseImp > 24 && car.spinOutTimer <= 0 && car.wreckTimer <= 0) {
               car.spinOutTimer = 1.55;
+              if (!car.isPlayer) triggerBotSpeech(car, "crash", true);
               if (other.isPlayer && !car.isPlayer) {
                 raceTakedowns++;
                 career.takedowns++;
-                var koReward = car.isBounty ? 70 : 35;
-                if (car.isBounty) car.bountyClaimed = true;
+                var koReward = 45;
                 raceEarnedBonus += koReward;
                 showAlert("ЗАНОС СОПЕРНИКА! +$" + koReward, "#fb923c");
               }
+            } else if (baseImp > 14 && !car.isPlayer && Math.random() < 0.65) {
+              triggerBotSpeech(car, "crash", false);
             }
           }
         }
@@ -5167,15 +5546,15 @@
     }
 
     var tierMult = 1 + career.trackIdx * 0.45;
-    var basePrize = Math.round((10000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
+    var basePrize = Math.round((50000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
     var placeCash = Math.round(basePrize * tierMult);
     var streakMult = 1 + Math.min(1.0, career.winStreak * 0.25);
     var driftCash = Math.min(100, Math.floor(playerCar.driftScore / 20));
-    var bountyCar = bots[0];
-    if (!bountyCar.bountyClaimed && playerCar.progress > bountyCar.progress) raceEarnedBonus += 50;
+    var leaderBot = bots[0];
+    if (leaderBot && playerCar.progress > leaderBot.progress) raceEarnedBonus += 50;
     if (sponsorGoal && !sponsorGoal.done) {
       if (sponsorGoal.id === "clean" && myRank <= 3 && offTrackTime < 1.5) sponsorGoal.done = true;
-      if (sponsorGoal.id === "speed" && playerCar.progress > bountyCar.progress) sponsorGoal.done = true;
+      if (sponsorGoal.id === "speed" && leaderBot && playerCar.progress > leaderBot.progress) sponsorGoal.done = true;
     }
     var sponsorCash = sponsorGoal && sponsorGoal.done ? sponsorGoal.reward : 0;
     var totalEarned = Math.round((placeCash + driftCash + raceEarnedBonus + sponsorCash) * streakMult);
@@ -5197,7 +5576,7 @@
     var pHtml = "";
     for (var i = 0; i < sorted.length; i++) {
       var cr = sorted[i];
-      pHtml += '<div class="pod-row' + (cr.isPlayer ? ' me' : '') + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + '</span><span>' + (cr.finished ? formatTime(cr.finishTime) : ("Круг " + cr.lap)) + '</span></div>';
+      pHtml += '<div class="pod-row' + (cr.isPlayer ? ' me' : '') + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + ' <small class="pr-tag">PR ' + (cr.pr || 100) + '</small></span><span>' + (cr.finished ? formatTime(cr.finishTime) : ("Круг " + cr.lap)) + '</span></div>';
     }
     podList.innerHTML = pHtml;
     podPrize.innerHTML = "Приз за место: <b>+$" + placeCash + "</b><br>Дрифт, обгоны и контракты: <b>+$" + (driftCash + raceEarnedBonus + sponsorCash) + "</b><br>Множитель серии: <b>x" + streakMult.toFixed(1) + "</b> → Итого: <b style='color:#facc15'>+$" + totalEarned + "</b>" + unlockMsg;
@@ -5390,6 +5769,11 @@
         lightsBox.classList.remove("visible");
         if (!startBoostApplied) showAlert("СТАРТ!", "#22c55e");
         playTone(880, 0.24, "triangle", 0.08);
+        if (bots.length > 0) {
+          var aheadBots = bots.filter(function (bt) { return bt.progress >= playerCar.progress - 3; });
+          var pickPool = aheadBots.length > 0 ? aheadBots : bots;
+          triggerBotSpeech(pickPool[Math.floor(Math.random() * pickPool.length)], "start", true);
+        }
       }
       updateAudioMix(dt);
       return;
@@ -5401,6 +5785,7 @@
     }
 
     raceTime += dt;
+    updateBubbles(dt);
     if (career.weatherStart === 0) {
       weatherTimer -= dt;
       if (weatherTimer <= 0) {
@@ -5408,6 +5793,7 @@
         weatherState = weatherState === "sunny" ? "cloudy" : (weatherState === "cloudy" ? "rain" : "sunny");
         updateWeatherUI();
         showAlert(weatherState === "rain" ? "НАЧАЛСЯ ЛИВЕНЬ! ПИТ-СТОП ЗА WET!" : "ТРАССА ПОДСОХЛА!", "#38bdf8");
+        if (bots.length > 0) triggerBotSpeech(bots[Math.floor(Math.random() * bots.length)], "weather", true);
       }
     }
 
@@ -5417,7 +5803,21 @@
 
     var sorted = sortCarsInPlace();
     var myRank = sorted.indexOf(playerCar) + 1;
-    if (state === "racing" && myRank < playerCar.lastRank && raceTime > 3) {
+    for (var rsi = 0; rsi < sorted.length; rsi++) {
+      var scCar = sorted[rsi];
+      var newR = rsi + 1;
+      if (!scCar.isPlayer && raceTime > 2.5) {
+        if (newR < myRank && scCar.lastRank >= myRank && Math.abs(scCar.progress - playerCar.progress) < 38) {
+          triggerBotSpeech(scCar, "passPlayer", false);
+        } else if (newR > myRank && scCar.lastRank <= myRank && Math.abs(scCar.progress - playerCar.progress) < 38) {
+          triggerBotSpeech(scCar, "overtaken", false);
+        } else if (Math.abs(scCar.progress - playerCar.progress) < 11 && Math.random() < dt * 0.14) {
+          triggerBotSpeech(scCar, "battle", false);
+        }
+      }
+      scCar.lastRank = newR;
+    }
+    if (state === "racing" && myRank < (playerCar._prevMyRank || myRank) && raceTime > 3) {
       overtakeCombo = Math.min(5, overtakeCombo + 1);
       overtakeTimer = 6.0;
       crowdBoostTimer = 3.0;
@@ -5426,7 +5826,7 @@
       showAlert("ОБГОН x" + overtakeCombo + "! +$" + oPay, "#38bdf8");
       playTone(620 + overtakeCombo * 60, 0.1, "triangle", 0.05);
     }
-    playerCar.lastRank = myRank;
+    playerCar._prevMyRank = myRank;
 
     if (sponsorGoal && !sponsorGoal.done) {
       if (sponsorGoal.id === "drift" && playerCar.driftScore >= sponsorGoal.target) sponsorGoal.done = true;
@@ -5538,12 +5938,40 @@
       var html = "";
       for (var i = 0; i < sorted.length; i++) {
         var cr = sorted[i];
-        var cls = cr.isPlayer ? " me" : (cr.isBounty ? " bounty" : "");
-        var tag = cr.isBounty ? " 🎯" : "";
-        html += '<div class="board-row' + cls + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + tag + '</span><span>Кр ' + Math.max(1, Math.min(TOTAL_LAPS, cr.lap)) + '</span></div>';
+        var cls = cr.isPlayer ? " me" : "";
+        html += '<div class="board-row' + cls + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + ' <small class="pr-tag">PR ' + (cr.pr || 100) + '</small></span><span>Кр ' + Math.max(1, Math.min(TOTAL_LAPS, cr.lap)) + '</span></div>';
       }
       if (_hud.lb !== html) { _hud.lb = html; leaderBoard.innerHTML = html; }
       drawMinimap();
+
+      if (pitNav && track.length > 0) {
+        var plTpNow = track[playerCar.segIdx];
+        var plLatNow = (playerCar.x - plTpNow.x) * plTpNow.nx + (playerCar.z - plTpNow.z) * plTpNow.nz;
+        var inPitNow = playerCar.lap >= 1 && playerCar.segIdx >= 10 && playerCar.segIdx <= 106 && plLatNow > ROAD_HALF + 1.5;
+        var needPitNav = playerCar.tireHealth < 42 || playerCar.hp < 55 || (weatherState === "rain" && playerCar.tire !== "wet") || inPitNow;
+        if (state === "racing" && uiScreen === "race" && !playerCar.finished && playerCar.pitTimer <= 0 && playerCar.lap >= 1 && needPitNav && !document.body.classList.contains("hide-all-ui")) {
+          var boxSeg = PIT_BOX_SEGS[PLAYER_PIT_SLOT];
+          var segDelta = (boxSeg - playerCar.segIdx + track.length) % track.length;
+          var distM = Math.max(0, Math.round(segDelta * (trackLen / track.length)));
+          var swHex = getTeamSwatch().hex;
+          pitNav.style.borderColor = swHex;
+          pitNavArrow.style.color = swHex;
+          pitNavArrow.style.background = "rgba(255,255,255,0.12)";
+          if (inPitNow) {
+            pitNavArrow.textContent = "⬇";
+            pitNavText.textContent = "ЗАЕЗД В ВАШ БОКС #6 · " + distM + " м (ТОРМОЗ ▼)";
+          } else if (segDelta <= 68) {
+            pitNavArrow.textContent = "▶";
+            pitNavText.textContent = "ПИТ-ЛЕЙН СПРАВА · БОКС #6: " + distM + " м";
+          } else {
+            pitNavArrow.textContent = "↗";
+            pitNavText.textContent = "ШИНЫ " + Math.round(playerCar.tireHealth) + "% · ПИТ-СТОП ЧЕРЕЗ " + distM + " м";
+          }
+          pitNav.classList.add("visible");
+        } else {
+          pitNav.classList.remove("visible");
+        }
+      }
     }
   }
 
@@ -5552,7 +5980,7 @@
     mctx.drawImage(_miniBg, 0, 0);
     for (var ci = 0; ci < allCars.length; ci++) {
       var cr = allCars[ci];
-      mctx.fillStyle = cr.isPlayer ? "#facc15" : (cr.isBounty ? "#fb7185" : cr.livery.hex);
+      mctx.fillStyle = cr.isPlayer ? "#facc15" : cr.livery.hex;
       mctx.beginPath();
       mctx.arc(_miniOx + cr.x * _miniScale, _miniOz + cr.z * _miniScale, cr.isPlayer ? 5 : 3.5, 0, Math.PI * 2);
       mctx.fill();
@@ -5932,7 +6360,10 @@
       var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
       var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
       drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim], null, true, 1.0, roadEnv);
-      drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.12, 0.20, 0.24], [0.01, 0.04, 0.04], false);
+      var pTCol = getTeamSwatch().col;
+      var pGlow = 0.42 + 0.32 * Math.sin(tSec * 4.5);
+      drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.11 + pTCol[0] * 0.14, 0.15 + pTCol[1] * 0.14, 0.21 + pTCol[2] * 0.14], [pTCol[0] * 0.18, pTCol[1] * 0.18, pTCol[2] * 0.18], false);
+      if (pitStripMesh) drawMesh(pitStripMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, pTCol, [pTCol[0] * pGlow, pTCol[1] * pGlow, pTCol[2] * pGlow], false);
       drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
 
       var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
@@ -6035,6 +6466,22 @@
         gl.disable(gl.BLEND);
       }
 
+      if (pitBeaconMesh && uiScreen === "race") {
+        var pbP = track[PIT_BOX_SEGS[PLAYER_PIT_SLOT]];
+        var pbx = pbP.x + pbP.nx * (ROAD_HALF + 5.1), pbz = pbP.z + pbP.nz * (ROAD_HALF + 5.1);
+        var bCol = getTeamSwatch().col;
+        var bPulse = 0.55 + 0.35 * Math.sin(tSec * 5.0);
+        gl.enable(gl.BLEND);
+        gl.depthMask(false);
+        gl.disable(gl.CULL_FACE);
+        drawMesh(pitBeaconMesh, vp, pbx, 0, pbz, 0, Math.atan2(-pbP.tx, -pbP.tz), 0, 1, 1, 1, bCol, [bCol[0] * bPulse, bCol[1] * bPulse, bCol[2] * bPulse], false, 0.32);
+        var ringS = 2.6 + 0.35 * Math.sin(tSec * 6.0);
+        drawMesh(highlightRingMesh, vp, pbx, 0.14, pbz, 0, tSec * 2.2, 0, ringS, 1.0, ringS, bCol, [bCol[0] * 0.85, bCol[1] * 0.85, bCol[2] * 0.85], false, 0.72);
+        gl.enable(gl.CULL_FACE);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+
       if (weatherState === "rain" && uiScreen === "race" && circR.id !== "ocean" && circR.id !== "sun" && circR.id !== "space") {
         gl.enable(gl.BLEND);
         gl.depthMask(false);
@@ -6044,6 +6491,7 @@
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }
+      projectBubbles(vp, glCanvas.clientWidth || window.innerWidth, glCanvas.clientHeight || window.innerHeight);
     }
   }
 
@@ -6091,6 +6539,7 @@
         }
       }
       else if (act === "worlds") { worldCursor = career.trackIdx; worldsFocusRow = 0; showScreen("worlds"); renderWorldsUI(); }
+      else if (act === "teamcol") { stepTeamColor(1); }
       else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
       else { returnFromSettings = "main"; settingsIdx = 0; resetConfirm = false; showScreen("settings"); renderSettingsUI(); }
     });
@@ -6144,20 +6593,23 @@
     }
 
     if (uiScreen === "main") {
+      var curAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
       if (key === "ArrowUp" || code === 38) {
         e.preventDefault();
-        mainIdx = (mainIdx + 3) % 4;
+        mainIdx = (mainIdx + mainBtns.length - 1) % mainBtns.length;
         if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowDown" || code === 40) {
         e.preventDefault();
-        mainIdx = (mainIdx + 1) % 4;
+        mainIdx = (mainIdx + 1) % mainBtns.length;
         if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowLeft" || code === 37) {
         if (mainIdx === 0) { e.preventDefault(); stepMainWorld(-1); }
+        else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(-1); }
       } else if (key === "ArrowRight" || code === 39) {
         if (mainIdx === 0) { e.preventDefault(); stepMainWorld(1); }
+        else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(1); }
       } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
         e.preventDefault(); ensureAudio(); mainBtns[mainIdx].click();
       }
@@ -6390,10 +6842,10 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 
   initGL();
-  playerCar = createCar("ТЫ", true, career.livery, 5, career.tire, PLAYER_PIT_SLOT);
+  playerCar = createCar("ТЫ", true, career.livery, 10, career.tire, PLAYER_PIT_SLOT, career.upgrades);
   bots = [];
-  var initBotSlots = [0, 1, 3, 4, 5];
-  for (var b = 0; b < BOT_DATA.length; b++) bots.push(createCar(BOT_DATA[b].name, false, BOT_DATA[b].liveryIdx, b, 0, initBotSlots[b]));
+  var initBotSlots = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10];
+  for (var b = 0; b < 10; b++) bots.push(createCar(BOT_DATA[b].name, false, BOT_DATA[b].liveryIdx, b, 0, initBotSlots[b], career.upgrades));
   allCars = [playerCar].concat(bots);
   resize();
   refreshMainUI();
