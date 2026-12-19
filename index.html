@@ -1742,7 +1742,7 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  .pad-dpad-zone .pad-btn:not(#padJoyCenter) {
+  .pad-dpad-zone .pad-btn {
     pointer-events: none;
   }
   .pad-right-zone {
@@ -2834,6 +2834,7 @@
     var padTelPill = document.getElementById("padTelPill");
     var padFsBtn = document.getElementById("padFsBtn");
     var padDpadZone = document.getElementById("padDpadZone");
+    var padJoyCenterEl = document.getElementById("padJoyCenter");
     var allPadBtns = document.querySelectorAll("#padScreen [data-pk]");
     var btnMap = {};
     var prevVis = {};
@@ -2852,9 +2853,11 @@
     var retryTmr1 = null;
     var retryTmr2 = null;
     var dpadRect = null;
+    var centerRect = null;
 
     var refreshDpadRect = function () {
       if (padDpadZone) dpadRect = padDpadZone.getBoundingClientRect();
+      if (padJoyCenterEl) centerRect = padJoyCenterEl.getBoundingClientRect();
     };
     window.addEventListener("resize", refreshDpadRect);
     window.addEventListener("orientationchange", function () { setTimeout(refreshDpadRect, 120); });
@@ -2909,41 +2912,63 @@
     };
 
     var dpadPointers = {};
+    var dpadSeq = 0;
     var recalcDpad = function () {
-      var u = 0, d = 0, l = 0, r = 0;
-      if (!dpadRect || dpadRect.width < 10) refreshDpadRect();
-      var rect = dpadRect;
-      var cx = rect.left + rect.width * 0.5;
-      var cy = rect.top + rect.height * 0.5;
-      var deadX = rect.width * 0.11;
-      var deadY = rect.height * 0.11;
+      var u = 0, d = 0, l = 0, r = 0, ok = 0;
+      var activePt = null;
+      var bestOrd = -1;
       for (var pid in dpadPointers) {
-        var pt = dpadPointers[pid];
-        var dx = pt.x - cx, dy = pt.y - cy;
-        if (dy < -deadY) u = 1;
-        if (dy > deadY) d = 1;
-        if (dx < -deadX) l = 1;
-        if (dx > deadX) r = 1;
+        if (dpadPointers[pid].ord > bestOrd) {
+          bestOrd = dpadPointers[pid].ord;
+          activePt = dpadPointers[pid];
+        }
       }
-      if (u !== state.u || d !== state.d || l !== state.l || r !== state.r) {
+      if (activePt) {
+        if (!dpadRect || dpadRect.width < 10 || !centerRect || centerRect.width < 4) refreshDpadRect();
+        var rect = dpadRect;
+        if (centerRect && centerRect.width > 4 &&
+            activePt.x >= centerRect.left && activePt.x <= centerRect.right &&
+            activePt.y >= centerRect.top && activePt.y <= centerRect.bottom) {
+          var crx = centerRect.left + centerRect.width * 0.5;
+          var cry = centerRect.top + centerRect.height * 0.5;
+          var cdx = (activePt.x - crx) / (centerRect.width * 0.5);
+          var cdy = (activePt.y - cry) / (centerRect.height * 0.5);
+          if (cdx * cdx + cdy * cdy <= 1.05) ok = 1;
+        }
+        if (!ok && rect && rect.width > 4) {
+          var cx = rect.left + rect.width * 0.5;
+          var cy = rect.top + rect.height * 0.5;
+          var nx = (activePt.x - cx) / Math.max(1, rect.width * 0.5);
+          var ny = (activePt.y - cy) / Math.max(1, rect.height * 0.5);
+          if (Math.abs(ny) >= Math.abs(nx)) {
+            if (ny < 0) u = 1;
+            else d = 1;
+          } else {
+            if (nx < 0) l = 1;
+            else r = 1;
+          }
+        }
+      }
+      if (u !== state.u || d !== state.d || l !== state.l || r !== state.r || ok !== state.ok) {
         var oldM = currentMask;
         var ed = "";
-        if (u && !state.u) ed = "u";
+        if (ok && !state.ok) ed = "ok";
+        else if (u && !state.u) ed = "u";
         else if (d && !state.d) ed = "d";
         else if (l && !state.l) ed = "l";
         else if (r && !state.r) ed = "r";
-        state.u = u; state.d = d; state.l = l; state.r = r;
+        state.u = u; state.d = d; state.l = l; state.r = r; state.ok = ok;
         flushState(ed, oldM);
       }
     };
 
     refreshDpadRect();
     padDpadZone.addEventListener("touchstart", function (e) {
-      if (e.target && e.target.closest && e.target.closest("#padJoyCenter")) return;
       e.preventDefault();
+      refreshDpadRect();
       var ch = e.changedTouches;
       for (var i = 0; i < ch.length; i++) {
-        dpadPointers["t_" + ch[i].identifier] = { x: ch[i].clientX, y: ch[i].clientY };
+        dpadPointers["t_" + ch[i].identifier] = { x: ch[i].clientX, y: ch[i].clientY, ord: ++dpadSeq };
       }
       recalcDpad();
     }, { passive: false });
@@ -2972,10 +2997,10 @@
 
     padDpadZone.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "touch") return;
-      if (e.target && e.target.closest && e.target.closest("#padJoyCenter")) return;
       e.preventDefault();
+      refreshDpadRect();
       if (padDpadZone.setPointerCapture) try { padDpadZone.setPointerCapture(e.pointerId); } catch (err) {}
-      dpadPointers["p_" + e.pointerId] = { x: e.clientX, y: e.clientY };
+      dpadPointers["p_" + e.pointerId] = { x: e.clientX, y: e.clientY, ord: ++dpadSeq };
       recalcDpad();
     });
     padDpadZone.addEventListener("pointermove", function (e) {
@@ -3001,16 +3026,15 @@
 
     var btnPointers = {};
     var recalcRightBtns = function (edgeKey) {
-      var ok = 0, bk = 0, nm = 0;
+      var bk = 0, nm = 0;
       for (var pid in btnPointers) {
         var k = btnPointers[pid];
-        if (k === "ok") ok = 1;
-        else if (k === "bk") bk = 1;
+        if (k === "bk") bk = 1;
         else if (k.charAt(0) === "n") nm |= (1 << Number(k.slice(1)));
       }
-      if (ok !== state.ok || bk !== state.bk || nm !== state.nmask || edgeKey) {
+      if (bk !== state.bk || nm !== state.nmask || edgeKey) {
         var oldM = currentMask;
-        state.ok = ok; state.bk = bk; state.nmask = nm;
+        state.bk = bk; state.nmask = nm;
         flushState(edgeKey || "", oldM);
       }
     };
@@ -3018,7 +3042,7 @@
     for (var ri = 0; ri < allPadBtns.length; ri++) {
       var bEl = allPadBtns[ri];
       var pk = bEl.getAttribute("data-pk");
-      if (pk === "u" || pk === "d" || pk === "l" || pk === "r") continue;
+      if (pk === "u" || pk === "d" || pk === "l" || pk === "r" || pk === "ok") continue;
       (function (el, key) {
         el.addEventListener("touchstart", function (e) {
           e.preventDefault();
