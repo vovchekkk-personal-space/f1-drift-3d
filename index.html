@@ -5706,7 +5706,7 @@
     }
 
     var tierMult = 1 + career.trackIdx * 0.45;
-    var basePrize = Math.round((50000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
+    var basePrize = Math.round((30000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
     var placeCash = Math.round(basePrize * tierMult);
     var streakMult = 1 + Math.min(1.0, career.winStreak * 0.25);
     var driftCash = Math.min(100, Math.floor(playerCar.driftScore / 20));
