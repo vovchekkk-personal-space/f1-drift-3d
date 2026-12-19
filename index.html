@@ -6463,8 +6463,8 @@
       } else {
         setWorldOverlayBg("none");
       }
-      var fogBase0 = uiScreen === "garage" ? 30 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155)));
-      var fogBase1 = uiScreen === "garage" ? 95 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480)));
+      var fogBase0 = state === "intro" ? 420 : (uiScreen === "garage" ? 30 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155))));
+      var fogBase1 = state === "intro" ? 1050 : (uiScreen === "garage" ? 95 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480))));
       _fogRangeBuf[0] = fogBase0;
       _fogRangeBuf[1] = fogBase1;
       gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
@@ -6525,13 +6525,13 @@
         var pbMenu = track[PIT_BOX_SEGS[PLAYER_PIT_SLOT]] || track[50];
         var bPx = pbMenu.x + pbMenu.nx * (ROAD_HALF + 5.1);
         var bPz = pbMenu.z + pbMenu.nz * (ROAD_HALF + 5.1);
-        var swayM = Math.sin(tSec * 0.8) * 1.8;
-        var pEx = bPx - pbMenu.nx * 10.5 + pbMenu.tx * (swayM + 3.2);
-        var pEy = 3.6;
-        var pEz = bPz - pbMenu.nz * 10.5 + pbMenu.tz * (swayM + 3.2);
-        var pTx = bPx + pbMenu.nx * 1.4;
-        var pTy = 1.6;
-        var pTz = bPz + pbMenu.nz * 1.4;
+        var swayM = Math.sin(tSec * 0.8) * 1.4;
+        var pEx = bPx - pbMenu.nx * 12.0 - pbMenu.tx * (12.5 + swayM);
+        var pEy = 3.3;
+        var pEz = bPz - pbMenu.nz * 12.0 - pbMenu.tz * (12.5 + swayM);
+        var pTx = bPx - pbMenu.nx * 3.8 + pbMenu.tx * 2.5;
+        var pTy = 1.5;
+        var pTz = bPz - pbMenu.nz * 3.8 + pbMenu.tz * 2.5;
 
         var mb = menuCamBlend * menuCamBlend * (3 - 2 * menuCamBlend);
         _eyeArr[0] = cEx + (pEx - cEx) * mb;
@@ -6555,8 +6555,8 @@
         var distCamI = [7.4, 5.8, 9.2][career.camMode];
         var htCamI = [3.25, 2.55, 3.85][career.camMode];
         var g1Seg = track[FINISH_IDX - 4] || track[64];
-        var orbE = [220, 155, 35];
-        var orbT = [190, 0, 10];
+        var orbE = [-130, 265, 145];
+        var orbT = [215, 0, -20];
         var headE = [g1Seg.x + g1Seg.nx * 8.5 - g1Seg.tx * 11, 4.4, g1Seg.z + g1Seg.nz * 8.5 - g1Seg.tz * 11];
         var headT = [g1Seg.x, 0.85, g1Seg.z - 4];
         var preAng = playerCar.heading - Math.PI * 0.78;
@@ -6620,7 +6620,7 @@
       }
       if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
 
-      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, state === "intro" ? 960 : 680);
+      perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.3, state === "intro" ? 1350 : 680);
       lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
       mulMat4Into(_vpBuf, _projBuf, _viewBuf);
       var vp = _vpBuf;
