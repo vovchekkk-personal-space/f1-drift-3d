@@ -7655,6 +7655,7 @@
               career.p2TeamColor = (getPlayerPitSlot() + 1) % PAINT_SWATCHES.length;
             }
             pStates[0].ready = false;
+            pStates[0].mainIdx = 0;
             pStates[1] = makePlayerUIState(1);
             pStates[1].pitPos = getP2PitSlot();
             pStates[1].shopCursor = isCarOwned(career.p2CarModel) ? career.p2CarModel : 0;
@@ -7677,6 +7678,7 @@
               career.p2TeamColor = (getPlayerPitSlot() + 1) % PAINT_SWATCHES.length;
             }
             pStates[0].ready = false;
+            pStates[0].mainIdx = 0;
             pStates[1] = makePlayerUIState(1);
             pStates[1].pitPos = getP2PitSlot();
             pStates[1].shopCursor = isCarOwned(career.p2CarModel) ? career.p2CarModel : 0;
