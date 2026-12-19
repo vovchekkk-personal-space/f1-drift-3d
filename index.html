@@ -1374,6 +1374,13 @@
   body.two-player.in-race-2p.split-v .pit-nav,
   body.two-player.in-race-2p.split-h .pit-nav {
     top: 9.2vh;
+    white-space: nowrap;
+    max-width: 92%;
+  }
+  body.two-player.in-race-2p.split-v .pit-nav {
+    font-size: clamp(13px, 1.18vw, 18px);
+    padding: 6px 14px;
+    gap: 8px;
   }
   body.two-player.in-race-2p.split-v .lights-box,
   body.two-player.in-race-2p.split-h .lights-box {
@@ -10476,13 +10483,13 @@
           }
           if (inPitNow) {
             if (pr.pitNavArrow) pr.pitNavArrow.textContent = "⬇";
-            if (pr.pitNavText) pr.pitNavText.textContent = "ЗАЕЗД В ВАШ БОКС #" + boxNumP + " · " + distM + " м (ТОРМОЗ ▼)";
+            if (pr.pitNavText) pr.pitNavText.textContent = twoPLite ? ("БОКС #" + boxNumP + " · " + distM + " м ▼") : ("ЗАЕЗД В ВАШ БОКС #" + boxNumP + " · " + distM + " м (ТОРМОЗ ▼)");
           } else if (segDelta <= 68) {
             if (pr.pitNavArrow) pr.pitNavArrow.textContent = "▶";
-            if (pr.pitNavText) pr.pitNavText.textContent = "ПИТ-ЛЕЙН СПРАВА · БОКС #" + boxNumP + ": " + distM + " м";
+            if (pr.pitNavText) pr.pitNavText.textContent = twoPLite ? ("ПИТ-ЛЕЙН СПРАВА · " + distM + " м") : ("ПИТ-ЛЕЙН СПРАВА · БОКС #" + boxNumP + ": " + distM + " м");
           } else {
             if (pr.pitNavArrow) pr.pitNavArrow.textContent = "↗";
-            if (pr.pitNavText) pr.pitNavText.textContent = "ШИНЫ " + Math.round(car.tireHealth) + "% · ПИТ-СТОП ЧЕРЕЗ " + distM + " м";
+            if (pr.pitNavText) pr.pitNavText.textContent = twoPLite ? ("ПИТ-СТОП ЧЕРЕЗ " + distM + " м") : ("ШИНЫ " + Math.round(car.tireHealth) + "% · ПИТ-СТОП ЧЕРЕЗ " + distM + " м");
           }
           pr.pitNav.classList.add("visible");
         } else {
