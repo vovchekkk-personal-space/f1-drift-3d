@@ -2667,7 +2667,7 @@
     var gp = [], gn = [], gidx = [];
     var crp = [], crn = [], cridx = [];
     var cwp = [], cwn = [], cwidx = [];
-    var pp = [], pn = [], pidx = [];
+    var pp = [], pn = [], pu = [], pidx = [];
     var psp = [], psn = [], psu = [], psIdx = [], psc = [];
     var pkP = [], pkN = [], pkIdx = [];
 
@@ -2702,11 +2702,11 @@
       pushQuadN(targetP, targetN, null, targetIdx, null, axR, ayR + 0.02, azR, acxR, acyR + 0.02, aczR, bcxR, bcyR + 0.02, bczR, bxR, byR + 0.02, bzR, sNx, sNy, sNz);
 
       if (i >= 10 && i <= 106) {
-        pushQuadN(pp, pn, null, pidx, null,
+        pushQuadN(pp, pn, pu, pidx, null,
           a.x + a.nx * (ROAD_HALF + 1.4), 0.025, a.z + a.nz * (ROAD_HALF + 1.4),
           a.x + a.nx * (ROAD_HALF + 9.2), 0.025, a.z + a.nz * (ROAD_HALF + 9.2),
           b.x + b.nx * (ROAD_HALF + 9.2), 0.025, b.z + b.nz * (ROAD_HALF + 9.2),
-          b.x + b.nx * (ROAD_HALF + 1.4), 0.025, b.z + b.nz * (ROAD_HALF + 1.4), 0, 1, 0);
+          b.x + b.nx * (ROAD_HALF + 1.4), 0.025, b.z + b.nz * (ROAD_HALF + 1.4), 0, 1, 0, null, i * 0.25, (i + 1) * 0.25);
         pushQuadN(psp, psn, null, psIdx, psc,
           a.x + a.nx * (ROAD_HALF + 1.35), 0.042, a.z + a.nz * (ROAD_HALF + 1.35),
           a.x + a.nx * (ROAD_HALF + 1.95), 0.042, a.z + a.nz * (ROAD_HALF + 1.95),
@@ -2736,7 +2736,7 @@
     grassMesh = createMesh(gp, gn, null, gidx, null, true);
     curbRedMesh = createMesh(crp, crn, null, cridx, null, true);
     curbWhiteMesh = createMesh(cwp, cwn, null, cwidx, null, true);
-    pitMesh = createMesh(pp, pn, null, pidx, null, true);
+    pitMesh = createMesh(pp, pn, pu, pidx, null, true);
     pitStripMesh = createMesh(psp, psn, psu, psIdx, psc, false);
     parkLotMesh = createMesh(pkP, pkN, null, pkIdx, null, true);
 
@@ -6337,7 +6337,7 @@
       drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim], null, true, 1.0, roadEnv);
       var pTCol = getTeamSwatch().col;
       var pGlow = 0.42 + 0.32 * Math.sin(tSec * 4.5);
-      drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.11 + pTCol[0] * 0.14, 0.15 + pTCol[1] * 0.14, 0.21 + pTCol[2] * 0.14], [pTCol[0] * 0.18, pTCol[1] * 0.18, pTCol[2] * 0.18], false);
+      drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim * 0.94, circR.roadCol[1] * rainDim * 0.94, circR.roadCol[2] * rainDim * 0.94], null, true, 1.0, roadEnv);
       if (pitStripMesh) drawMesh(pitStripMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, pTCol, [pTCol[0] * pGlow, pTCol[1] * pGlow, pTCol[2] * pGlow], false);
       drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
 
