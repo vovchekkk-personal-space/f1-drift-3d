@@ -5278,25 +5278,112 @@
     pitStripMesh = createMesh(psp, psn, psu, psIdx, psc, false);
     parkLotMesh = createMesh(pkP, pkN, null, pkIdx, null, true);
 
-    var barP = [], barN = [], barU = [], barI = [], barC = [];
+    var barP = [], barN = [], barI = [], barC = [];
     var barSpace = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "space");
     var barQuantum = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "quantum");
     var barDunes = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "dunes");
-    for (var bi = 0; bi < m; bi += 4) {
-      var bTp = track[bi], bNext = track[(bi + 4) % m];
-      var bRy = Math.atan2(-(bNext.x - bTp.x), -(bNext.z - bTp.z));
-      var segDistB = Math.hypot(bNext.x - bTp.x, bNext.z - bTp.z) + 0.4;
-      var bCol = barSpace
-        ? (((bi / 4) % 2 === 0) ? [0.16, 0.78, 0.98] : [0.16, 0.22, 0.30])
-        : (barQuantum
-          ? (((bi / 4) % 2 === 0) ? [0.20, 0.94, 0.80] : [0.46, 0.18, 0.84])
-          : (barDunes
-            ? (((bi / 4) % 2 === 0) ? [0.92, 0.44, 0.14] : [0.96, 0.96, 0.98])
-            : (((bi / 4) % 2 === 0) ? [0.88, 0.22, 0.22] : [0.92, 0.94, 0.97])));
-      pushBoxTo(barP, barN, barU, barI, barC, bTp.x - bTp.nx * 25.8, 0.55, bTp.z - bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
-      pushBoxTo(barP, barN, barU, barI, barC, bTp.x + bTp.nx * 25.8, 0.55, bTp.z + bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
-    }
-    barriersMesh = buildSpatialChunks(barP, barN, barU, barI, barC, false, 3);
+    var barColA = barSpace ? [0.16, 0.78, 0.98] : (barQuantum ? [0.20, 0.94, 0.80] : (barDunes ? [0.92, 0.44, 0.14] : [0.88, 0.22, 0.22]));
+    var barColB = barSpace ? [0.16, 0.22, 0.30] : (barQuantum ? [0.46, 0.18, 0.84] : (barDunes ? [0.96, 0.96, 0.98] : [0.92, 0.94, 0.97]));
+
+    var barSegHit = function (ax, az, bx, bz, cx, cz, dx, dz) {
+      var rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz;
+      var denom = rx * sz - rz * sx;
+      if (Math.abs(denom) < 1e-9) return null;
+      var qx = cx - ax, qz = cz - az;
+      var t = (qx * sz - qz * sx) / denom;
+      var u = (qx * rz - qz * rx) / denom;
+      if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return { x: ax + t * rx, z: az + t * rz };
+      return null;
+    };
+
+    var buildBarrierRail = function (sideSign) {
+      var pts = [];
+      for (var i = 0; i < m; i += 2) {
+        var bTp = track[i];
+        pts.push({ x: bTp.x + sideSign * bTp.nx * 25.8, z: bTp.z + sideSign * bTp.nz * 25.8 });
+      }
+      var changed = true, guard = 0;
+      while (changed && guard++ < 48) {
+        changed = false;
+        var plen = pts.length;
+        if (plen < 10) break;
+        var maxWin = Math.min(90, Math.floor(plen * 0.25));
+        for (var bi = 0; bi < plen && !changed; bi++) {
+          var pa = pts[bi], pb = pts[(bi + 1) % plen];
+          for (var off = 2; off <= maxWin; off++) {
+            var bj = (bi + off) % plen;
+            var pc = pts[bj], pd = pts[(bj + 1) % plen];
+            var hit = barSegHit(pa.x, pa.z, pb.x, pb.z, pc.x, pc.z, pd.x, pd.z);
+            if (hit) {
+              var nextPts = [];
+              if (bi + off < plen) {
+                for (var k = 0; k <= bi; k++) nextPts.push(pts[k]);
+                nextPts.push({ x: hit.x, z: hit.z });
+                for (var k2 = bj + 1; k2 < plen; k2++) nextPts.push(pts[k2]);
+              } else {
+                var keepStart = (bi + off + 1) % plen;
+                for (var k3 = keepStart; k3 <= bi; k3++) nextPts.push(pts[k3]);
+                nextPts.push({ x: hit.x, z: hit.z });
+              }
+              pts = nextPts;
+              changed = true;
+              break;
+            }
+          }
+        }
+      }
+      var clean = [];
+      for (var di = 0; di < pts.length; di++) {
+        var prevD = clean.length ? clean[clean.length - 1] : pts[pts.length - 1];
+        if (clean.length === 0 || Math.hypot(pts[di].x - prevD.x, pts[di].z - prevD.z) >= 1.2) clean.push(pts[di]);
+      }
+      if (clean.length > 2 && Math.hypot(clean[0].x - clean[clean.length - 1].x, clean[0].z - clean[clean.length - 1].z) < 1.2) clean.pop();
+      var rLen = clean.length;
+      if (rLen < 3) return;
+      var hw = 0.28;
+      var inPts = [], outPts = [];
+      for (var vi = 0; vi < rLen; vi++) {
+        var vp0 = clean[(vi - 1 + rLen) % rLen], vp1 = clean[vi], vp2 = clean[(vi + 1) % rLen];
+        var dx0 = vp1.x - vp0.x, dz0 = vp1.z - vp0.z, l0 = Math.hypot(dx0, dz0) || 1;
+        var dx1 = vp2.x - vp1.x, dz1 = vp2.z - vp1.z, l1 = Math.hypot(dx1, dz1) || 1;
+        var n0x = -dz0 / l0, n0z = dx0 / l0;
+        var n1x = -dz1 / l1, n1z = dx1 / l1;
+        var bx = n0x + n1x, bz = n0z + n1z, bl = Math.hypot(bx, bz);
+        var bnx = bl > 1e-4 ? bx / bl : n0x;
+        var bnz = bl > 1e-4 ? bz / bl : n0z;
+        var dotN = bnx * n0x + bnz * n0z;
+        var mLen = dotN > 0.42 ? Math.min(hw * 2.2, hw / dotN) : hw * 2.2;
+        inPts.push({ x: vp1.x - bnx * mLen, z: vp1.z - bnz * mLen });
+        outPts.push({ x: vp1.x + bnx * mLen, z: vp1.z + bnz * mLen });
+      }
+      var arcS = 0;
+      for (var ei = 0; ei < rLen; ei++) {
+        var eNext = (ei + 1) % rLen;
+        var ai = inPts[ei], ao = outPts[ei], biPt = inPts[eNext], boPt = outPts[eNext];
+        var eLen = Math.hypot(clean[eNext].x - clean[ei].x, clean[eNext].z - clean[ei].z);
+        var subs = Math.max(1, Math.round(eLen / 8.0));
+        var edx = clean[eNext].x - clean[ei].x, edz = clean[eNext].z - clean[ei].z;
+        var elInv = 1 / (Math.hypot(edx, edz) || 1);
+        var fnx = -edz * elInv, fnz = edx * elInv;
+        if (fnx * (ao.x - ai.x) + fnz * (ao.z - ai.z) < 0) { fnx = -fnx; fnz = -fnz; }
+        for (var si = 0; si < subs; si++) {
+          var t0 = si / subs, t1 = (si + 1) / subs;
+          var p0ix = ai.x + (biPt.x - ai.x) * t0, p0iz = ai.z + (biPt.z - ai.z) * t0;
+          var p0ox = ao.x + (boPt.x - ao.x) * t0, p0oz = ao.z + (boPt.z - ao.z) * t0;
+          var p1ix = ai.x + (biPt.x - ai.x) * t1, p1iz = ai.z + (biPt.z - ai.z) * t1;
+          var p1ox = ao.x + (boPt.x - ao.x) * t1, p1oz = ao.z + (boPt.z - ao.z) * t1;
+          var segMidS = arcS + eLen * (t0 + t1) * 0.5;
+          var bCol = (Math.floor(segMidS / 8.0) % 2 === 0) ? barColA : barColB;
+          pushQuadN(barP, barN, null, barI, barC, p0ix, 1.1, p0iz, p0ox, 1.1, p0oz, p1ox, 1.1, p1oz, p1ix, 1.1, p1iz, 0, 1, 0, bCol);
+          pushQuadN(barP, barN, null, barI, barC, p0ix, 0, p0iz, p0ix, 1.1, p0iz, p1ix, 1.1, p1iz, p1ix, 0, p1iz, -fnx, 0, -fnz, bCol);
+          pushQuadN(barP, barN, null, barI, barC, p0ox, 0, p0oz, p1ox, 0, p1oz, p1ox, 1.1, p1oz, p0ox, 1.1, p0oz, fnx, 0, fnz, bCol);
+        }
+        arcS += eLen;
+      }
+    };
+    buildBarrierRail(-1);
+    buildBarrierRail(1);
+    barriersMesh = buildSpatialChunks(barP, barN, null, barI, barC, true, 3);
 
     var stP = [], stN = [], stU = [], stI = [], stC = [];
     var crAP = [], crAN = [], crAU = [], crAI = [], crAC = [];
