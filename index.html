@@ -1117,6 +1117,12 @@
     top: calc(50% - 2px);
     height: 4px;
   }
+  body.two-player #musicBtn {
+    bottom: 0.9vh;
+    left: 1vw;
+    padding: 4px 9px;
+    font-size: 11px;
+  }
   body.two-player.in-race-2p #musicBtn {
     display: none !important;
   }
@@ -1207,42 +1213,74 @@
     left: 0;
     transform-origin: 0 0;
   }
+  body.two-player .garage-bottom {
+    width: min(980px, 94%);
+    margin: 0 auto 2.2vh;
+  }
   body.two-player .main-screen .pane-stage {
-    padding: 3vh 3.5vw 8vh 3.5vw;
+    padding: 2.5vh 2.5vw 6.5vh 2.5vw;
   }
   body.two-player .garage-screen .pane-stage {
-    padding: 2.5vh 3vw 6.5vh 3vw;
+    padding: 2vh 2.2vw 5vh 2.2vw;
   }
-  body.two-player.split-v .main-screen .pane-stage {
-    width: 148%;
-    height: 148%;
-    transform: scale(0.675676);
-  }
+  body.two-player.split-v .main-screen .pane-stage,
   body.two-player.split-v .garage-screen .pane-stage {
-    width: 162%;
-    height: 162%;
-    transform: scale(0.617284);
+    width: 128.205%;
+    height: 128.205%;
+    transform: scale(0.78);
+  }
+  body.two-player.split-v .garage-top {
+    gap: 6px;
+  }
+  body.two-player.split-v .garage-track-box {
+    padding: 7px 10px;
+    gap: 6px;
+    font-size: clamp(11px, 0.96vw, 15px);
+    min-width: 0;
+  }
+  body.two-player.split-v .garage-track-box span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.two-player.split-v .garage-specs {
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: clamp(10px, 0.84vw, 13px);
+  }
+  body.two-player.split-v .garage-top .pill.cash {
+    font-size: clamp(12px, 1.05vw, 16px) !important;
+    padding: 6px 12px !important;
   }
   body.two-player.split-v .main-col {
-    width: min(560px, 64%);
+    width: min(540px, 68%);
   }
   body.two-player.split-v .main-preview {
-    max-width: 280px;
+    max-width: 240px;
+    padding: 11px 16px;
+  }
+  body.two-player .two-p-btn {
+    margin-top: 2px;
+    padding: 8px 14px;
+    font-size: clamp(12px, 1.04vw, 15px);
+  }
+  body.two-player .two-p-btn .meta {
+    font-size: 0.78em;
+    flex-shrink: 0;
   }
   body.two-player.split-h .main-screen .pane-stage,
   body.two-player.split-h .garage-screen .pane-stage {
-    width: 200%;
-    height: 200%;
-    transform: scale(0.5);
+    width: 136.986%;
+    height: 136.986%;
+    transform: scale(0.73);
   }
   body.two-player.split-h .main-screen .pane-stage {
-    padding: 2.2vh 3vw 4vh 3vw;
+    padding: 1.2vh 3vw 2.8vh 3vw;
   }
   body.two-player.split-h .garage-screen .pane-stage {
-    padding: 2vh 3vw 3vh 3vw;
+    padding: 1.4vh 3vw 2.6vh 3vw;
   }
   body.two-player.split-h .main-col {
-    width: min(620px, 46%);
+    width: min(620px, 54%);
   }
   .race-ui-pane {
     position: fixed;
@@ -1299,53 +1337,79 @@
     transform-origin: 0 0;
   }
   body.two-player.in-race-2p.split-v .race-stage {
-    width: 185%;
-    height: 185%;
-    transform: scale(0.54054);
+    width: 128.205%;
+    height: 128.205%;
+    transform: scale(0.78);
   }
   body.two-player.in-race-2p.split-h .race-stage {
-    width: 192%;
-    height: 192%;
-    transform: scale(0.52083);
+    width: 136.986%;
+    height: 136.986%;
+    transform: scale(0.73);
   }
   body.two-player.in-race-2p.split-v .hud {
-    left: 1.4vw;
-    right: 1.4vw;
-    gap: 0.65vw;
-    padding: 0.75vh 1.1vw;
+    left: 1vw;
+    right: 1vw;
+    gap: 0.6vw;
+    padding: 0.75vh 1vw;
   }
   body.two-player.in-race-2p.split-v .brand {
     gap: 6px;
     flex-wrap: nowrap;
   }
   body.two-player.in-race-2p.split-v .race-stats {
-    gap: 0.7vw;
+    gap: 0.8vw;
   }
   body.two-player.in-race-2p.split-v .left-panel {
-    left: 1.4vw;
-    top: 12vh;
+    left: 1vw;
+    top: 10.5vh;
   }
   body.two-player.in-race-2p.split-v .right-panel {
-    right: 1.4vw;
-    top: 12vh;
+    right: 1vw;
+    top: 10.5vh;
   }
   body.two-player.in-race-2p.split-v .minimap-box {
-    right: 1.4vw;
+    right: 1vw;
+    bottom: 5.5vh;
   }
   body.two-player.in-race-2p.split-v .pit-nav,
   body.two-player.in-race-2p.split-h .pit-nav {
-    top: 12vh;
+    top: 9.2vh;
   }
   body.two-player.in-race-2p.split-v .lights-box,
   body.two-player.in-race-2p.split-h .lights-box {
-    top: 16vh;
+    top: 14vh;
   }
   body.two-player.in-race-2p.split-h .left-panel,
   body.two-player.in-race-2p.split-h .right-panel {
-    top: 12.2vh;
+    top: 11.2vh;
   }
   body.two-player.in-race-2p .board {
     display: none;
+  }
+  @media (min-width: 1760px) {
+    body.two-player.split-v .main-screen .pane-stage,
+    body.two-player.split-v .garage-screen .pane-stage,
+    body.two-player.in-race-2p.split-v .race-stage {
+      width: 100%;
+      height: 100%;
+      transform: none;
+    }
+    body.two-player.split-v .main-col {
+      width: min(560px, 64%);
+    }
+    body.two-player.split-v .main-preview {
+      max-width: 300px;
+      padding: 14px 20px;
+    }
+  }
+  @media (min-height: 920px) {
+    body.two-player.split-h .main-screen .pane-stage,
+    body.two-player.split-h .garage-screen .pane-stage,
+    body.two-player.in-race-2p.split-h .race-stage {
+      width: 100%;
+      height: 100%;
+      transform: none;
+    }
   }
   body.hide-all-ui .race-ui-pane {
     opacity: 0 !important;
