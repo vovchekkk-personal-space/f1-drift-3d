@@ -7212,12 +7212,76 @@
     return copy;
   }
 
+  var AI_PROFILES = [
+    {
+      diffMult: 0.80,
+      trackGain: 0.025,
+      winGainMax: 0.06,
+      iqCap: 0.42,
+      iqBase: 0.12,
+      iqStep: 0.06,
+      rubberMin: -6.5,
+      rubberMax: 1.2,
+      ersCurvMax: 0.0,
+      brakeScale: 1.38,
+      driftMastery: 0.42,
+      driftWidePush: 3.4,
+      spinRisk: 0.42,
+      spinCooldown: 6.5,
+      pitThreshold: 14,
+      rainDelay: 0.65
+    },
+    {
+      diffMult: 0.98,
+      trackGain: 0.045,
+      winGainMax: 0.12,
+      iqCap: 0.78,
+      iqBase: 0.34,
+      iqStep: 0.12,
+      rubberMin: -3.5,
+      rubberMax: 4.2,
+      ersCurvMax: 0.052,
+      brakeScale: 1.0,
+      driftMastery: 0.74,
+      driftWidePush: 1.4,
+      spinRisk: 0.14,
+      spinCooldown: 9.0,
+      pitThreshold: 22,
+      rainDelay: 0.52
+    },
+    {
+      diffMult: 1.11,
+      trackGain: 0.062,
+      winGainMax: 0.18,
+      iqCap: 1.0,
+      iqBase: 0.58,
+      iqStep: 0.16,
+      rubberMin: -1.8,
+      rubberMax: 6.2,
+      ersCurvMax: 0.075,
+      brakeScale: 0.76,
+      driftMastery: 0.95,
+      driftWidePush: 0.35,
+      spinRisk: 0.03,
+      spinCooldown: 12.0,
+      pitThreshold: 28,
+      rainDelay: 0.35
+    }
+  ];
+
+  function getAiProfile() {
+    var dIdx = (typeof career.aiDifficulty === "number" && career.aiDifficulty >= 0 && career.aiDifficulty <= 2) ? career.aiDifficulty : 1;
+    return AI_PROFILES[dIdx];
+  }
+
   function makeBotUpgrades(playerUps, diffIdx, rankBias) {
     var keys = ["frontWing", "suspension", "chassis", "cockpit", "aero", "engine", "drivetrain", "tires", "rearWing"];
     var pTotal = 0;
     for (var i = 0; i < keys.length; i++) pTotal += (playerUps[keys[i]] || 0);
-    var mult = [0.82, 1.0, 1.15][diffIdx || 1];
-    var target = Math.max(0, Math.min(keys.length * MAX_PART_LV, Math.round(pTotal * mult + rankBias)));
+    var dIdx = (typeof diffIdx === "number" && diffIdx >= 0 && diffIdx <= 2) ? diffIdx : 1;
+    var mult = [0.64, 0.96, 1.18][dIdx];
+    var biasAdj = dIdx === 0 ? (rankBias * 0.45 - 1) : (dIdx === 2 ? rankBias + 1 : rankBias);
+    var target = Math.max(0, Math.min(keys.length * MAX_PART_LV, Math.round(pTotal * mult + biasAdj)));
     var ups = {};
     for (var j = 0; j < keys.length; j++) ups[keys[j]] = 0;
     var safety = 0;
@@ -7799,8 +7863,11 @@
       driftScore: 0,
       driftCombo: 0,
       botSkill: 1.0,
+      botRawSkill: 1.0,
       botLine: lat,
       botDodge: 0,
+      botDriftSlip: 0,
+      botSpinCd: 0,
       wantPit: false,
       upgrades: carUps,
       pr: calcCarPR(carUps),
@@ -8924,8 +8991,8 @@
       player2Car.parked = false;
     }
     bots = [];
-    var diffMult = [0.91, 1.0, 1.09][career.aiDifficulty];
-    var iqMult = (1 + career.trackIdx * 0.055 + Math.min(0.16, career.wins * 0.012)) * diffMult;
+    var aiProf = getAiProfile();
+    var iqMult = (1 + career.trackIdx * aiProf.trackGain + Math.min(aiProf.winGainMax, career.wins * 0.012)) * aiProf.diffMult;
     for (var b = 0; b < botCount; b++) {
       var bd = BOT_DATA[b];
       var bTire = weatherState === "rain" ? 3 : (b % 3 === 0 ? 0 : (b % 3 === 1 ? 1 : 2));
@@ -8933,6 +9000,7 @@
       var bUps = makeBotUpgrades(career.upgrades, career.aiDifficulty, rankBias);
       var bGrid = gridSlots[b + (twoP ? 2 : 1)];
       var bot = createCar(shuffledNames[b], false, shuffledTeams[b], bGrid, bTire, botSlots[b], bUps);
+      bot.botRawSkill = bd.baseSkill;
       bot.botSkill = bd.baseSkill * iqMult;
       bot.botLine = (b % 5 - 2) * 1.1;
       bot.parked = false;
@@ -9565,6 +9633,7 @@
     }
     bot.pitAnim = Math.max(0, bot.pitAnim - dt * 3.0);
     if (bot.pitCooldown > 0) bot.pitCooldown = Math.max(0, bot.pitCooldown - dt);
+    if (bot.botSpinCd > 0) bot.botSpinCd = Math.max(0, bot.botSpinCd - dt);
 
     if (bot.spinOutTimer > 0) {
       bot.spinOutTimer -= dt;
@@ -9574,6 +9643,8 @@
       if (bot.spinOutTimer <= 0) bot.spinYaw = 0;
     }
 
+    var prof = getAiProfile();
+    var mastery = Math.max(0.25, Math.min(0.99, prof.driftMastery * (0.86 + ((bot.botRawSkill || 1) - 0.9) * 0.75)));
     var bUps = bot.upgrades || career.upgrades;
     var bHasAWD = bUps.drivetrain >= 1;
     var bEngineMult = 1 + bUps.engine * 0.055;
@@ -9584,7 +9655,7 @@
     var bTireDef = TIRES[bot.tire] || TIRES.medium;
 
     bot.botDodge *= Math.pow(0.08, dt);
-    var smartIQ = Math.min(1, career.trackIdx * 0.18 + career.wins * 0.03 + career.aiDifficulty * 0.18);
+    var smartIQ = Math.min(prof.iqCap, prof.iqBase + career.trackIdx * prof.iqStep + career.wins * 0.02);
     var curTp = track[bot.segIdx];
     var apexLine = -Math.max(-1, Math.min(1, curTp.curv * 12)) * 4.4 * smartIQ;
     var myBoxSegB = PIT_BOX_SEGS[bot.pitBoxIdx];
@@ -9595,16 +9666,32 @@
       bot.lowTireSpoken = true;
       triggerBotSpeech(bot, "lowTires", false);
     }
-    var pitUrgentTire = bot.tireHealth < 20 && bRemLaps > 0.35;
+    var pitUrgentTire = bot.tireHealth < prof.pitThreshold && bRemLaps > 0.35;
     var pitStrategic = bot.tireHealth < Math.min(34, bExpectedWear * 0.72) && bRemLaps > 0.72;
-    var pitWeather = weatherState === "rain" && bot.tire !== "wet" && bRemLaps > 0.52;
+    var pitWeather = weatherState === "rain" && bot.tire !== "wet" && bRemLaps > prof.rainDelay;
     var pitDamage = bot.hp < 44 && bRemLaps > 0.32;
     if ((pitUrgentTire || pitStrategic || pitWeather || pitDamage) && bot.pitCooldown <= 0 && bot.lap >= 1) {
       if (!bot.wantPit) triggerBotSpeech(bot, "pit", false);
       bot.wantPit = true;
     }
 
-    var targetLat = Math.max(-5.8, Math.min(5.8, bot.botLine * (1 - smartIQ * 0.65) + apexLine + bot.botDodge));
+    var curvMag = Math.abs(curTp.curv);
+    var aheadCurv = Math.max(curvMag, Math.abs(track[(bot.segIdx + 8) % track.length].curv), Math.abs(track[(bot.segIdx + 16) % track.length].curv));
+    var bWear = Math.max(0, Math.min(1, 1 - bot.tireHealth / 100));
+    var botSlide = curvMag > 0.13 || (weatherState === "rain" && curvMag > 0.08);
+    var rainDryMult = (weatherState === "rain" && bot.tire !== "wet") ? 1.55 : 1.0;
+    var slideStress = botSlide ? ((bot.speed / 58) * Math.min(1.6, curvMag * 5.2) * (1 + bWear * 1.1) * rainDryMult * (1.12 - mastery)) : 0;
+    var targetSlip = botSlide ? (Math.max(-1, Math.min(1, curTp.curv * 9)) * prof.driftWidePush * Math.max(0, 1.1 - mastery) * Math.min(1.35, bot.speed / 44)) : 0;
+    bot.botDriftSlip += (targetSlip - bot.botDriftSlip) * Math.min(1, dt * 3.8);
+    if (bot.spinOutTimer <= 0 && bot.botSpinCd <= 0 && !bot.wantPit && bot.speed > 34 && curvMag > 0.15 && raceTime > 4.0 && slideStress > 0.82) {
+      if (Math.random() < dt * prof.spinRisk * (slideStress - 0.45) * (1.25 - mastery)) {
+        bot.spinOutTimer = 1.15 + (1 - mastery) * 0.55;
+        bot.botSpinCd = prof.spinCooldown;
+        spawnSmoke(bot.x, bot.y, bot.z, [0.95, 0.95, 1.0], 5, 4.2);
+      }
+    }
+
+    var targetLat = Math.max(-5.8, Math.min(5.8, bot.botLine * (1 - smartIQ * 0.65) + apexLine + bot.botDodge + bot.botDriftSlip));
     if (bot.wantPit && bot.segIdx >= 6 && bot.segIdx <= myBoxSegB + 2) {
       targetLat = ROAD_HALF + 5.1;
     }
@@ -9630,29 +9717,27 @@
     bot.steer = Math.max(-1, Math.min(1, diffH * 2.2));
     bot.heading += bot.steer * (2.65 + bUps.suspension * 0.04) * dt;
 
-    var curvMag = Math.abs(curTp.curv);
-    var aheadCurv = Math.max(curvMag, Math.abs(track[(bot.segIdx + 8) % track.length].curv), Math.abs(track[(bot.segIdx + 16) % track.length].curv));
     var bankAid = Math.abs(curTp.bank) * 24 * bSuspBonus;
-    var rubber = Math.max(-3.5, Math.min(5.0, (playerCar.progress - bot.progress) * 0.035));
-    var bWear = Math.max(0, Math.min(1, 1 - bot.tireHealth / 100));
+    var rubber = Math.max(prof.rubberMin, Math.min(prof.rubberMax, (playerCar.progress - bot.progress) * 0.035));
     var bTireFactor = Math.exp(-1.72 * bWear * (0.45 + 0.55 * bWear));
     var bWMult = weatherState === "rain" ? bTireDef.wetGrip : bTireDef.grip;
     var bRawMax = 65 * bEngineMult * (bHasAWD ? 1.04 : 1.0) * bot.botSkill;
-    var bUseErs = aheadCurv < 0.06 && bot.speed > 52 && bot.spinOutTimer <= 0 && !bot.wantPit && !bot.rwLost && Math.abs(bot.progress - playerCar.progress) < 75;
+    var bUseErs = prof.ersCurvMax > 0 && aheadCurv < prof.ersCurvMax && bot.speed > 52 && bot.spinOutTimer <= 0 && !bot.wantPit && !bot.rwLost && Math.abs(bot.progress - playerCar.progress) < 75;
     if (bUseErs && !bot.prevErsActive && Math.random() < 0.35) triggerBotSpeech(bot, "boost", false);
     bot.prevErsActive = bUseErs;
     bot.ersActive = bUseErs;
     var drsBoostB = bUseErs ? (1.14 * Math.min(1.3, bDrsBonus)) : 1.0;
-    var cornerBrake = Math.max(0, aheadCurv - 0.05) * (31 / Math.max(0.85, bAeroGrip));
-    var targetSpd = Math.max(13.34, ((bRawMax * drsBoostB) + rubber - cornerBrake + bankAid) * bTireFactor * (0.86 + bWMult * 0.14));
+    var cornerBrake = Math.max(0, aheadCurv - 0.05) * (31 / Math.max(0.85, bAeroGrip)) * prof.brakeScale;
+    var driftDrag = botSlide ? (1 - Math.min(0.28, slideStress * 0.14)) : 1.0;
+    var targetSpd = Math.max(13.34, ((bRawMax * drsBoostB) + rubber - cornerBrake + bankAid) * driftDrag * bTireFactor * (0.86 + bWMult * 0.14));
     if (weatherState === "rain" && bot.tire !== "wet") targetSpd = Math.max(13.34, targetSpd * 0.78);
     if (bot.spinOutTimer > 0) targetSpd = 16;
     if (bot.wantPit && bot.segIdx >= 10 && bot.segIdx <= myBoxSegB + 2) targetSpd = Math.abs(bot.segIdx - myBoxSegB) < 6 ? 12 : 24;
     targetSpd = Math.max(12, Math.min(86, targetSpd));
 
     bot.speed += (targetSpd - bot.speed) * Math.min(1, dt * (bHasAWD ? 2.85 : 2.35));
-    var botSlide = curvMag > 0.13 || (weatherState === "rain" && curvMag > 0.08);
-    bot.driftAngle += ((botSlide ? bot.steer * 0.28 : 0) - bot.driftAngle) * Math.min(1, dt * 5);
+    bot.driftAngle += ((botSlide ? bot.steer * (0.22 + (1 - mastery) * 0.28) : 0) - bot.driftAngle) * Math.min(1, dt * 5);
+    if (botSlide && Math.abs(bot.driftAngle) > 0.16 && Math.random() < 0.35 * (1.2 - mastery)) spawnSmoke(bot.x, bot.y, bot.z, [0.9, 0.9, 0.96], 1, 2.2);
     if (botSlide && bot.speed > 38 && Math.random() < 0.008) triggerBotSpeech(bot, "drift", false);
     bot.frontSteerVis = bot.steer * 0.54 - bot.driftAngle * 0.4;
     bot.rearSteerVis = bot.steer * 0.07 * (bot.speed < 34 ? -1 : 0.6);
