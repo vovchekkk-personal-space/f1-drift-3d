@@ -3339,10 +3339,11 @@
 
   var CAR_MODELS = [
     { id: 0, code: "f1", name: "APEX F1 EVO", cls: "Формула-1 · 2026", cost: 0, spd: 1.00, acc: 1.00, grp: 1.00, ers: 1.00, tough: 1.00, prBonus: 0, desc: "Облегчённый граунд-эффект F1, острый руль и баланс" },
-    { id: 1, code: "gt3", name: "VENOM GT3 CARBON", cls: "Суперкар GT3 · V10", cost: 25000, spd: 1.06, acc: 1.05, grp: 1.04, ers: 1.05, tough: 1.25, prBonus: 28, desc: "Широкое купе с закрытой кабиной, LED-оптикой и усиленной броней" },
-    { id: 2, code: "lmp", name: "VALKYRIE LMP-H", cls: "Прототип Ле-Мана", cost: 75000, spd: 1.12, acc: 1.10, grp: 1.12, ers: 1.10, tough: 1.15, prBonus: 62, desc: "Гоночный гиперкар выносливости с плавником и арками колёс" },
-    { id: 3, code: "jet", name: "PHOENIX X-JET", cls: "Реактивный Тримаран", cost: 200000, spd: 1.18, acc: 1.16, grp: 1.14, ers: 1.22, tough: 1.20, prBonus: 105, desc: "Стреловидный прототип с V-хвостом и плазменными форсажами" },
-    { id: 4, code: "hyper", name: "CHRONOS HYPERION", cls: "Апекс Гипер-F1 · ИМБА", cost: 500000, spd: 1.25, acc: 1.22, grp: 1.20, ers: 1.30, tough: 1.35, prBonus: 165, desc: "Нос-катамаран, крылья «манта», энергоядро и X-антикрыло" }
+    { id: 1, code: "gt3", name: "VENOM GT3 CARBON", cls: "Суперкар GT3 · V10", cost: 100000, spd: 1.06, acc: 1.05, grp: 1.04, ers: 1.05, tough: 1.25, prBonus: 28, desc: "Широкое купе с закрытой кабиной, LED-оптикой и усиленной броней" },
+    { id: 2, code: "lmp", name: "VALKYRIE LMP-H", cls: "Прототип Ле-Мана", cost: 200000, spd: 1.12, acc: 1.10, grp: 1.12, ers: 1.10, tough: 1.15, prBonus: 62, desc: "Гоночный гиперкар выносливости с плавником и арками колёс" },
+    { id: 3, code: "jet", name: "PHOENIX X-JET", cls: "Реактивный Тримаран", cost: 320000, spd: 1.18, acc: 1.16, grp: 1.14, ers: 1.22, tough: 1.20, prBonus: 105, desc: "Стреловидный прототип с V-хвостом и плазменными форсажами" },
+    { id: 4, code: "hyper", name: "CHRONOS HYPERION", cls: "Апекс Гипер-F1", cost: 460000, spd: 1.25, acc: 1.22, grp: 1.20, ers: 1.30, tough: 1.35, prBonus: 165, desc: "Нос-катамаран, крылья «манта», энергоядро и X-антикрыло" },
+    { id: 5, code: "omega", name: "AETHERION STEALTH-Ω", cls: "Квантовый Стелс · ИМБА", cost: 600000, spd: 1.32, acc: 1.28, grp: 1.26, ers: 1.40, tough: 1.45, prBonus: 235, desc: "Гранёный стелс-корпус, плазменный реактор, тройной форсаж и крыло «чайка»" }
   ];
 
   var CIRCUITS = [
@@ -3365,7 +3366,7 @@
 
   function trackCost(idx) {
     if (idx <= 0) return 0;
-    return Math.round((10000 * Math.pow(1.42510267, idx - 1)) / 10) * 10;
+    return Math.round((10000 * Math.pow(60, (idx - 1) / 13)) / 10) * 10;
   }
 
   function defaultCareer() {
@@ -4767,6 +4768,81 @@
         { mesh: cubeMesh, x: 1.06, y: 1.28, z: 1.76, sx: 0.07, sy: 0.10, sz: 0.48, col: hyGlow },
         { mesh: cubeMesh, x: -0.22, y: 0.86, z: 1.70, rx: 0.24, sx: 0.055, sy: 0.46, sz: 0.16, col: carbC },
         { mesh: cubeMesh, x: 0.22, y: 0.86, z: 1.70, rx: 0.24, sx: 0.055, sy: 0.46, sz: 0.16, col: carbC }
+      );
+    } else if (mId === 5) {
+      var stGold = [1.0, 0.78, 0.16];
+      var stMint = [0.16, 0.98, 0.74];
+      var stCanopy = [0.05, 0.12, 0.20];
+      addLoft(coreParts, [
+        { z: -2.62, y: 0.22, rx: 0.08, ry: 0.04, bot: 0.45, sq: 0.45, col: stGold },
+        { z: -2.02, y: 0.30, rx: 0.26, ry: 0.13, bot: 0.35, sq: 0.48, col: noseC },
+        { z: -1.18, y: 0.40, rx: 0.42, ry: 0.20, bot: 0.28, sq: 0.46, col: noseC },
+        { z: -0.35, y: 0.48, rx: 0.48, ry: 0.26, bot: 0.24, sq: 0.44, col: haloC },
+        { z: 0.48, y: 0.48, rx: 0.46, ry: 0.27, bot: 0.24, sq: 0.46, col: engC },
+        { z: 1.36, y: 0.40, rx: 0.38, ry: 0.21, bot: 0.28, sq: 0.50, col: carbC },
+        { z: 1.94, y: 0.34, rx: 0.30, ry: 0.15, bot: 0.34, sq: 0.54, col: carbC }
+      ]);
+      addSuspension(coreParts);
+      addDiffuser(coreParts, 1.92, 1.88);
+      coreParts.push(
+        { mesh: spherePartMesh, x: 0, y: 0.62, z: -0.40, sx: 0.68, sy: 0.30, sz: 1.10, col: stCanopy },
+        { mesh: cubeMesh, x: -0.26, y: 0.64, z: -0.42, ry: -0.14, sx: 0.07, sy: 0.10, sz: 0.96, col: stGold },
+        { mesh: cubeMesh, x: 0.26, y: 0.64, z: -0.42, ry: 0.14, sx: 0.07, sy: 0.10, sz: 0.96, col: stGold },
+        { mesh: cubeMesh, x: 0, y: 0.72, z: -1.52, sx: 0.18, sy: 0.035, sz: 0.64, col: stMint },
+        { mesh: cubeMesh, x: 0, y: 0.70, z: 0.46, sx: 0.46, sy: 0.18, sz: 1.18, col: engC },
+        { mesh: cylMesh, x: 0, y: 0.79, z: 0.66, rx: 0.20, sx: 0.34, sy: 0.14, sz: 0.34, col: stGold },
+        { mesh: cylMesh, x: 0, y: 0.84, z: 0.66, rx: 0.20, sx: 0.22, sy: 0.12, sz: 0.22, col: stMint },
+        { mesh: cubeMesh, x: -0.22, y: 0.74, z: 0.86, rz: 0.30, sx: 0.06, sy: 0.22, sz: 1.24, col: carbC },
+        { mesh: cubeMesh, x: 0.22, y: 0.74, z: 0.86, rz: -0.30, sx: 0.06, sy: 0.22, sz: 1.24, col: carbC },
+        { mesh: cubeMesh, x: -0.24, y: 0.84, z: 0.86, rz: 0.30, sx: 0.05, sy: 0.045, sz: 1.16, col: stGold },
+        { mesh: cubeMesh, x: 0.24, y: 0.84, z: 0.86, rz: -0.30, sx: 0.05, sy: 0.045, sz: 1.16, col: stGold },
+        { mesh: cylMesh, x: 0, y: 0.42, z: 1.94, rx: Math.PI * 0.5, sx: 0.28, sy: 0.26, sz: 0.24, col: carbC },
+        { mesh: cylMesh, x: 0, y: 0.42, z: 1.98, rx: Math.PI * 0.5, sx: 0.20, sy: 0.14, sz: 0.18, col: stMint },
+        { mesh: cylMesh, x: -0.27, y: 0.35, z: 1.92, rx: Math.PI * 0.5, ry: -0.14, sx: 0.15, sy: 0.22, sz: 0.15, col: stGold },
+        { mesh: cylMesh, x: 0.27, y: 0.35, z: 1.92, rx: Math.PI * 0.5, ry: 0.14, sx: 0.15, sy: 0.22, sz: 0.15, col: stGold },
+        { mesh: cubeMesh, x: -0.44, y: 0.38, z: -2.02, ry: 0.26, sx: 0.22, sy: 0.055, sz: 0.54, col: accC },
+        { mesh: cubeMesh, x: 0.44, y: 0.38, z: -2.02, ry: -0.26, sx: 0.22, sy: 0.055, sz: 0.54, col: accC }
+      );
+      for (var stS = -1; stS <= 1; stS += 2) {
+        addLoft(sideParts, [
+          { z: -1.16, y: 0.32, rx: 0.20, ry: 0.12, bot: 0.30, sq: 0.45, col: accC },
+          { z: -0.32, y: 0.38, rx: 0.36, ry: 0.18, bot: 0.24, sq: 0.48, col: sideC },
+          { z: 0.56, y: 0.34, rx: 0.34, ry: 0.17, bot: 0.24, sq: 0.50, col: sideC },
+          { z: 1.48, y: 0.28, rx: 0.22, ry: 0.12, bot: 0.32, sq: 0.55, col: carbC }
+        ], stS * 0.62);
+        sideParts.push(
+          { mesh: cubeMesh, x: stS * 0.88, y: 0.32, z: 0.18, ry: stS * 0.24, rz: stS * 0.16, sx: 0.52, sy: 0.065, sz: 1.98, col: sideC },
+          { mesh: cubeMesh, x: stS * 1.12, y: 0.28, z: 0.18, ry: stS * 0.24, sx: 0.05, sy: 0.16, sz: 1.96, col: carbC },
+          { mesh: cubeMesh, x: stS * 1.15, y: 0.34, z: 0.18, ry: stS * 0.24, sx: 0.04, sy: 0.045, sz: 1.88, col: stMint },
+          { mesh: cubeMesh, x: stS * 0.86, y: 0.14, z: 0.14, sx: 0.54, sy: 0.045, sz: 2.24, col: carbC },
+          { mesh: cubeMesh, x: stS * 0.90, y: 0.56, z: -1.32, rz: -stS * 0.24, sx: 0.36, sy: 0.045, sz: 0.56, col: haloC },
+          { mesh: cubeMesh, x: stS * 0.92, y: 0.54, z: 1.24, rz: stS * 0.26, sx: 0.38, sy: 0.045, sz: 0.56, col: accC },
+          { mesh: cubeMesh, x: stS * 0.68, y: 0.44, z: -0.92, ry: stS * 0.38, sx: 0.12, sy: 0.14, sz: 0.34, col: stGold }
+        );
+      }
+      fwParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.16, z: -2.46, sx: 2.24, sy: 0.045, sz: 0.26, col: carbC },
+        { mesh: cubeMesh, x: -0.60, y: 0.22, z: -2.28, ry: 0.38, rz: 0.10, sx: 1.24, sy: 0.05, sz: 0.36, col: fwC },
+        { mesh: cubeMesh, x: 0.60, y: 0.22, z: -2.28, ry: -0.38, rz: -0.10, sx: 1.24, sy: 0.05, sz: 0.36, col: fwC },
+        { mesh: cubeMesh, x: -0.58, y: 0.29, z: -2.42, ry: 0.38, sx: 1.10, sy: 0.04, sz: 0.16, col: stGold },
+        { mesh: cubeMesh, x: 0.58, y: 0.29, z: -2.42, ry: -0.38, sx: 1.10, sy: 0.04, sz: 0.16, col: stGold },
+        { mesh: cubeMesh, x: -1.16, y: 0.40, z: -2.10, rz: -0.32, sx: 0.06, sy: 0.46, sz: 0.66, col: fwC },
+        { mesh: cubeMesh, x: 1.16, y: 0.40, z: -2.10, rz: 0.32, sx: 0.06, sy: 0.46, sz: 0.66, col: fwC },
+        { mesh: cubeMesh, x: -1.21, y: 0.56, z: -2.10, rz: -0.32, sx: 0.05, sy: 0.07, sz: 0.58, col: stMint },
+        { mesh: cubeMesh, x: 1.21, y: 0.56, z: -2.10, rz: 0.32, sx: 0.05, sy: 0.07, sz: 0.58, col: stMint }
+      );
+      rwParts.push(
+        { mesh: cubeMesh, x: 0, y: 1.14, z: 1.72, sx: 1.18, sy: 0.065, sz: 0.36, col: rwC },
+        { mesh: cubeMesh, x: -0.78, y: 1.02, z: 1.74, rz: -0.44, sx: 0.72, sy: 0.055, sz: 0.34, col: rwC },
+        { mesh: cubeMesh, x: 0.78, y: 1.02, z: 1.74, rz: 0.44, sx: 0.72, sy: 0.055, sz: 0.34, col: rwC },
+        { mesh: cubeMesh, x: 0, y: 0.88, z: 1.80, sx: 1.36, sy: 0.05, sz: 0.24, col: accC },
+        { mesh: cubeMesh, x: -0.20, y: 0.96, z: 1.54, rx: -0.42, sx: 0.06, sy: 0.56, sz: 0.16, col: carbC },
+        { mesh: cubeMesh, x: 0.20, y: 0.96, z: 1.54, rx: -0.42, sx: 0.06, sy: 0.56, sz: 0.16, col: carbC },
+        { mesh: cubeMesh, x: -1.10, y: 0.94, z: 1.74, rz: -0.22, sx: 0.06, sy: 0.78, sz: 0.56, col: carbC },
+        { mesh: cubeMesh, x: 1.10, y: 0.94, z: 1.74, rz: 0.22, sx: 0.06, sy: 0.78, sz: 0.56, col: carbC },
+        { mesh: cubeMesh, x: -1.14, y: 1.24, z: 1.74, rz: -0.22, sx: 0.07, sy: 0.09, sz: 0.54, col: stMint },
+        { mesh: cubeMesh, x: 1.14, y: 1.24, z: 1.74, rz: 0.22, sx: 0.07, sy: 0.09, sz: 0.54, col: stMint },
+        { mesh: cubeMesh, x: 0, y: 1.20, z: 1.78, sx: 1.04, sy: 0.04, sz: 0.12, col: stGold }
       );
     } else {
       addLoft(coreParts, [
@@ -9836,9 +9912,9 @@
                 career.takedowns++;
                 var expReward = 75;
                 raceEarnedBonus += expReward;
-                showAlert("ВЗРЫВ СОПЕРНИКА! +$" + expReward, "#fb7185");
+                showCarAlert(other, "ВЗРЫВ СОПЕРНИКА! +$" + expReward, "#fb7185");
               } else if (car.isPlayer) {
-                showAlert("КРИТИЧЕСКАЯ АВАРИЯ!", "#ef4444");
+                showCarAlert(car, "КРИТИЧЕСКАЯ АВАРИЯ!", "#ef4444");
               }
             } else if (baseImp > 24 && car.spinOutTimer <= 0 && car.wreckTimer <= 0) {
               car.spinOutTimer = 1.55;
@@ -9848,7 +9924,7 @@
                 career.takedowns++;
                 var koReward = 45;
                 raceEarnedBonus += koReward;
-                showAlert("ЗАНОС СОПЕРНИКА! +$" + koReward, "#fb923c");
+                showCarAlert(other, "ЗАНОС СОПЕРНИКА! +$" + koReward, "#fb923c");
               }
             } else if (baseImp > 14 && !car.isPlayer && Math.random() < 0.65) {
               triggerBotSpeech(car, "crash", false);
@@ -9874,24 +9950,30 @@
       podiumSorted[ri].rearSteerVis = 0;
     }
 
+    var twoPRace = !!(career.twoPlayer && player2Car);
+    var r2 = twoPRace ? (sorted.indexOf(player2Car) + 1) : 10;
+    var bestRank = twoPRace ? Math.min(myRank, r2) : myRank;
     var tierMult = 1 + career.trackIdx * 0.45;
-    var basePrize = Math.round((20000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
-    var placeCash = Math.round(basePrize * tierMult);
+    var p1BasePrize = Math.round((20000 * Math.pow(0.45, Math.max(0, myRank - 1))) / 10) * 10;
+    var p1PlaceCash = Math.round(p1BasePrize * tierMult);
+    var p2BasePrize = twoPRace ? (Math.round((20000 * Math.pow(0.45, Math.max(0, r2 - 1))) / 10) * 10) : 0;
+    var p2PlaceCash = twoPRace ? Math.round(p2BasePrize * tierMult) : 0;
+    var placeCash = p1PlaceCash + p2PlaceCash;
     var streakMult = 1 + Math.min(1.0, career.winStreak * 0.25);
-    var driftCash = Math.min(100, Math.floor(playerCar.driftScore / 20));
+    var driftCash = Math.min(100, Math.floor(playerCar.driftScore / 20)) + (twoPRace ? Math.min(100, Math.floor(player2Car.driftScore / 20)) : 0);
     var leaderBot = bots[0];
-    if (leaderBot && playerCar.progress > leaderBot.progress) raceEarnedBonus += 50;
+    if (leaderBot && (playerCar.progress > leaderBot.progress || (twoPRace && player2Car.progress > leaderBot.progress))) raceEarnedBonus += 50;
     if (sponsorGoal && !sponsorGoal.done) {
-      if (sponsorGoal.id === "clean" && myRank <= 3 && offTrackTime < 1.5) sponsorGoal.done = true;
-      if (sponsorGoal.id === "speed" && leaderBot && playerCar.progress > leaderBot.progress) sponsorGoal.done = true;
+      if (sponsorGoal.id === "clean" && bestRank <= 3 && offTrackTime < 1.5) sponsorGoal.done = true;
+      if (sponsorGoal.id === "speed" && leaderBot && (playerCar.progress > leaderBot.progress || (twoPRace && player2Car.progress > leaderBot.progress))) sponsorGoal.done = true;
     }
     var sponsorCash = sponsorGoal && sponsorGoal.done ? sponsorGoal.reward : 0;
     var totalEarned = Math.round((placeCash + driftCash + raceEarnedBonus + sponsorCash) * streakMult);
 
     career.money += totalEarned;
     career.totalRaces++;
-    if (myRank === 1) { career.wins++; career.winStreak++; }
-    else if (myRank > 3) career.winStreak = 0;
+    if (bestRank === 1) { career.wins++; career.winStreak++; }
+    else if (bestRank > 3) career.winStreak = 0;
     var unlockMsg = "";
     for (var ciu = 1; ciu < CIRCUITS.length; ciu++) {
       if (!isTrackOwned(ciu) && career.money >= trackCost(ciu)) {
@@ -9901,7 +9983,7 @@
     saveCareer();
     refreshMainUI();
 
-    podTitle.textContent = myRank === 1 ? "ПОБЕДА НА ПОДИУМЕ!" : (myRank <= 3 ? "ПОДИУМ! МЕСТО #" + myRank : "ФИНИШ! МЕСТО #" + myRank);
+    podTitle.textContent = bestRank === 1 ? "ПОБЕДА НА ПОДИУМЕ!" : (bestRank <= 3 ? "ПОДИУМ! МЕСТО #" + bestRank : "ФИНИШ! МЕСТО #" + bestRank);
     var pHtml = "";
     for (var i = 0; i < sorted.length; i++) {
       var cr = sorted[i];
@@ -9909,11 +9991,12 @@
     }
     podList.innerHTML = pHtml;
     var p2Note = "";
-    if (career.twoPlayer && player2Car) {
-      var r2 = sorted.indexOf(player2Car) + 1;
-      p2Note = "<br>Игрок 1: <b>#" + myRank + "</b> · Игрок 2: <b>#" + r2 + "</b>";
+    var placeLabel = "Приз за место: ";
+    if (twoPRace) {
+      p2Note = "<br>Игрок 1: <b>#" + myRank + " (+$" + p1PlaceCash + ")</b> · Игрок 2: <b>#" + r2 + " (+$" + p2PlaceCash + ")</b>";
+      placeLabel = "Общий приз за места: ";
     }
-    podPrize.innerHTML = "Приз за место: <b>+$" + placeCash + "</b><br>Дрифт, обгоны и контракты: <b>+$" + (driftCash + raceEarnedBonus + sponsorCash) + "</b><br>Множитель серии: <b>x" + streakMult.toFixed(1) + "</b> → Итого: <b style='color:#facc15'>+$" + totalEarned + "</b>" + p2Note + unlockMsg;
+    podPrize.innerHTML = placeLabel + "<b>+$" + placeCash + "</b><br>Дрифт, обгоны и контракты: <b>+$" + (driftCash + raceEarnedBonus + sponsorCash) + "</b><br>Множитель серии: <b>x" + streakMult.toFixed(1) + "</b> → В общий счёт: <b style='color:#facc15'>+$" + totalEarned + "</b>" + p2Note + unlockMsg;
 
     podIdx = 0;
     syncPodiumBtns();
@@ -10238,7 +10321,8 @@
         if (player2Car && !player2Car._launchBoosted && (keys2.up || keys2.drift)) {
           player2Car._launchBoosted = true;
           player2Car.speed = 38;
-          showCarAlert(player2Car, "ИДЕАЛЬНЫЙ СТАРТ P2!", getP2TeamSwatch().hex);
+          raceEarnedBonus += 20;
+          showCarAlert(player2Car, "ИДЕАЛЬНЫЙ СТАРТ P2! +$20", getP2TeamSwatch().hex);
         }
       }
       if (countdownTimer <= 0) {
@@ -10338,9 +10422,21 @@
       playTone(620 + overtakeCombo * 60, 0.1, "triangle", 0.05, 0, "turbo");
     }
     playerCar._prevMyRank = myRank;
+    if (twoPLite && player2Car) {
+      var r2Now = player2Car.lastRank || 1;
+      if (state === "racing" && r2Now < (player2Car._prevMyRank || r2Now) && raceTime > 3) {
+        overtakeCombo = Math.min(5, overtakeCombo + 1);
+        overtakeTimer = 6.0;
+        var oPay2 = 12 * overtakeCombo;
+        raceEarnedBonus += oPay2;
+        showCarAlert(player2Car, "ОБГОН P2 x" + overtakeCombo + "! +$" + oPay2, "#38bdf8");
+      }
+      player2Car._prevMyRank = r2Now;
+    }
 
     if (sponsorGoal && !sponsorGoal.done) {
-      if (sponsorGoal.id === "drift" && playerCar.driftScore >= sponsorGoal.target) sponsorGoal.done = true;
+      var sumDriftScore = playerCar.driftScore + (twoPLite && player2Car ? player2Car.driftScore : 0);
+      if (sponsorGoal.id === "drift" && sumDriftScore >= sponsorGoal.target) sponsorGoal.done = true;
       if (sponsorGoal.id === "ko" && raceTakedowns >= sponsorGoal.target) sponsorGoal.done = true;
       if (sponsorGoal.done) {
         for (var spI = 0; spI < pRaceUi.length; spI++) {
