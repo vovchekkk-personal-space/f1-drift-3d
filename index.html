@@ -1478,7 +1478,7 @@
     { id: "tokyo", name: "11. Кибер-Токио 2099", diff: "★★★★★★ · Лазерный мегаполис", reqWins: 42, laps: 4, night: true, stars: true, groundMode: "grass", skyTop: "#110324", skyBot: "#701a75", fogCol: [0.24, 0.05, 0.32], grassCol: [0.05, 0.05, 0.10], roadCol: [0.08, 0.09, 0.14], curbA: [0.96, 0.18, 0.72], curbAE: [0.46, 0.08, 0.32], curbB: [0.14, 0.92, 0.98], glowEm: [0.94, 0.24, 0.78] },
     { id: "volcano", name: "12. Кратер Вулкана (Лава)", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, groundMode: "grass", skyTop: "#180302", skyBot: "#9a3412", fogCol: [0.38, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.11, 0.10, 0.12], curbA: [0.98, 0.34, 0.06], curbAE: [0.68, 0.18, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [1.0, 0.38, 0.06] },
     { id: "space", name: "13. Орбита Сатурна (Космос)", diff: "★★★★★★★ · Вакуум без земли, Сатурн и кольца", reqWins: 68, laps: 5, night: true, stars: true, groundMode: "void_stars", skyTop: "#000105", skyBot: "#090f24", fogCol: [0.02, 0.03, 0.08], grassCol: [0.08, 0.10, 0.16], roadCol: [0.16, 0.19, 0.28], curbA: [0.38, 0.78, 0.98], curbAE: [0.18, 0.42, 0.65], curbB: [0.85, 0.88, 0.96], glowEm: [0.40, 0.82, 1.0] },
-    { id: "quantum", name: "14. Квантовый Горизонт", diff: "★★★★★★★★ · Энерго-матрица и порталы", reqWins: 84, laps: 5, night: true, stars: true, groundMode: "void_hex", skyTop: "#090118", skyBot: "#4c1d95", fogCol: [0.20, 0.07, 0.40], grassCol: [0.06, 0.03, 0.14], roadCol: [0.10, 0.08, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.42, 0.14, 0.72], curbB: [0.22, 0.96, 0.78], glowEm: [0.72, 0.30, 1.0] },
+    { id: "quantum", name: "14. Квантовый Горизонт", diff: "★★★★★★★★ · Энерго-матрица и порталы", reqWins: 84, laps: 5, night: true, stars: true, groundMode: "void_hex", skyTop: "#090118", skyBot: "#4c1d95", fogCol: [0.20, 0.07, 0.40], grassCol: [0.06, 0.03, 0.14], roadCol: [0.10, 0.08, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.42, 0.14, 0.72], curbB: [0.22, 0.96, 0.78], glowEm: [0.32, 0.14, 0.46] },
     { id: "sun", name: "15. Корона Солнца · ИМБА", diff: "👑 ФИНАЛ · Плазма Звезды и протуберанцы (~100 побед)", reqWins: 0, laps: 5, night: false, stars: false, groundMode: "plasma", skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.56, 0.12], grassCol: [0.78, 0.32, 0.04], roadCol: [0.22, 0.14, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.88, 0.62, 0.14], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.78, 0.22] }
   ];
 
@@ -2742,13 +2742,16 @@
 
     var barP = [], barN = [], barU = [], barI = [], barC = [];
     var barSpace = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "space");
+    var barQuantum = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "quantum");
     for (var bi = 0; bi < m; bi += 4) {
       var bTp = track[bi], bNext = track[(bi + 4) % m];
       var bRy = Math.atan2(-(bNext.x - bTp.x), -(bNext.z - bTp.z));
       var segDistB = Math.hypot(bNext.x - bTp.x, bNext.z - bTp.z) + 0.4;
       var bCol = barSpace
         ? (((bi / 4) % 2 === 0) ? [0.16, 0.78, 0.98] : [0.16, 0.22, 0.30])
-        : (((bi / 4) % 2 === 0) ? [0.88, 0.22, 0.22] : [0.92, 0.94, 0.97]);
+        : (barQuantum
+          ? (((bi / 4) % 2 === 0) ? [0.20, 0.94, 0.80] : [0.46, 0.18, 0.84])
+          : (((bi / 4) % 2 === 0) ? [0.88, 0.22, 0.22] : [0.92, 0.94, 0.97]));
       pushBoxTo(barP, barN, barU, barI, barC, bTp.x - bTp.nx * 25.8, 0.55, bTp.z - bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
       pushBoxTo(barP, barN, barU, barI, barC, bTp.x + bTp.nx * 25.8, 0.55, bTp.z + bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
     }
@@ -3115,18 +3118,63 @@
         pushShapeTo(octMesh, eSP, eSN, eSU, eSI, eSC, ax, ay, az, aRy * 0.4, aRy, aRy * 0.25, asz * 1.25, asz * 0.85, asz * 1.15, aCol);
       }
     } else if (themeId === "quantum") {
-      for (var qa = 0; qa < 8; qa++) {
-        addSpanArch(eShP, eShN, eShU, eShI, eShC, (qa * 59 + 12) % m, 16, 15, 5, (qa % 2 === 0) ? [0.76, 0.34, 0.98] : [0.22, 0.96, 0.78], 0);
+      var qPal = [[0.78, 0.30, 1.0], [0.18, 0.96, 0.80], [0.96, 0.32, 0.82], [0.26, 0.84, 1.0]];
+      for (var qd = 0; qd < m; qd += 6) {
+        var qdTp = track[qd];
+        var qdRy = Math.atan2(-qdTp.tx, -qdTp.tz);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, qdTp.x, -1.25, qdTp.z, qdRy, 18.8, 1.5, 4.8, [0.12, 0.06, 0.24]);
+        var qrCol = (qd % 12 === 0) ? qPal[0] : qPal[1];
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, qdTp.x - qdTp.nx * 9.8, -0.35, qdTp.z - qdTp.nz * 9.8, qdRy, 0.45, 0.45, 11.0, qrCol);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, qdTp.x + qdTp.nx * 9.8, -0.35, qdTp.z + qdTp.nz * 9.8, qdRy, 0.45, 0.45, 11.0, qrCol);
       }
-      for (var qi = 0; qi < m; qi += 9) {
+      for (var qa = 0; qa < 8; qa++) {
+        var qSeg = Math.round((qa + 0.25) * (m / 8)) % m;
+        var qTpA = track[qSeg];
+        var qRyA = Math.atan2(-qTpA.tx, -qTpA.tz);
+        var qcA = qPal[qa % qPal.length];
+        var qcB = qPal[(qa + 1) % qPal.length];
+        pushShapeTo(pulsarRingMesh, eGP, eGN, eGU, eGI, eGC, qTpA.x, 7.5, qTpA.z, Math.PI * 0.5, qRyA, 0, 16.5, 8.5, 16.5, qcA);
+        pushShapeTo(pulsarRingMesh, eGP, eGN, eGU, eGI, eGC, qTpA.x, 7.5, qTpA.z, Math.PI * 0.5 + 0.16, qRyA + 0.14, 0, 19.0, 5.5, 19.0, qcB);
+        pushShapeTo(pyramidMesh, eGP, eGN, eGU, eGI, eGC, qTpA.x - qTpA.nx * 19.5, 8.5, qTpA.z - qTpA.nz * 19.5, 0, qRyA, -0.14, 3.6, 19, 3.6, qcA);
+        pushShapeTo(pyramidMesh, eGP, eGN, eGU, eGI, eGC, qTpA.x + qTpA.nx * 19.5, 8.5, qTpA.z + qTpA.nz * 19.5, 0, qRyA, 0.14, 3.6, 19, 3.6, qcB);
+      }
+      var stepQ = Math.max(7, Math.floor(m / 95));
+      for (var qi = 0; qi < m; qi += stepQ) {
         var qTp = track[qi];
         for (var qsd = -1; qsd <= 1; qsd += 2) {
-          var qx = qTp.x + qTp.nx * qsd * (22 + (qi % 18)), qz = qTp.z + qTp.nz * qsd * (22 + (qi % 18));
-          if (!clearOfTrack(qx, qz, 19)) continue;
-          var qh = 10 + (qi % 18);
-          var qc = ((qi + qsd) % 2 === 0) ? [0.78, 0.32, 0.98] : [0.20, 0.96, 0.80];
-          pushShapeTo(octMesh, eSP, eSN, eSU, eSI, eSC, qx, 7 + (qi % 11), qz, 0.2, qi * 0.5, 0.15, 4.5, qh, 4.5, [0.16, 0.08, 0.28]);
-          pushShapeTo(octMesh, eGP, eGN, eGU, eGI, eGC, qx, 14 + (qi % 11), qz, 0, qi, 0, 2.8, 3.6, 2.8, qc);
+          var qDist = (qsd > 0 && qi >= 10 && qi <= 114) ? 29.5 : (23.5 + (qi % 16));
+          var qx = qTp.x + qTp.nx * qsd * qDist, qz = qTp.z + qTp.nz * qsd * qDist;
+          if (!clearOfTrack(qx, qz, 21.5)) continue;
+          var qcM = qPal[(qi + (qsd > 0 ? 1 : 0)) % qPal.length];
+          var qcS = qPal[(qi + 2) % qPal.length];
+          var cScale = 1.0 + (qi % 5) * 0.28;
+          pushShapeTo(octMesh, eSP, eSN, eSU, eSI, eSC, qx, 0.6, qz, 0.15, qi * 0.6, 0.1, 7.5 * cScale, 4.2 * cScale, 7.5 * cScale, [0.13, 0.05, 0.26]);
+          for (var shI = 0; shI < 4; shI++) {
+            var shAng = qi * 0.5 + shI * 1.57;
+            var tilt = shI === 0 ? 0.08 : (0.28 + (shI % 2) * 0.14);
+            var hSh = (shI === 0 ? 17 : (9 + ((qi + shI * 3) % 10))) * cScale;
+            var wSh = (shI === 0 ? 4.2 : 2.6) * cScale;
+            var oxS = shI === 0 ? 0 : Math.cos(shAng) * 2.2 * cScale;
+            var ozS = shI === 0 ? 0 : Math.sin(shAng) * 2.2 * cScale;
+            var shTargetGlow = (shI % 2 === 0);
+            if (shTargetGlow) {
+              pushShapeTo(octMesh, eGP, eGN, eGU, eGI, eGC, qx + oxS, hSh * 0.42, qz + ozS, tilt * Math.sin(shAng), shAng, tilt * Math.cos(shAng), wSh, hSh, wSh, shI === 0 ? qcM : qcS);
+            } else {
+              pushShapeTo(pyramidMesh, eSP, eSN, eSU, eSI, eSC, qx + oxS, hSh * 0.46, qz + ozS, tilt * Math.sin(shAng), shAng, tilt * Math.cos(shAng), wSh, hSh, wSh, [qcM[0] * 0.55, qcM[1] * 0.55, qcM[2] * 0.65]);
+            }
+          }
+        }
+      }
+      for (var qm = 0; qm < 14; qm++) {
+        var qmTp = track[Math.round((qm + 0.3) * (m / 14)) % m];
+        var qmSd = (qm % 2 === 0 ? 1 : -1);
+        var qmx = qmTp.x + qmTp.nx * qmSd * (98 + (qm % 3) * 24), qmz = qmTp.z + qmTp.nz * qmSd * (98 + (qm % 3) * 24);
+        if (clearOfTrack(qmx, qmz, 68)) {
+          var qmc = qPal[qm % qPal.length];
+          var qmh = 74 + (qm % 4) * 18;
+          pushShapeTo(pyramidMesh, eFP, eFN, eFU, eFI, eFC, qmx, qmh * 0.45, qmz, 0.10, qm * 0.7, -0.08, 34, qmh, 34, [qmc[0] * 0.38, qmc[1] * 0.38, qmc[2] * 0.48]);
+          pushShapeTo(octMesh, eGP, eGN, eGU, eGI, eGC, qmx + 12, qmh * 0.38, qmz - 10, -0.22, qm + 1.1, 0.18, 20, qmh * 0.72, 20, qmc);
+          pushShapeTo(pyramidMesh, eFP, eFN, eFU, eFI, eFC, qmx - 14, qmh * 0.32, qmz + 11, 0.24, qm + 2.2, -0.20, 22, qmh * 0.62, 22, [qmc[0] * 0.46, qmc[1] * 0.46, qmc[2] * 0.56]);
         }
       }
     } else if (themeId === "canyon") {
@@ -3400,9 +3448,40 @@
         worldAnimList.push({ type: "bob", mesh: "balloon", x: bTp0.x + bTp0.nx * (bl % 2 === 0 ? 1 : -1) * 48, y: 28 + (bl % 3) * 7, z: bTp0.z + bTp0.nz * (bl % 2 === 0 ? 1 : -1) * 48, baseY: 28 + (bl % 3) * 7, phase: bl * 1.4, col: balCols[bl % balCols.length], em: null, sx: 2.2, sy: 2.2, sz: 2.2 });
       }
     } else if (themeId === "quantum") {
-      for (var spb = 0; spb < 10; spb++) {
-        var spTp = track[(spb * 47 + 14) % m];
-        worldAnimList.push({ type: "spin", mesh: "oct", x: spTp.x + spTp.nx * (spb % 2 === 0 ? 1 : -1) * 34, y: 8 + (spb % 4) * 5, z: spTp.z + spTp.nz * (spb % 2 === 0 ? 1 : -1) * 34, phase: spb * 0.7, col: (spb % 2 === 0) ? [0.76, 0.32, 0.98] : [0.20, 0.96, 0.80], em: [0.42, 0.18, 0.65], sx: 4.2, sy: 6.5, sz: 4.2 });
+      var qAnimPal = [[0.78, 0.32, 1.0], [0.18, 0.98, 0.80], [0.98, 0.34, 0.84], [0.28, 0.88, 1.0]];
+      for (var spb = 0; spb < 14; spb++) {
+        var spTp = track[Math.round(((spb + 0.18) * m) / 14) % m];
+        var qSd = (spb % 2 === 0) ? 1 : -1;
+        var qax = spTp.x + spTp.nx * qSd * (34 + (spb % 3) * 10);
+        var qaz = spTp.z + spTp.nz * qSd * (34 + (spb % 3) * 10);
+        if (!clearOfTrack(qax, qaz, 27)) continue;
+        var qay = 14 + (spb % 4) * 5;
+        var qColA = qAnimPal[spb % qAnimPal.length];
+        var qColB = qAnimPal[(spb + 1) % qAnimPal.length];
+        worldAnimList.push({ type: "tumble", mesh: "oct", cullD2: 78400, x: qax, y: qay, z: qaz, phase: spb * 0.7, col: qColA, em: [qColA[0] * 0.65, qColA[1] * 0.65, qColA[2] * 0.65], sx: 5.5, sy: 8.8, sz: 5.5 });
+        worldAnimList.push({ type: "spin", mesh: "prings", cullD2: 78400, x: qax, y: qay, z: qaz, phase: spb * 0.9, tiltX: 0.45, tiltZ: -0.35, col: qColB, em: [qColB[0] * 0.55, qColB[1] * 0.55, qColB[2] * 0.55], sx: 7.5, sy: 5.0, sz: 7.5 });
+      }
+      for (var qg = 0; qg < 10; qg++) {
+        var qgTp = track[Math.round(((qg + 0.42) * m) / 10) % m];
+        var qgSd = (qg % 2 === 0) ? -1 : 1;
+        var qgx = qgTp.x + qgTp.nx * qgSd * (42 + (qg % 3) * 12);
+        var qgz = qgTp.z + qgTp.nz * qgSd * (42 + (qg % 3) * 12);
+        if (!clearOfTrack(qgx, qgz, 32)) continue;
+        var qgc = qAnimPal[(qg + 2) % qAnimPal.length];
+        worldAnimList.push({
+          type: "spicule", mesh: "oct", cullD2: 78400,
+          x: qgx, y: 0, z: qgz, ry: qg * 0.8, tiltX: qgSd * 0.12,
+          baseSx: 5.2, baseSy: 28 + (qg % 3) * 8, sx: 5.2, sy: 12, sz: 5.2,
+          phase: qg * 1.15, speed: 0.95 + (qg % 3) * 0.25,
+          col: qgc, em: [qgc[0] * 0.45, qgc[1] * 0.45, qgc[2] * 0.45], maxEm: [qgc[0] * 0.95, qgc[1] * 0.95, qgc[2] * 0.95]
+        });
+        worldAnimList.push({
+          type: "ringwave", mesh: "ring", cullD2: 78400,
+          x: qgx, y: -1.4, z: qgz, baseY: -1.4,
+          baseSx: 18 + (qg % 3) * 6, sx: 18, sy: 2.0, sz: 18,
+          phase: qg * 1.15, speed: 0.95 + (qg % 3) * 0.25,
+          col: qgc, em: [qgc[0] * 0.55, qgc[1] * 0.55, qgc[2] * 0.55], maxEm: qgc
+        });
       }
     } else if (themeId === "space") {
       var bhTp = track[Math.min(m - 1, Math.round(m * 0.08))];
@@ -3601,11 +3680,25 @@
       "    float crack = smoothstep(0.55, 1.55, abs(lm));",
       "    base = mix(vec3(1.0, 0.44, 0.05) + vec3(0.45, 0.36, 0.04) * (1.0 - crack), vec3(0.13, 0.10, 0.11), crack);",
       "  } else if (uEnvMode > 3.5 && uEnvMode < 4.5) {",
-      "    float gx = abs(fract(vWorldPos.x * 0.07) - 0.5);",
-      "    float gz = abs(fract(vWorldPos.z * 0.07) - 0.5);",
-      "    float lineG = smoothstep(0.43, 0.495, max(gx, gz));",
-      "    float wave = 0.5 + 0.5 * sin((abs(vWorldPos.x - 120.0) + abs(vWorldPos.z)) * 0.055 - uTime * 3.2);",
-      "    base = mix(vec3(0.05, 0.02, 0.14), vec3(0.58, 0.26, 0.98) + vec3(0.0, 0.58, 0.48) * wave, lineG);",
+      "    float isCryst = step(0.30, uEmissive.x);",
+      "    if (isCryst > 0.5) {",
+      "      float d1 = abs(fract((vWorldPos.x + vWorldPos.z) * 0.048) - 0.5);",
+      "      float d2 = abs(fract((vWorldPos.x - vWorldPos.z) * 0.048) - 0.5);",
+      "      float hx = abs(fract(vWorldPos.x * 0.068) - 0.5);",
+      "      float dia = smoothstep(0.42, 0.495, max(max(d1, d2), hx * 0.96));",
+      "      float subD = smoothstep(0.45, 0.498, max(abs(fract((vWorldPos.x + vWorldPos.z) * 0.144) - 0.5), abs(fract((vWorldPos.x - vWorldPos.z) * 0.144) - 0.5))) * 0.40;",
+      "      float pulseR = 0.5 + 0.5 * sin(length(vWorldPos.xz - vec2(120.0, 0.0)) * 0.052 - uTime * 2.8);",
+      "      float facet = 0.5 + 0.5 * sin(floor((vWorldPos.x + vWorldPos.z) * 0.048) * 19.3 + floor((vWorldPos.x - vWorldPos.z) * 0.048) * 37.1);",
+      "      vec3 prism = mix(vec3(0.68, 0.24, 0.98), vec3(0.16, 0.96, 0.80), clamp(pulseR * 0.72 + facet * 0.35, 0.0, 1.0));",
+      "      vec3 cFloor = vec3(0.05, 0.02, 0.13) + prism * (0.08 * facet * pulseR);",
+      "      base = mix(cFloor, prism * 1.15, clamp(dia + subD, 0.0, 1.0));",
+      "    } else {",
+      "      float gx = abs(fract(vWorldPos.x * 0.07) - 0.5);",
+      "      float gz = abs(fract(vWorldPos.z * 0.07) - 0.5);",
+      "      float lineG = smoothstep(0.43, 0.495, max(gx, gz));",
+      "      float wave = 0.5 + 0.5 * sin((abs(vWorldPos.x - 120.0) + abs(vWorldPos.z)) * 0.055 - uTime * 3.2);",
+      "      base = mix(vec3(0.05, 0.02, 0.14), vec3(0.58, 0.26, 0.98) + vec3(0.0, 0.58, 0.48) * wave, lineG);",
+      "    }",
       "  } else if (uEnvMode > 4.5 && uEnvMode < 5.5) {",
       "    float ww = clamp(sin(vWorldPos.x * 0.18 + vWorldPos.z * 0.14) * 0.5 + 0.5, 0.0, 1.0);",
       "    float wet = ww * ww; wet *= wet;",
@@ -6346,12 +6439,30 @@
         skyCtx.beginPath(); skyCtx.arc(stX, stY, 9, 0, Math.PI * 2); skyCtx.fill();
       }
     } else if (circ.id === "quantum") {
-      var rft = skyCtx.createLinearGradient(sw * 0.15, sh * 0.05, sw * 0.85, sh * 0.42);
-      rft.addColorStop(0, "rgba(34,211,238,0)");
-      rft.addColorStop(0.5, "rgba(192,132,252,0.45)");
-      rft.addColorStop(1, "rgba(52,211,153,0)");
-      skyCtx.fillStyle = rft;
-      skyCtx.fillRect(0, sh * 0.05, sw, sh * 0.38);
+      var qAur = skyCtx.createLinearGradient(0, 0, sw, sh * 0.58);
+      qAur.addColorStop(0, "rgba(45, 212, 191, 0)");
+      qAur.addColorStop(0.28, "rgba(45, 212, 191, 0.20)");
+      qAur.addColorStop(0.52, "rgba(192, 132, 252, 0.34)");
+      qAur.addColorStop(0.76, "rgba(236, 72, 153, 0.18)");
+      qAur.addColorStop(1, "rgba(52, 211, 153, 0)");
+      skyCtx.fillStyle = qAur;
+      skyCtx.fillRect(0, 0, sw, hor + 12);
+      var qCore = skyCtx.createRadialGradient(sw * 0.5, hor * 0.46, 12, sw * 0.5, hor * 0.46, sw * 0.36);
+      qCore.addColorStop(0, "rgba(167, 139, 250, 0.38)");
+      qCore.addColorStop(0.45, "rgba(45, 212, 191, 0.16)");
+      qCore.addColorStop(1, "rgba(0,0,0,0)");
+      skyCtx.fillStyle = qCore;
+      skyCtx.fillRect(0, 0, sw, hor + 12);
+      skyCtx.fillStyle = "rgba(38, 12, 74, 0.72)";
+      skyCtx.beginPath();
+      skyCtx.moveTo(0, hor + 12);
+      var qSpX = [0, 0.05, 0.09, 0.15, 0.21, 0.29, 0.35, 0.44, 0.51, 0.62, 0.69, 0.78, 0.85, 0.93, 1.0];
+      var qSpY = [0.05, 0.22, 0.08, 0.26, 0.06, 0.18, 0.05, 0.24, 0.07, 0.28, 0.06, 0.20, 0.07, 0.21, 0.05];
+      for (var qsi = 0; qsi < qSpX.length; qsi++) {
+        skyCtx.lineTo(sw * qSpX[qsi], hor - sh * qSpY[qsi]);
+      }
+      skyCtx.lineTo(sw, hor + 12);
+      skyCtx.closePath(); skyCtx.fill();
     } else if (circ.id === "sun") {
       var sunG = skyCtx.createRadialGradient(sw * 0.5, sh * 0.28, 22, sw * 0.5, sh * 0.28, sw * 0.46);
       sunG.addColorStop(0, "rgba(255,255,245,0.98)");
@@ -6723,7 +6834,8 @@
       if (gMode === "plasma") {
         drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.42, 0.18, 0.02], false, 1.0, 2);
       } else if (gMode === "void_hex") {
-        drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.12, 0.05, 0.25], false, 1.0, 4);
+        var isQuant = (circR.id === "quantum");
+        drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, isQuant ? [0.42, 0.12, 0.65] : [0.12, 0.05, 0.25], false, 1.0, 4);
       } else if (gMode !== "void_stars") {
         _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
         drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _ptCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
