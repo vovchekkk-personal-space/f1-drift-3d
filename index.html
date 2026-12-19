@@ -3076,26 +3076,131 @@
         }
       }
     } else if (themeId === "canyon") {
-      for (var ca = 0; ca < 5; ca++) {
-        addSpanArch(eSP, eSN, eSU, eSI, eSC, (ca * 92 + 24) % m, 24, 19, 28, [0.66, 0.28, 0.14], 0);
+      var stepC = 4;
+      var nC = Math.floor(m / stepC);
+      var cPts = [[], []];
+      var cSafe = [[], []];
+      var addCQuad = function (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, wx, wy, wz, col) {
+        var ux = bx - ax, uy = by - ay, uz = bz - az;
+        var vx = cx - bx, vy = cy - by, vz = cz - bz;
+        var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        var nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        if (nx * wx + ny * wy + nz * wz >= 0) {
+          pushQuadN(eSP, eSN, eSU, eSI, eSC, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, col);
+        } else {
+          pushQuadN(eSP, eSN, eSU, eSI, eSC, ax, ay, az, dx, dy, dz, cx, cy, cz, bx, by, bz, -nx, -ny, -nz, col);
+        }
+      };
+      for (var csd = 0; csd < 2; csd++) {
+        var sd = csd === 0 ? -1 : 1;
+        for (var k = 0; k < nC; k++) {
+          var sIdx = k * stepC;
+          var sNext = ((k + 1) % nC) * stepC;
+          var tpC = track[sIdx], tpN = track[sNext];
+          var pitOff = (sd > 0 && sIdx >= 6 && sIdx <= 114) ? 2.5 : 0;
+          var dMin = 26.2 + pitOff;
+          var safeR = 0;
+          for (var dT = dMin + 6; dT <= 68; dT += 6) {
+            var tx0 = tpC.x + tpC.nx * sd * dT, tz0 = tpC.z + tpC.nz * sd * dT;
+            var tx1 = tpN.x + tpN.nx * sd * dT, tz1 = tpN.z + tpN.nz * sd * dT;
+            if (!clearOfTrack(tx0, tz0, 24.4)) break;
+            if ((tx1 - tx0) * tpC.tx + (tz1 - tz0) * tpC.tz <= 1.2) break;
+            safeR = dT;
+          }
+          if (safeR < dMin + 8) {
+            cSafe[csd].push(false);
+            cPts[csd].push(null);
+            continue;
+          }
+          cSafe[csd].push(true);
+          var span = safeR - dMin;
+          var hMod = 0.78 + 0.28 * Math.sin(k * 0.16 + sd * 1.1) + 0.16 * Math.cos(k * 0.39 - sd * 0.7) + 0.10 * Math.sin(k * 0.85);
+          var jag1 = Math.sin(k * 0.71 + sd * 2.1) * 1.6;
+          var jag2 = Math.cos(k * 1.13 + sd * 1.5) * 2.0;
+          var dArr = [
+            dMin,
+            dMin + span * 0.15 + jag1 * 0.5,
+            dMin + span * 0.23 + jag2 * 0.7,
+            dMin + span * 0.48 + jag1 * 0.9,
+            dMin + span * 0.60 + jag2,
+            dMin + span
+          ];
+          var y2 = (21.5 + jag1 * 1.8) * hMod;
+          var y3 = y2 + 2.6 * hMod;
+          var y4 = y3 + (19.5 + Math.abs(jag2) * 2.2) * hMod;
+          var yArr = [-0.15, (7.2 + jag2 * 0.8) * hMod, y2, y3, y4, y4 + 1.4];
+          var ring = [];
+          for (var ti = 0; ti < 6; ti++) {
+            ring.push({ x: tpC.x + tpC.nx * sd * dArr[ti], y: yArr[ti], z: tpC.z + tpC.nz * sd * dArr[ti] });
+          }
+          cPts[csd].push(ring);
+        }
+        var tierCols = [
+          [0.62, 0.27, 0.12],
+          [0.52, 0.18, 0.08],
+          [0.88, 0.61, 0.33],
+          [0.74, 0.30, 0.12],
+          [0.60, 0.24, 0.11]
+        ];
+        for (var k2 = 0; k2 < nC; k2++) {
+          var kn = (k2 + 1) % nC;
+          var tpW = track[k2 * stepC];
+          var wantX = -sd * tpW.nx, wantZ = -sd * tpW.nz;
+          if (cSafe[csd][k2] && cSafe[csd][kn]) {
+            var rA = cPts[csd][k2], rB = cPts[csd][kn];
+            var cv = (k2 % 3 - 1) * 0.025;
+            for (var tq = 0; tq < 5; tq++) {
+              var a0 = rA[tq], a1 = rA[tq + 1], b1 = rB[tq + 1], b0 = rB[tq];
+              var bc = tierCols[tq];
+              addCQuad(a0.x, a0.y, a0.z, a1.x, a1.y, a1.z, b1.x, b1.y, b1.z, b0.x, b0.y, b0.z, wantX, 0.55, wantZ, [bc[0] + cv, bc[1] + cv * 0.5, bc[2] + cv * 0.3]);
+            }
+          } else if (cSafe[csd][k2] && !cSafe[csd][kn]) {
+            var rEnd = cPts[csd][k2];
+            for (var te1 = 0; te1 < 4; te1++) {
+              var e0 = rEnd[te1], e1 = rEnd[te1 + 1];
+              addCQuad(e0.x, e0.y, e0.z, e1.x, e1.y, e1.z, e1.x, -0.15, e1.z, e0.x, -0.15, e0.z, tpW.tx, 0.2, tpW.tz, tierCols[te1]);
+            }
+          } else if (!cSafe[csd][k2] && cSafe[csd][kn]) {
+            var rSt = cPts[csd][kn];
+            var tpN2 = track[kn * stepC];
+            for (var te2 = 0; te2 < 4; te2++) {
+              var s0 = rSt[te2], s1 = rSt[te2 + 1];
+              addCQuad(s0.x, s0.y, s0.z, s1.x, s1.y, s1.z, s1.x, -0.15, s1.z, s0.x, -0.15, s0.z, -tpN2.tx, 0.2, -tpN2.tz, tierCols[te2]);
+            }
+          }
+        }
       }
-      for (var ci = 0; ci < m; ci += 7) {
-        var cTp = track[ci];
-        for (var csd = -1; csd <= 1; csd += 2) {
-          var cDist = (csd > 0 && ci >= 10 && ci <= 112) ? 29 : (21 + (ci % 9));
-          var cx0 = cTp.x + cTp.nx * csd * cDist, cz0 = cTp.z + cTp.nz * csd * cDist;
-          if (!clearOfTrack(cx0, cz0, 19)) continue;
-          var ch = 26 + ((ci * 13) % 44);
-          var cRy = Math.atan2(-cTp.tx, -cTp.tz);
-          pushBoxTo(eSP, eSN, eSU, eSI, eSC, cx0, ch * 0.45, cz0, cRy, 14, ch, 15, [0.68, 0.28, 0.13]);
-          pushBoxTo(eSP, eSN, eSU, eSI, eSC, cx0, ch * 0.88, cz0, cRy, 9, ch * 0.35, 10, [0.82, 0.42, 0.18]);
+      for (var ca = 0; ca < 2; ca++) {
+        var cArchSeg = Math.round((ca + 0.32) * (m / 2)) % m;
+        var aTp = track[cArchSeg];
+        var aRy = Math.atan2(-aTp.tx, -aTp.tz);
+        pushShapeTo(archMesh, eSP, eSN, eSU, eSI, eSC, aTp.x, 0, aTp.z, 0, aRy, 0, 27.5, 25, 34, [0.64, 0.26, 0.12]);
+      }
+      for (var cb = 0; cb < m; cb += 9) {
+        var bTpC = track[cb];
+        for (var bsd = -1; bsd <= 1; bsd += 2) {
+          var bOff = (bsd > 0 && cb >= 10 && cb <= 114) ? 28.5 : (26.6 + (cb % 3));
+          var bxC = bTpC.x + bTpC.nx * bsd * bOff, bzC = bTpC.z + bTpC.nz * bsd * bOff;
+          if (!clearOfTrack(bxC, bzC, 24.5)) continue;
+          if (cb % 27 === 0) {
+            pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, bxC, 2.2, bzC, 0, 0, 0, 0.65, 4.4, 0.65, [0.22, 0.46, 0.20]);
+            pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, bxC + 0.75, 2.6, bzC, 0, 0, 0.42, 0.42, 1.9, 0.42, [0.24, 0.50, 0.22]);
+          } else {
+            pushShapeTo(octMesh, eSP, eSN, eSU, eSI, eSC, bxC, 0.9, bzC, 0.2, cb * 0.7, 0.15, 3.6 + (cb % 3), 2.1, 3.2, [0.58, 0.23, 0.10]);
+          }
         }
       }
       for (var cm = 0; cm < 14; cm++) {
-        var mTp = track[(cm * 34 + 10) % m];
-        var mx = mTp.x + mTp.nx * (cm % 2 === 0 ? 1 : -1) * 90, mz = mTp.z + mTp.nz * (cm % 2 === 0 ? 1 : -1) * 90;
-        if (clearOfTrack(mx, mz, 48)) {
-          pushBoxTo(eFP, eFN, eFU, eFI, eFC, mx, 48, mz, cm * 0.5, 42, 96, 36, [0.58, 0.24, 0.12]);
+        var mTp = track[Math.round((cm + 0.2) * (m / 14)) % m];
+        var mSd = (cm % 2 === 0 ? 1 : -1);
+        var mx = mTp.x + mTp.nx * mSd * (112 + (cm % 3) * 22), mz = mTp.z + mTp.nz * mSd * (112 + (cm % 3) * 22);
+        if (clearOfTrack(mx, mz, 74)) {
+          var mw = 92 + (cm % 3) * 18, md = 76 + (cm % 4) * 14, mh = 54 + (cm % 3) * 12;
+          var mRy = cm * 0.55;
+          pushBoxTo(eFP, eFN, eFU, eFI, eFC, mx, mh * 0.25, mz, mRy, mw, mh * 0.52, md, [0.55, 0.21, 0.10]);
+          pushBoxTo(eFP, eFN, eFU, eFI, eFC, mx, mh * 0.58, mz, mRy, mw * 0.84, mh * 0.16, md * 0.84, [0.84, 0.56, 0.30]);
+          pushBoxTo(eFP, eFN, eFU, eFI, eFC, mx, mh * 0.82, mz, mRy, mw * 0.72, mh * 0.34, md * 0.72, [0.68, 0.28, 0.12]);
         }
       }
     } else if (themeId === "alps") {
@@ -5954,6 +6059,23 @@
       }
       skyCtx.fillStyle = "rgba(2, 24, 34, 0.45)";
       skyCtx.beginPath(); skyCtx.ellipse(sw * 0.22, sh * 0.26, sw * 0.07, sh * 0.022, -0.08, 0, Math.PI * 2); skyCtx.fill();
+    } else if (circ.id === "canyon") {
+      var cSun = skyCtx.createRadialGradient(sw * 0.26, sh * 0.20, 12, sw * 0.26, sh * 0.20, sw * 0.22);
+      cSun.addColorStop(0, "rgba(255,248,215,0.92)");
+      cSun.addColorStop(0.35, "rgba(251,146,60,0.42)");
+      cSun.addColorStop(1, "rgba(251,146,60,0)");
+      skyCtx.fillStyle = cSun;
+      skyCtx.fillRect(0, 0, sw, hor + 12);
+      skyCtx.fillStyle = "rgba(92, 33, 11, 0.62)";
+      skyCtx.beginPath();
+      skyCtx.moveTo(0, hor + 12);
+      var rimX = [0, 0.08, 0.14, 0.22, 0.27, 0.36, 0.43, 0.55, 0.63, 0.74, 0.81, 0.90, 1.0];
+      var rimY = [0.11, 0.11, 0.05, 0.05, 0.14, 0.14, 0.04, 0.04, 0.12, 0.12, 0.06, 0.09, 0.09];
+      for (var rmi = 0; rmi < rimX.length; rmi++) {
+        skyCtx.lineTo(sw * rimX[rmi], hor - sh * rimY[rmi]);
+      }
+      skyCtx.lineTo(sw, hor + 12);
+      skyCtx.closePath(); skyCtx.fill();
     } else if (circ.id === "sahara") {
       var dSun = skyCtx.createRadialGradient(sw * 0.52, sh * 0.24, 14, sw * 0.52, sh * 0.24, sw * 0.22);
       dSun.addColorStop(0, "rgba(255,255,235,0.95)");
