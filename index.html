@@ -1466,7 +1466,7 @@
 
   var CIRCUITS = [
     { id: "sunny", name: "1. Автодром Солнца", diff: "★☆☆☆☆ · Учебный автодром", reqWins: 0, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0e2954", skyBot: "#60a5fa", fogCol: [0.32, 0.72, 0.96], grassCol: [0.11, 0.38, 0.16], roadCol: [0.17, 0.19, 0.23], curbA: [0.88, 0.16, 0.18], curbAE: null, curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.5, 0.2] },
-    { id: "dunes", name: "2. Зандворт Дюны-Pro", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0c4a6e", skyBot: "#7dd3fc", fogCol: [0.42, 0.80, 0.96], grassCol: [0.64, 0.52, 0.28], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
+    { id: "dunes", name: "2. Зандворт Дюны-Pro", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0284c7", skyBot: "#bae6fd", fogCol: [0.54, 0.83, 0.97], grassCol: [0.76, 0.64, 0.36], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
     { id: "britain", name: "3. Сильверстоун Дождь", diff: "★★☆☆☆ · Туманный Альбион", reqWins: 2, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0f172a", skyBot: "#475569", fogCol: [0.24, 0.30, 0.39], grassCol: [0.08, 0.26, 0.14], roadCol: [0.12, 0.14, 0.18], curbA: [0.16, 0.56, 0.92], curbAE: null, curbB: [0.92, 0.95, 0.98], glowEm: [0.2, 0.4, 0.7] },
     { id: "sakura", name: "4. Сузука Сакура-GP", diff: "★★★☆☆ · Закат над Фудзи", reqWins: 4, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#311036", skyBot: "#fb7185", fogCol: [0.68, 0.36, 0.50], grassCol: [0.16, 0.32, 0.22], roadCol: [0.15, 0.16, 0.20], curbA: [0.98, 0.42, 0.64], curbAE: [0.18, 0.04, 0.10], curbB: [0.98, 0.94, 0.96], glowEm: [0.7, 0.3, 0.45] },
     { id: "neon", name: "5. Ночной Неон Гран-При", diff: "★★★☆☆ · Ночной свет огней", reqWins: 6, laps: 3, night: true, stars: true, groundMode: "grass", skyTop: "#08041c", skyBot: "#2e1065", fogCol: [0.16, 0.05, 0.28], grassCol: [0.05, 0.11, 0.18], roadCol: [0.10, 0.12, 0.18], curbA: [0.14, 0.86, 0.98], curbAE: [0.06, 0.32, 0.40], curbB: [0.94, 0.96, 0.98], glowEm: [0.25, 0.85, 1.0] },
@@ -1926,7 +1926,7 @@
 
   var cubeMesh = null, octMesh = null, wheelMesh = null, drsFlapMesh = null, tailMesh = null, highlightRingMesh = null, spherePartMesh = null, podiumBaseMesh = null;
   var coneMesh = null, pyramidMesh = null, cylMesh = null, archMesh = null, sphereLowMesh = null, waterRoofMesh = null, plasmaFloorMesh = null;
-  var sharkMesh = null, jellyMesh = null, chopperMesh = null, balloonMesh = null, shuttleMesh = null, pulsarRingMesh = null, ambientFieldMesh = null, dynPtMesh = null;
+  var sharkMesh = null, jellyMesh = null, chopperMesh = null, balloonMesh = null, shuttleMesh = null, pulsarRingMesh = null, rotorMesh = null, sailMesh = null, gullMesh = null, ambientFieldMesh = null, dynPtMesh = null;
   var rainMesh = null, garageEnvMesh = null, garageLightsMesh = null, garageTurnMesh = null, barriersMesh = null;
   var carCoreMeshes = [], carFrontWingMeshes = [], carRearWingMeshes = [], carSideMeshes = [], carWreckMeshes = [], wheelCompoundMeshes = [];
   var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pWheelMeshes = [];
@@ -2743,6 +2743,7 @@
     var barP = [], barN = [], barU = [], barI = [], barC = [];
     var barSpace = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "space");
     var barQuantum = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "quantum");
+    var barDunes = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "dunes");
     for (var bi = 0; bi < m; bi += 4) {
       var bTp = track[bi], bNext = track[(bi + 4) % m];
       var bRy = Math.atan2(-(bNext.x - bTp.x), -(bNext.z - bTp.z));
@@ -2751,7 +2752,9 @@
         ? (((bi / 4) % 2 === 0) ? [0.16, 0.78, 0.98] : [0.16, 0.22, 0.30])
         : (barQuantum
           ? (((bi / 4) % 2 === 0) ? [0.20, 0.94, 0.80] : [0.46, 0.18, 0.84])
-          : (((bi / 4) % 2 === 0) ? [0.88, 0.22, 0.22] : [0.92, 0.94, 0.97]));
+          : (barDunes
+            ? (((bi / 4) % 2 === 0) ? [0.92, 0.44, 0.14] : [0.96, 0.96, 0.98])
+            : (((bi / 4) % 2 === 0) ? [0.88, 0.22, 0.22] : [0.92, 0.94, 0.97])));
       pushBoxTo(barP, barN, barU, barI, barC, bTp.x - bTp.nx * 25.8, 0.55, bTp.z - bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
       pushBoxTo(barP, barN, barU, barI, barC, bTp.x + bTp.nx * 25.8, 0.55, bTp.z + bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
     }
@@ -3385,19 +3388,151 @@
         pushBoxTo(eGP, eGN, eGU, eGI, eGC, nx0, nh * 0.65, nz0, 0, 5.4, 1.4, 5.4, nc);
       }
     } else if (themeId === "dunes") {
-      pushQuadN(eShP, eShN, eShU, eShI, eShC, -650, -0.05, 80, 780, -0.05, 80, 780, -0.05, 650, -650, -0.05, 650, 0, 1, 0, [0.06, 0.48, 0.78]);
-      var lhTp = track[160 % m];
-      var lhx = lhTp.x + lhTp.nx * 36, lhz = lhTp.z + lhTp.nz * 36;
-      if (clearOfTrack(lhx, lhz, 26)) {
-        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, lhx, 15, lhz, 0, 0, 0, 5.5, 30, 5.5, [0.94, 0.96, 0.98]);
-        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, lhx, 16, lhz, 0, 0, 0, 5.8, 7, 5.8, [0.90, 0.18, 0.18]);
-        pushShapeTo(sphereLowMesh, eGP, eGN, eGU, eGI, eGC, lhx, 32, lhz, 0, 0, 0, 5, 5, 5, [1.0, 0.92, 0.42]);
+      var dMinX = 1e9;
+      for (var dxi = 0; dxi < m; dxi++) {
+        if (track[dxi].x < dMinX) dMinX = track[dxi].x;
       }
-      for (var di = 0; di < m; di += 10) {
-        var dTp = track[di];
-        var dx0 = dTp.x + dTp.nx * (di % 20 === 0 ? 1 : -1) * 26, dz0 = dTp.z + dTp.nz * (di % 20 === 0 ? 1 : -1) * 26;
-        if (clearOfTrack(dx0, dz0, 20)) {
-          pushShapeTo(sphereLowMesh, eSP, eSN, eSU, eSI, eSC, dx0, 1.5, dz0, 0, di, 0, 22, 9, 18, [0.76, 0.60, 0.30]);
+      var shoreX = Math.min(-46, dMinX - 28);
+      track._shoreX = shoreX;
+      pushQuadN(eShP, eShN, eShU, eShI, eShC, shoreX - 1050, -0.04, -1250, shoreX - 1050, -0.04, 1250, shoreX - 14, -0.04, 1250, shoreX - 14, -0.04, -1250, 0, 1, 0, [0.03, 0.44, 0.76]);
+      pushQuadN(eShP, eShN, eShU, eShI, eShC, shoreX - 24, -0.02, -1250, shoreX - 24, -0.02, 1250, shoreX + 2, -0.02, 1250, shoreX + 2, -0.02, -1250, 0, 1, 0, [0.08, 0.66, 0.84]);
+      pushQuadN(eSP, eSN, eSU, eSI, eSC, shoreX - 3, 0.015, -1250, shoreX - 3, 0.015, 1250, shoreX + 5, 0.015, 1250, shoreX + 5, 0.015, -1250, 0, 1, 0, [0.92, 0.97, 1.0]);
+      pushQuadN(eSP, eSN, eSU, eSI, eSC, shoreX - 12, 0.005, -1250, shoreX - 12, 0.005, 1250, shoreX - 7, 0.005, 1250, shoreX - 7, 0.005, -1250, 0, 1, 0, [0.88, 0.96, 1.0]);
+      for (var gxW = -460; gxW <= -45; gxW += 55) {
+        for (var gzW = -700; gzW <= 700; gzW += 55) {
+          if (gxW < shoreX + 4) continue;
+          if (!clearOfTrack(gxW, gzW, 56)) continue;
+          pushQuadN(eShP, eShN, eShU, eShI, eShC, gxW - 28, -0.03, gzW - 28, gxW - 28, -0.03, gzW + 28, gxW + 28, -0.03, gzW + 28, gxW + 28, -0.03, gzW - 28, 0, 1, 0, [0.05, 0.56, 0.80]);
+        }
+      }
+
+      for (var dg = 0; dg < 4; dg++) {
+        var dgTp = track[Math.round(((dg + 0.25) * m) / 4) % m];
+        var dgRy = Math.atan2(-dgTp.tx, -dgTp.tz);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, dgTp.x - dgTp.nx * 14, 6.2, dgTp.z - dgTp.nz * 14, dgRy, 0.85, 12.4, 0.85, [0.22, 0.26, 0.34]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, dgTp.x + dgTp.nx * 14, 6.2, dgTp.z + dgTp.nz * 14, dgRy, 0.85, 12.4, 0.85, [0.22, 0.26, 0.34]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, dgTp.x, 12.2, dgTp.z, dgRy, 29, 2.2, 1.2, [0.94, 0.44, 0.10]);
+      }
+
+      var stepD = 5;
+      var nD = Math.floor(m / stepD);
+      var dPts = [[], []];
+      var dSafe = [[], []];
+      var addDQuad = function (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, wx, wy, wz, col) {
+        var ux = bx - ax, uy = by - ay, uz = bz - az;
+        var vx = cx - bx, vy = cy - by, vz = cz - bz;
+        var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        var nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        if (nx * wx + ny * wy + nz * wz >= 0) {
+          pushQuadN(eSP, eSN, eSU, eSI, eSC, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, col);
+        } else {
+          pushQuadN(eSP, eSN, eSU, eSI, eSC, ax, ay, az, dx, dy, dz, cx, cy, cz, bx, by, bz, -nx, -ny, -nz, col);
+        }
+      };
+      for (var dsd = 0; dsd < 2; dsd++) {
+        var sdD = dsd === 0 ? -1 : 1;
+        for (var k = 0; k < nD; k++) {
+          var sIdxD = k * stepD;
+          var sNextD = ((k + 1) % nD) * stepD;
+          var tpD = track[sIdxD], tpDN = track[sNextD];
+          var dMin = (sdD > 0 && sIdxD >= 6 && sIdxD <= 114) ? 29.8 : 27.6;
+          var maxReach = 0;
+          for (var dTest = dMin + 6; dTest <= 62; dTest += 6) {
+            var px0 = tpD.x + tpD.nx * sdD * dTest, pz0 = tpD.z + tpD.nz * sdD * dTest;
+            var px1 = tpDN.x + tpDN.nx * sdD * dTest, pz1 = tpDN.z + tpDN.nz * sdD * dTest;
+            if (!clearOfTrack(px0, pz0, 26.8)) break;
+            if ((px1 - px0) * tpD.tx + (pz1 - pz0) * tpD.tz <= 1.2) break;
+            if (px0 < shoreX + 8) break;
+            maxReach = dTest;
+          }
+          if (maxReach < dMin + 8) {
+            dSafe[dsd].push(false);
+            dPts[dsd].push(null);
+            continue;
+          }
+          dSafe[dsd].push(true);
+          var spanD = maxReach - dMin;
+          var crestScale = (sdD < 0 ? 0.55 : 1.15) * (0.76 + 0.34 * Math.sin(k * 0.21 + sdD) + 0.18 * Math.cos(k * 0.45));
+          var wDrift = Math.sin(k * 0.52 + sdD * 1.4) * 2.4;
+          var distsD = [dMin, dMin + spanD * 0.28 + wDrift * 0.4, dMin + spanD * 0.58 + wDrift, dMin + spanD];
+          var ysD = [-0.15, 6.2 * crestScale, 14.5 * crestScale, 2.2 * crestScale];
+          var ringD = [];
+          for (var tid = 0; tid < 4; tid++) {
+            ringD.push({ x: tpD.x + tpD.nx * sdD * distsD[tid], y: ysD[tid], z: tpD.z + tpD.nz * sdD * distsD[tid] });
+          }
+          dPts[dsd].push(ringD);
+        }
+        var dCols = [
+          [0.86, 0.72, 0.42],
+          [0.76, 0.63, 0.33],
+          [0.64, 0.56, 0.30]
+        ];
+        for (var k2D = 0; k2D < nD; k2D++) {
+          var knD = (k2D + 1) % nD;
+          var tpDW = track[k2D * stepD];
+          var wxD = -sdD * tpDW.nx, wzD = -sdD * tpDW.nz;
+          if (dSafe[dsd][k2D] && dSafe[dsd][knD]) {
+            var rDA = dPts[dsd][k2D], rDB = dPts[dsd][knD];
+            for (var tdq = 0; tdq < 3; tdq++) {
+              var shadeV = (Math.sin(k2D * 0.38 + tdq) * 0.04);
+              var marramMix = (tdq === 1 && (k2D % 4 < 2)) ? -0.06 : 0;
+              var bcD = dCols[tdq];
+              var dColQ = [bcD[0] + shadeV + marramMix, bcD[1] + shadeV, bcD[2] + marramMix * 0.6];
+              addDQuad(rDA[tdq].x, rDA[tdq].y, rDA[tdq].z, rDA[tdq + 1].x, rDA[tdq + 1].y, rDA[tdq + 1].z, rDB[tdq + 1].x, rDB[tdq + 1].y, rDB[tdq + 1].z, rDB[tdq].x, rDB[tdq].y, rDB[tdq].z, wxD, 0.75, wzD, dColQ);
+            }
+          } else if (dSafe[dsd][k2D] && !dSafe[dsd][knD]) {
+            var rEndD = dPts[dsd][k2D];
+            for (var de1 = 0; de1 < 3; de1++) {
+              addDQuad(rEndD[de1].x, rEndD[de1].y, rEndD[de1].z, rEndD[de1 + 1].x, rEndD[de1 + 1].y, rEndD[de1 + 1].z, rEndD[de1 + 1].x, -0.15, rEndD[de1 + 1].z, rEndD[de1].x, -0.15, rEndD[de1].z, tpDW.tx, 0.25, tpDW.tz, dCols[de1]);
+            }
+          } else if (!dSafe[dsd][k2D] && dSafe[dsd][knD]) {
+            var rStD = dPts[dsd][knD];
+            var tpDN2 = track[knD * stepD];
+            for (var de2 = 0; de2 < 3; de2++) {
+              addDQuad(rStD[de2].x, rStD[de2].y, rStD[de2].z, rStD[de2 + 1].x, rStD[de2 + 1].y, rStD[de2 + 1].z, rStD[de2 + 1].x, -0.15, rStD[de2 + 1].z, rStD[de2].x, -0.15, rStD[de2].z, -tpDN2.tx, 0.25, -tpDN2.tz, dCols[de2]);
+            }
+          }
+        }
+      }
+
+      var lhx = shoreX + 8;
+      var lhz = track[Math.round(m * 0.14)].z;
+      track._lhx = lhx;
+      track._lhz = lhz;
+      if (clearOfTrack(lhx, lhz, 27)) {
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, lhx, 16, lhz, 0, 0, 0, 5.2, 32, 5.2, [0.95, 0.96, 0.98]);
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, lhx, 18, lhz, 0, 0, 0, 5.4, 8, 5.4, [0.90, 0.18, 0.18]);
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, lhx, 30, lhz, 0, 0, 0, 6.4, 1.5, 6.4, [0.22, 0.26, 0.34]);
+        pushShapeTo(sphereLowMesh, eGP, eGN, eGU, eGI, eGC, lhx, 33.5, lhz, 0, 0, 0, 4.8, 4.8, 4.8, [1.0, 0.94, 0.44]);
+      }
+      for (var wtP = 0; wtP < 4; wtP++) {
+        var wtX = shoreX - 92;
+        var wtZ = -540 + wtP * 360;
+        pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, wtX, 20, wtZ, 0, 0, 0, 1.6, 40, 1.6, [0.92, 0.95, 0.98]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, wtX + 1.2, 40, wtZ, 0, 4.0, 2.2, 2.2, [0.88, 0.92, 0.96]);
+      }
+      var umbCols = [[0.96, 0.36, 0.16], [0.16, 0.72, 0.96], [0.98, 0.80, 0.18], [0.96, 0.24, 0.48]];
+      for (var bp = 0; bp < 6; bp++) {
+        var bpZ = -420 + bp * 185;
+        var bpX = shoreX + 14;
+        if (!clearOfTrack(bpX, bpZ, 28)) continue;
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, bpX, 0.4, bpZ, 0, 9.5, 0.8, 12.0, [0.64, 0.48, 0.30]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, bpX + 1.5, 2.2, bpZ, 0, 5.2, 3.2, 8.8, [0.94, 0.92, 0.86]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, bpX + 1.5, 4.0, bpZ, 0, 6.2, 0.5, 9.6, [0.22, 0.56, 0.82]);
+        for (var ui = 0; ui < 2; ui++) {
+          var ux = bpX - 3.0, uz = bpZ + (ui === 0 ? -4.0 : 4.0);
+          pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, ux, 1.4, uz, 0, 0, 0, 0.24, 2.8, 0.24, [0.76, 0.62, 0.42]);
+          pushShapeTo(coneMesh, eSP, eSN, eSU, eSI, eSC, ux, 2.9, uz, 0, ui, 0, 4.0, 1.3, 4.0, umbCols[(bp + ui) % umbCols.length]);
+        }
+      }
+      for (var mg = 0; mg < m; mg += 14) {
+        var mTpD = track[mg];
+        for (var msd = -1; msd <= 1; msd += 2) {
+          var mDistD = (msd > 0 && mg >= 10 && mg <= 114) ? 31 : 28.2;
+          var mgX = mTpD.x + mTpD.nx * msd * mDistD, mgZ = mTpD.z + mTpD.nz * msd * mDistD;
+          if (!clearOfTrack(mgX, mgZ, 26.8) || mgX < shoreX + 6) continue;
+          pushShapeTo(coneMesh, eSP, eSN, eSU, eSI, eSC, mgX, 1.1, mgZ, 0, mg, 0, 3.8, 2.2, 3.8, [0.28, 0.48, 0.18]);
         }
       }
     } else {
@@ -3535,8 +3670,22 @@
         worldAnimList.push({ type: "tumble", mesh: "oct", cullD2: 72900, x: sxS, y: 12 + (spb % 4) * 6, z: szS, phase: spb * 0.7, tiltX: 0.4, tiltZ: 0.3, col: (spb % 3 === 0) ? [0.46, 0.82, 0.98] : [0.52, 0.56, 0.66], em: (spb % 3 === 0) ? [0.14, 0.42, 0.68] : [0.05, 0.08, 0.14], sx: 5.5 + (spb % 3) * 2.2, sy: 4.5 + (spb % 3) * 1.8, sz: 6.2 + (spb % 3) * 2.4 });
       }
     } else if (themeId === "dunes") {
-      var dTpL = track[160 % m];
-      worldAnimList.push({ type: "spin", mesh: "cone", x: dTpL.x + dTpL.nx * 36, y: 31, z: dTpL.z + dTpL.nz * 36, phase: 0, col: [1.0, 0.94, 0.52], em: [0.85, 0.72, 0.18], sx: 14, sy: 48, sz: 14, tiltX: Math.PI * 0.5 });
+      var dShX = track._shoreX !== undefined ? track._shoreX : -60;
+      var lhxA = track._lhx !== undefined ? track._lhx : (dShX + 8);
+      var lhzA = track._lhz !== undefined ? track._lhz : track[Math.round(m * 0.14)].z;
+      worldAnimList.push({ type: "spin", mesh: "cone", cullD2: 140000, x: lhxA, y: 33.5, z: lhzA, phase: 0, col: [1.0, 0.94, 0.52], em: [0.85, 0.72, 0.18], sx: 14, sy: 48, sz: 14, tiltX: Math.PI * 0.5 });
+      for (var wt = 0; wt < 4; wt++) {
+        worldAnimList.push({ type: "spin", mesh: "rotor", cullD2: 180000, x: dShX - 91, y: 40, z: -540 + wt * 360, phase: wt * 1.4, col: [0.96, 0.97, 0.99], em: null, sx: 24, sy: 24, sz: 24, ryFixed: Math.PI * 0.5 });
+      }
+      for (var sb = 0; sb < 5; sb++) {
+        var sbX = dShX - 38 - (sb % 3) * 28, sbZ = -480 + sb * 240;
+        if (clearOfTrack(sbX, sbZ, 38)) {
+          worldAnimList.push({ type: "bob", mesh: "sail", cullD2: 140000, x: sbX, y: 0.4, z: sbZ, baseY: 0.4, tiltZ: 0.08, ry: sb * 0.4, phase: sb * 1.2, col: [0.98, 0.99, 1.0], em: null, sx: 2.8, sy: 2.8, sz: 2.8 });
+        }
+      }
+      for (var gl = 0; gl < 7; gl++) {
+        worldAnimList.push({ type: "fly", mesh: "gull", cullD2: 78400, seg: Math.round(((gl + 0.18) * m) / 7) % m, lat: -14 + (gl % 3) * 6, y: 18 + (gl % 3) * 5, spd: 11 + (gl % 3) * 4, col: [0.98, 0.98, 1.0], em: null, sx: 1.5, sy: 1.5, sz: 1.5 });
+      }
     } else if (themeId === "sun") {
       for (var pr = 0; pr < 22; pr++) {
         var prSeg = Math.round(((pr + 0.14) * m) / 22) % m;
@@ -3817,6 +3966,22 @@
       { mesh: cylMesh, x: 0.55, y: 0.0, z: -2.2, rx: Math.PI * 0.5, sx: 0.42, sy: 0.65, sz: 0.42, col: [0.24, 0.92, 1.0] }
     ]);
     pulsarRingMesh = makeTorusMesh(24, 5, 1.0, 0.09);
+    rotorMesh = mergeMeshes([
+      { mesh: sphereLowMesh, x: 0, y: 0, z: 0, sx: 0.14, sy: 0.14, sz: 0.22, col: [0.95, 0.97, 0.99] },
+      { mesh: cubeMesh, x: 0, y: 0.52, z: 0, sx: 0.08, sy: 1.05, sz: 0.04, col: [0.96, 0.97, 0.99] },
+      { mesh: cubeMesh, x: 0.45, y: -0.26, z: 0, rz: -2.094, sx: 0.08, sy: 1.05, sz: 0.04, col: [0.96, 0.97, 0.99] },
+      { mesh: cubeMesh, x: -0.45, y: -0.26, z: 0, rz: 2.094, sx: 0.08, sy: 1.05, sz: 0.04, col: [0.96, 0.97, 0.99] }
+    ]);
+    sailMesh = mergeMeshes([
+      { mesh: cubeMesh, x: 0, y: 0.35, z: 0, sx: 1.6, sy: 0.75, sz: 5.2, col: [0.92, 0.94, 0.98] },
+      { mesh: cylMesh, x: 0, y: 3.4, z: 0, sx: 0.16, sy: 6.2, sz: 0.16, col: [0.72, 0.76, 0.82] },
+      { mesh: coneMesh, x: 0, y: 3.6, z: 0.4, sx: 0.22, sy: 5.2, sz: 3.4, col: [0.98, 0.98, 1.0] }
+    ]);
+    gullMesh = mergeMeshes([
+      { mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 0.38, sy: 0.26, sz: 1.6, col: [0.96, 0.98, 1.0] },
+      { mesh: cubeMesh, x: -1.1, y: 0.18, z: 0, rz: 0.22, sx: 2.1, sy: 0.08, sz: 0.55, col: [0.96, 0.98, 1.0] },
+      { mesh: cubeMesh, x: 1.1, y: 0.18, z: 0, rz: -0.22, sx: 2.1, sy: 0.08, sz: 0.55, col: [0.96, 0.98, 1.0] }
+    ]);
 
     carCoreMeshes = []; carFrontWingMeshes = []; carRearWingMeshes = []; carSideMeshes = []; carWreckMeshes = [];
     for (var li = 0; li < LIVERIES.length; li++) {
@@ -6289,7 +6454,7 @@
       }
     }
 
-    if (circ.id === "sunny" || circ.id === "dunes") {
+    if (circ.id === "sunny") {
       var sx0 = sw * 0.78, sy0 = sh * 0.16;
       var sg0 = skyCtx.createRadialGradient(sx0, sy0, 8, sx0, sy0, sw * 0.14);
       sg0.addColorStop(0, "rgba(255,255,220,0.98)");
@@ -6303,6 +6468,24 @@
         var cy = sh * (0.12 + (cl % 3) * 0.08);
         skyCtx.beginPath(); skyCtx.ellipse(cx, cy, sw * 0.09, sh * 0.032, 0, 0, Math.PI * 2); skyCtx.fill();
       }
+    } else if (circ.id === "dunes") {
+      var dx0 = sw * 0.78, dy0 = sh * 0.16;
+      var dg0 = skyCtx.createRadialGradient(dx0, dy0, 10, dx0, dy0, sw * 0.16);
+      dg0.addColorStop(0, "rgba(255,255,230,0.98)");
+      dg0.addColorStop(0.32, "rgba(253,224,71,0.48)");
+      dg0.addColorStop(1, "rgba(253,224,71,0)");
+      skyCtx.fillStyle = dg0;
+      skyCtx.beginPath(); skyCtx.arc(dx0, dy0, sw * 0.16, 0, Math.PI * 2); skyCtx.fill();
+      skyCtx.fillStyle = "rgba(255,255,255,0.34)";
+      for (var dcl = 0; dcl < 6; dcl++) {
+        var dcx = ((dcl * 223 + 45) % 900) / 900 * sw;
+        var dcy = sh * (0.11 + (dcl % 3) * 0.08);
+        skyCtx.beginPath(); skyCtx.ellipse(dcx, dcy, sw * 0.072, sh * 0.025, 0, 0, Math.PI * 2); skyCtx.fill();
+        skyCtx.beginPath(); skyCtx.ellipse(dcx - sw * 0.035, dcy + sh * 0.008, sw * 0.048, sh * 0.019, 0, 0, Math.PI * 2); skyCtx.fill();
+        skyCtx.beginPath(); skyCtx.ellipse(dcx + sw * 0.038, dcy + sh * 0.007, sw * 0.050, sh * 0.019, 0, 0, Math.PI * 2); skyCtx.fill();
+      }
+      skyCtx.fillStyle = "rgba(3, 105, 161, 0.50)";
+      skyCtx.fillRect(0, hor - 4, sw * 0.44, 12);
     } else if (circ.id === "sakura") {
       var sunS = skyCtx.createRadialGradient(sw * 0.5, hor * 0.78, 12, sw * 0.5, hor * 0.78, sw * 0.25);
       sunS.addColorStop(0, "rgba(254,215,170,0.95)");
@@ -6801,9 +6984,10 @@
         var wd2 = wdx * wdx + wdz * wdz;
         var maxWd2 = wo.cullD2 || 36100;
         if (wd2 > maxWd2 || (wdx * fX + wdz * fZ < -26 && wd2 > 576)) continue;
-        var wm = wo.type === "shark" ? sharkMesh : (wo.mesh === "shuttle" ? shuttleMesh : (wo.type === "fly" ? chopperMesh : (wo.mesh === "jelly" ? jellyMesh : (wo.mesh === "balloon" ? balloonMesh : (wo.mesh === "oct" ? octMesh : (wo.mesh === "cone" ? coneMesh : (wo.mesh === "arch" ? archMesh : (wo.mesh === "prings" ? pulsarRingMesh : (wo.mesh === "ring" ? highlightRingMesh : spherePartMesh)))))))));
-        var wRy = (wo.type === "spin" || wo.type === "tumble") ? wo.phase : (wo.ry || 0);
-        drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, wo.tiltZ || 0, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false, 1.0, wo.envMode || 0);
+        var wm = wo.type === "shark" ? sharkMesh : (wo.mesh === "shuttle" ? shuttleMesh : (wo.mesh === "gull" ? gullMesh : (wo.type === "fly" ? chopperMesh : (wo.mesh === "jelly" ? jellyMesh : (wo.mesh === "balloon" ? balloonMesh : (wo.mesh === "oct" ? octMesh : (wo.mesh === "cone" ? coneMesh : (wo.mesh === "arch" ? archMesh : (wo.mesh === "prings" ? pulsarRingMesh : (wo.mesh === "rotor" ? rotorMesh : (wo.mesh === "sail" ? sailMesh : (wo.mesh === "ring" ? highlightRingMesh : spherePartMesh))))))))))));
+        var wRy = wo.ryFixed !== undefined ? wo.ryFixed : ((wo.type === "spin" || wo.type === "tumble") ? wo.phase : (wo.ry || 0));
+        var wRz = wo.ryFixed !== undefined ? wo.phase : (wo.tiltZ || 0);
+        drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, wRz, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false, 1.0, wo.envMode || 0);
       }
 
       drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
