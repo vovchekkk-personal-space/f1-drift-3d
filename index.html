@@ -2026,7 +2026,6 @@
       <p id="pauseMeta" style="color:#cbd5e1;font-size:clamp(14px,1.3vw,18px)">Круг 1 / 3 · Позиция 1 / 6</p>
       <div class="menu-nav" id="pauseNav">
         <button class="nav-btn primary focused" data-p="resume" type="button"><span>ПРОДОЛЖИТЬ ГОНКУ</span><span class="meta">Назад / OK</span></button>
-        <button class="nav-btn" data-p="restart" type="button"><span>РЕСТАРТ ЗАЕЗДА</span><span class="meta">С начала</span></button>
         <button class="nav-btn" data-p="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta">Сглаживание / Звук</span></button>
         <button class="nav-btn" data-p="menu" type="button"><span>ВЫЙТИ В МЕНЮ</span><span class="meta">В хаб</span></button>
       </div>
@@ -6774,7 +6773,7 @@
   var crowdBoostTimer = 0;
   var bgmCache = {}, bgmLru = [], bgmWantIdx = 0, bgmPlayingIdx = -1, bgmReqSeq = 0, bgmSwitchTmr = null;
   var bgmPrevRaw = {}, bgmPrevBuf = {}, bgmPrevLru = [], bgmPrevDecoding = {}, bgmPrevAbort = null, bgmPrevSeq = 0;
-  var bgmFullTmr = null, bgmPlayIsFull = false, bgmPlayStartAt = 0, bgmPrevPreloadStarted = false;
+  var bgmFullTmr = null, bgmPlayIsFull = false, bgmPlayStartAt = 0, bgmPrevPreloadStarted = false, bgmStartedSuspended = false;
 
   function makeLoopChannel(bufName, offsetSec) {
     var b = (typeof bufName === "string") ? sfxBuffers[bufName] : bufName;
@@ -6840,6 +6839,7 @@
     bgmPlayingIdx = idx;
     bgmPlayIsFull = !!isFull;
     bgmPlayStartAt = now - (offsetSec || 0);
+    bgmStartedSuspended = audioCtx.state === "suspended";
     if (bgmRetryIdx === idx) bgmRetryCnt = 0;
   }
 
@@ -7127,9 +7127,6 @@
         startLoopChannels();
       }).catch(function () {});
     });
-    setTimeout(function () {
-      if (bgmPlayingIdx !== bgmWantIdx && bgmLoadingIdx !== bgmWantIdx && !bgmSwitchTmr) syncTrackMusic(bgmWantIdx, true);
-    }, 0);
   }
 
   function startLoopChannels() {
@@ -7180,15 +7177,27 @@
     return true;
   }
 
+  function onAudioRunning() {
+    if (!audioCtx || audioCtx.state !== "running") return;
+    if (bgmStartedSuspended && loopAudio.bgm && bgmPlayingIdx === bgmWantIdx) {
+      bgmStartedSuspended = false;
+      var curBuf = (bgmPlayIsFull && bgmCache[bgmWantIdx]) ? bgmCache[bgmWantIdx] : (bgmPrevBuf[bgmWantIdx] || bgmCache[bgmWantIdx]);
+      if (curBuf) applyBgmBuffer(bgmWantIdx, curBuf, bgmPlayIsFull, 0);
+      else syncTrackMusic(bgmWantIdx, false);
+      return;
+    }
+    bgmStartedSuspended = false;
+    if (bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm) syncTrackMusic(bgmWantIdx, false);
+  }
+
   function ensureAudio() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       audioCtx = new Ctx();
+      audioCtx.onstatechange = onAudioRunning;
     }
     if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().then(function () {
-        if (bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm) syncTrackMusic(bgmWantIdx, false);
-      }).catch(function () {});
+      audioCtx.resume().then(onAudioRunning).catch(function () {});
     }
     if (audioCtx) {
       loadAudioAssets();
@@ -8734,7 +8743,7 @@
         if (!twoP) {
           career.trackIdx = mainWorldCursor;
           saveCareer();
-          startRace(false);
+          startRace();
           return;
         }
         st.ready = !st.ready;
@@ -8744,7 +8753,7 @@
           pStates[1].ready = false;
           career.trackIdx = mainWorldCursor;
           saveCareer();
-          startRace(false);
+          startRace();
           return;
         }
         refreshMainUI();
@@ -8777,10 +8786,10 @@
         if (isTrackOwned(garageTrackCursor)) {
           career.trackIdx = garageTrackCursor;
           saveCareer();
-          startRace(false);
+          startRace();
           return;
         }
-        if (buyOrSelectTrack()) { startRace(false); return; }
+        if (buyOrSelectTrack()) { startRace(); return; }
         st.screen = "garage";
         st.garageRow = 0;
         syncHubVisibility();
@@ -8794,7 +8803,7 @@
         pStates[1].ready = false;
         career.trackIdx = mainWorldCursor;
         saveCareer();
-        startRace(false);
+        startRace();
         return;
       }
     }
@@ -9013,15 +9022,13 @@
 
   var _hud = { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lb: "" };
 
-  function startRace(keepTrack) {
+  function startRace() {
     previewWorldIdx = career.trackIdx;
     mainWorldCursor = career.trackIdx;
     syncTrackMusic(career.trackIdx, true);
-    if (!keepTrack || track.length === 0) {
-      buildTrack(career.trackIdx);
-      buildTrackMeshes();
-      cacheMinimapBg();
-    }
+    buildTrack(career.trackIdx);
+    buildTrackMeshes();
+    cacheMinimapBg();
     particles = [];
     activeExplosions = [];
     flyingParts = [];
@@ -11638,21 +11645,28 @@
           showScreen("race");
         }
       }
-      else if (p === "restart") startRace(true);
       else if (p === "settings") { returnFromSettings = "pause"; settingsIdx = 0; settingsSub = false; resetConfirm = false; showScreen("settings"); renderSettingsUI(); }
       else { state = "menu"; showScreen("main"); refreshMainUI(); }
     });
   }
 
   sBtnBack.addEventListener("click", function () { ensureAudio(); if (settingsSub) { closeSoundSubmenu(); return; } showScreen(returnFromSettings); if (returnFromSettings === "main") refreshMainUI(); });
-  podNextBtn.addEventListener("click", function () { ensureAudio(); startRace(false); });
+  podNextBtn.addEventListener("click", function () { ensureAudio(); startRace(); });
   podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; pStates[0].garageRow = 2; showScreen("garage"); renderGarageUI(0); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
   if (btnTwoPlayer) btnTwoPlayer.addEventListener("click", function () { ensureAudio(); toggleTwoPlayerMode(); });
   if (qrBtnBack) qrBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
 
+  function unlockAudioGesture() {
+    if (!audioCtx || audioCtx.state === "suspended" || !loopAudio.bgm) ensureAudio();
+  }
+  document.addEventListener("pointerdown", unlockAudioGesture, { capture: true, passive: true });
+  document.addEventListener("touchstart", unlockAudioGesture, { capture: true, passive: true });
+  document.addEventListener("mousedown", unlockAudioGesture, { capture: true, passive: true });
+
   document.addEventListener("keydown", function (e) {
+    ensureAudio();
     var code = e.keyCode || e.which, key = e.key || "";
 
     if (key === "7" || code === 55 || code === 103) {
@@ -11723,8 +11737,8 @@
     }
 
     if (uiScreen === "pause") {
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); pauseIdx = (pauseIdx + 3) % 4; syncPauseBtns(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); pauseIdx = (pauseIdx + 1) % 4; syncPauseBtns(); }
+      if (key === "ArrowUp" || code === 38) { e.preventDefault(); pauseIdx = (pauseIdx + 2) % 3; syncPauseBtns(); }
+      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); pauseIdx = (pauseIdx + 1) % 3; syncPauseBtns(); }
       else if (key === "Enter" || key === " " || code === 13 || code === 32) { e.preventDefault(); ensureAudio(); pauseBtns[pauseIdx].click(); }
       else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
         e.preventDefault();
@@ -11843,7 +11857,9 @@
   resize();
   refreshMainUI();
   updateHUD();
-  syncTrackMusic(career.trackIdx, false);
+  bgmWantIdx = ((career.trackIdx % CIRCUITS.length) + CIRCUITS.length) % CIRCUITS.length;
+  updateMusicBtnLabel();
+  ensureAudio();
   setTimeout(preloadAllPrevRaw, 350);
   showScreen("main");
   window.requestAnimationFrame(lastLoop);
