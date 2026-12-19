@@ -180,22 +180,22 @@
   }
   .draw-board {
     position: absolute;
-    top: 3.8vh;
+    top: 2.8vh;
     left: 50%;
     transform: translateX(-50%) scale(0.96);
-    width: min(650px, 88vw);
-    padding: 12px 16px 12px;
-    border-radius: 18px;
-    background: rgba(6, 10, 22, 0.84);
-    border: 2px solid rgba(56, 189, 248, 0.55);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    width: min(720px, 90vw);
+    padding: 12px 20px 14px;
+    border-radius: 20px;
+    background: radial-gradient(circle at 50% 0%, rgba(14, 30, 62, 0.92), rgba(6, 10, 22, 0.88));
+    border: 2px solid rgba(56, 189, 248, 0.58);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     display: none;
     flex-direction: column;
     gap: 8px;
     pointer-events: none;
     z-index: 15;
     opacity: 0;
-    transition: opacity 0.35s ease, transform 0.35s ease;
+    transition: opacity 0.38s ease, transform 0.38s ease;
   }
   .draw-board.visible {
     display: flex;
@@ -212,7 +212,7 @@
     justify-content: space-between;
     gap: 10px;
     padding-bottom: 6px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.24);
   }
   .draw-title {
     font-size: clamp(13px, 1.25vw, 17px);
@@ -221,7 +221,7 @@
     letter-spacing: 0.04em;
   }
   .draw-phase {
-    padding: 3px 10px;
+    padding: 3px 11px;
     border-radius: 999px;
     font-size: clamp(11px, 0.95vw, 13px);
     font-weight: 900;
@@ -232,90 +232,159 @@
   .draw-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 7px 14px;
-    padding-bottom: 8px;
+    gap: 10px 20px;
+    padding: 4px 2px 34px 2px;
+    perspective: 900px;
+  }
+  .draw-slot {
+    position: relative;
+    height: 54px;
+    perspective: 720px;
+  }
+  .draw-slot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    border-top: 2px solid rgba(148, 163, 184, 0.22);
+    border-left: 2px solid rgba(148, 163, 184, 0.16);
+    border-right: 2px solid rgba(148, 163, 184, 0.16);
+    pointer-events: none;
   }
   .draw-slot:nth-child(even) {
-    transform: translateY(8px);
+    transform: translateY(calc(50% + 5px));
   }
   .draw-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) rotateZ(var(--rot, 0deg)) scale(0.76);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+  }
+  .draw-card.dealt {
+    opacity: 1;
+    transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0) rotateZ(var(--srot, 0deg)) scale(1);
+  }
+  .draw-card.shuf {
+    opacity: 1;
+    transition: transform 0.18s linear;
+  }
+  .draw-card.settled {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateY(0deg) scale(1);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .draw-card.revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateY(180deg) scale(1);
+    transition: transform 0.44s cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  .draw-card.revealed.pop {
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateY(180deg) scale(1.07);
+  }
+  .draw-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+  }
+  .draw-face-back {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    background: repeating-linear-gradient(-45deg, rgba(15, 23, 42, 0.97) 0 7px, rgba(24, 38, 62, 0.97) 7px 14px);
+    border: 2px solid rgba(56, 189, 248, 0.55);
+    box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.18), 0 6px 14px rgba(0, 0, 0, 0.45);
+  }
+  .draw-back-emblem {
+    font-size: clamp(11px, 1vw, 13px);
+    font-weight: 950;
+    letter-spacing: 0.12em;
+    color: #bae6fd;
+  }
+  .draw-back-tag {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.22);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #38bdf8;
+    font-size: 11px;
+    font-weight: 950;
+  }
+  .draw-face-front {
+    transform: rotateY(180deg);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.92));
-    border: 2px solid rgba(56, 189, 248, 0.35);
-    opacity: 0;
-    transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)) scale(0.72);
-    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+    padding: 5px 10px 5px 0;
+    background: linear-gradient(125deg, rgba(20, 30, 52, 0.98), rgba(10, 16, 32, 0.98));
+    border: 2px solid rgba(148, 163, 184, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px rgba(0, 0, 0, 0.45);
   }
-  .draw-card:not(.revealed) .draw-pos {
-    background: rgba(56, 189, 248, 0.18);
-    color: #38bdf8;
-    border: 1px solid rgba(56, 189, 248, 0.35);
-  }
-  .draw-card:not(.revealed) .draw-pr {
-    color: #38bdf8;
-    letter-spacing: 0.08em;
-  }
-  .draw-card.dealt {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-  .draw-card.shuf {
-    transform: translate(var(--sx, 14px), var(--sy, -8px)) rotate(var(--srot, 4deg)) scale(1.04);
-    border-color: rgba(250, 204, 21, 0.72);
-    box-shadow: 0 6px 16px rgba(250, 204, 21, 0.22);
-  }
-  .draw-card.revealed {
-    opacity: 1;
-    transform: translate(0, 0) scale(1);
-    background: rgba(22, 33, 56, 0.96);
-    border-color: rgba(148, 163, 184, 0.45);
-  }
-  .draw-card.revealed.pop {
-    transform: translate(0, 0) scale(1.06);
-  }
-  .draw-card.revealed.is-me {
-    background: linear-gradient(90deg, rgba(14, 165, 233, 0.32), rgba(250, 204, 21, 0.22));
+  .draw-card.is-me .draw-face-front {
+    background: linear-gradient(125deg, rgba(18, 52, 86, 0.98), rgba(66, 48, 12, 0.92));
     border-color: #facc15;
-    box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.5), inset 0 1px 0 rgba(254, 240, 138, 0.4);
   }
-  .draw-card.revealed.is-ally {
-    background: rgba(16, 185, 129, 0.22);
+  .draw-card.is-ally .draw-face-front {
+    background: linear-gradient(125deg, rgba(12, 56, 44, 0.96), rgba(15, 23, 42, 0.98));
     border-color: #34d399;
   }
-  .draw-card-l {
+  .draw-shine {
+    position: absolute;
+    top: -20%;
+    left: -60%;
+    width: 45%;
+    height: 140%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left 0.52s ease;
+  }
+  .draw-card.revealed .draw-shine {
+    left: 135%;
+  }
+  .draw-pos-wing {
+    align-self: stretch;
+    min-width: 48px;
+    padding: 0 6px;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 7px;
-    min-width: 0;
+    justify-content: center;
+    background: rgba(30, 41, 59, 0.95);
+    border-right: 3px solid var(--tc, #38bdf8);
+    flex-shrink: 0;
   }
   .draw-pos {
-    min-width: 30px;
-    text-align: center;
-    padding: 2px 5px;
-    border-radius: 6px;
-    font-size: clamp(11px, 1vw, 13px);
+    font-size: clamp(13px, 1.25vw, 17px);
     font-weight: 950;
-    background: rgba(51, 65, 85, 0.85);
-    color: #e2e8f0;
+    color: #f8fafc;
+    line-height: 1.05;
   }
-  .draw-pos.p1 { background: #facc15; color: #0f172a; }
-  .draw-pos.p2 { background: #cbd5e1; color: #0f172a; }
-  .draw-pos.p3 { background: #d97706; color: #fff; }
-  .draw-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.45);
+  .draw-pos-wing.p1 { background: linear-gradient(180deg, #fde047, #eab308); }
+  .draw-pos-wing.p1 .draw-pos { color: #0f172a; }
+  .draw-pos-wing.p2 { background: linear-gradient(180deg, #f1f5f9, #94a3b8); }
+  .draw-pos-wing.p2 .draw-pos { color: #0f172a; }
+  .draw-pos-wing.p3 { background: linear-gradient(180deg, #fb923c, #c2410c); }
+  .draw-pos-wing.p3 .draw-pos { color: #fff; }
+  .draw-card-mid {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
   }
   .draw-name {
-    font-size: clamp(11px, 1.05vw, 14px);
-    font-weight: 800;
+    font-size: clamp(12px, 1.15vw, 15px);
+    font-weight: 900;
     color: #f8fafc;
     white-space: nowrap;
     overflow: hidden;
@@ -325,21 +394,61 @@
     color: #fde047;
     font-weight: 950;
   }
-  .draw-pr {
-    font-size: clamp(10px, 0.9vw, 12px);
-    font-weight: 800;
+  .draw-sub {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: clamp(9px, 0.85vw, 11px);
+    font-weight: 700;
     color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .draw-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
     flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+  }
+  .draw-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    flex-shrink: 0;
+    min-width: 62px;
+  }
+  .draw-pr {
+    font-size: clamp(11px, 0.95vw, 13px);
+    font-weight: 950;
+    color: #38bdf8;
+  }
+  .draw-card.is-me .draw-pr {
+    color: #facc15;
+  }
+  .draw-pbar {
+    width: 54px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.22);
+    overflow: hidden;
+  }
+  .draw-pfill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #facc15);
   }
   .draw-verdict {
     text-align: center;
-    padding: 5px 12px;
+    padding: 6px 14px;
     border-radius: 10px;
     font-size: clamp(11px, 1.08vw, 15px);
     font-weight: 950;
     color: #fde047;
     background: rgba(250, 204, 21, 0.14);
-    border: 1px solid rgba(250, 204, 21, 0.42);
+    border: 1px solid rgba(250, 204, 21, 0.44);
     opacity: 0;
     transform: translateY(6px);
     transition: opacity 0.25s ease, transform 0.25s ease;
@@ -349,27 +458,37 @@
     transform: translateY(0);
   }
   body.two-player.in-race-2p.split-v .draw-board {
-    width: 92%;
-    max-width: 560px;
-    top: 3vh;
+    width: 93%;
+    max-width: 580px;
+    top: 2.6vh;
     padding: 10px 12px;
     gap: 6px;
   }
+  body.two-player.in-race-2p.split-v .draw-slot {
+    height: 46px;
+  }
+  body.two-player.in-race-2p.split-v .draw-grid {
+    gap: 8px 14px;
+    padding-bottom: 28px;
+  }
   body.two-player.in-race-2p.split-h .draw-board {
-    width: min(620px, 86%);
-    top: 1.4vh;
+    width: min(680px, 88%);
+    top: 1.2vh;
     padding: 7px 12px 8px;
     gap: 4px;
   }
   body.two-player.in-race-2p.split-h .draw-grid {
-    gap: 4px 10px;
-    padding-bottom: 4px;
+    gap: 5px 14px;
+    padding: 2px 2px 22px;
   }
-  body.two-player.in-race-2p.split-h .draw-slot:nth-child(even) {
-    transform: translateY(4px);
+  body.two-player.in-race-2p.split-h .draw-slot {
+    height: 36px;
   }
-  body.two-player.in-race-2p.split-h .draw-card {
-    padding: 3px 8px;
+  body.two-player.in-race-2p.split-h .draw-pos-wing {
+    min-width: 38px;
+  }
+  body.two-player.in-race-2p.split-h .draw-sub {
+    display: none;
   }
   .pit-nav-arrow {
     display: inline-flex;
@@ -9506,20 +9625,36 @@
       var colHex = (c.liv && c.liv.hex) ? c.liv.hex : "#38bdf8";
       var isMe = c === focusCar;
       var isAlly = !!(twoP && c.isPlayer && !isMe);
+      var prV = calcCarPR(c.upgrades, c.modelIdx);
+      var teamLabel = isMe ? (twoP ? (focusCar.isP2 ? getP2TeamName() : getTeamName()) : getTeamName()) : (c.liv && c.liv.name ? c.liv.name : "F1 Racing");
+      var mObj = CAR_MODELS[(c.modelIdx || 0) % CAR_MODELS.length] || CAR_MODELS[0];
       pr.drawData.push({
         pos: c.gridPos + 1,
         name: c.name,
-        prVal: calcCarPR(c.upgrades, c.modelIdx),
+        sub: teamLabel + " · " + mObj.code.toUpperCase(),
+        prVal: prV,
+        prPct: Math.max(16, Math.min(100, Math.round(((prV - 90) / 560) * 100))),
         hex: colHex,
         isMe: isMe,
         isAlly: isAlly
       });
-      var dx = ((i % 2 === 0) ? 140 : -140) + Math.round((Math.random() - 0.5) * 60);
-      var dy = (2 - Math.floor(i / 2)) * 42 + Math.round((Math.random() - 0.5) * 26);
-      var rot = Math.round((Math.random() - 0.5) * 24);
+      var col = i % 2;
+      var row = Math.floor(i / 2);
+      var dx = Math.round((0.5 - col) * 320 + (i - 4.5) * 4);
+      var dy = Math.round((2.0 - row - (col ? 0.5 : 0)) * 60);
+      var rot = Math.round((i - 4.5) * 4.5);
       html += '<div class="draw-slot"><div class="draw-card" style="--dx:' + dx + 'px;--dy:' + dy + 'px;--rot:' + rot + 'deg;--sx:0px;--sy:0px;--srot:0deg">' +
-        '<span class="draw-card-l"><span class="draw-pos">★</span><span class="draw-dot" style="background:#38bdf8"></span><span class="draw-name">ТАСОВКА...</span></span>' +
-        '<span class="draw-pr">F1</span></div></div>';
+        '<div class="draw-face draw-face-back"><span class="draw-back-emblem">◆ F1 GRAND PRIX</span><span class="draw-back-tag">№' + (i + 1) + '</span></div>' +
+        '<div class="draw-face draw-face-front" style="--tc:' + colHex + '">' +
+          '<div class="draw-shine"></div>' +
+          '<div class="draw-pos-wing"><span class="draw-pos">P' + (i + 1) + '</span></div>' +
+          '<div class="draw-card-mid">' +
+            '<span class="draw-name"></span>' +
+            '<span class="draw-sub"><i class="draw-dot"></i><b class="draw-team"></b></span>' +
+          '</div>' +
+          '<div class="draw-stat"><span class="draw-pr"></span><div class="draw-pbar"><div class="draw-pfill"></div></div></div>' +
+        '</div>' +
+      '</div></div>';
     }
     pr.drawGrid.innerHTML = html;
     pr.drawCards = pr.drawGrid.querySelectorAll(".draw-card");
@@ -9528,7 +9663,7 @@
     if (pr.drawVerdict) pr.drawVerdict.classList.remove("visible");
     pr.drawBoard.classList.remove("fading");
     pr.drawBoard.classList.add("visible");
-    pr.drawState = { step: -1, dealt: false, shuf: -1, revealed: 0, meRevealed: false, verdict: false, faded: false };
+    pr.drawState = { step: -1, dealt: false, shuf: -1, settled: false, revealed: 0, meRevealed: false, verdict: false, faded: false, homeW: 0, homeH: 0 };
   }
 
   function updateGridDrawAnim() {
@@ -9538,60 +9673,87 @@
       var pr = pRaceUi[pi];
       if (!pr || !pr.drawBoard || !pr.drawCards || !pr.drawCards.length) continue;
       var ds = pr.drawState;
-      if (introTimer >= 0.06 && !ds.dealt) {
+      if (introTimer >= 0.05 && !ds.dealt) {
         ds.dealt = true;
-        for (var di = 0; di < pr.drawCards.length; di++) pr.drawCards[di].classList.add("dealt");
+        ds.homeW = Math.max(260, pr.drawGrid ? pr.drawGrid.clientWidth : 640);
+        ds.homeH = Math.max(160, pr.drawGrid ? pr.drawGrid.clientHeight : 290);
+        var fanCount = pr.drawCards.length;
+        for (var di = 0; di < fanCount; di++) {
+          var cF = di % 2, rF = Math.floor(di / 2);
+          var hxF = (cF - 0.5) * (ds.homeW * 0.52);
+          var hyF = (rF + (cF ? 0.5 : 0) - 2.25) * (ds.homeH * 0.185);
+          var angF = (di - 4.5) * 0.18;
+          var fx = Math.sin(angF) * (ds.homeW * 0.30);
+          var fy = -Math.cos(angF) * 28 + 12;
+          pr.drawCards[di].style.setProperty("--sx", Math.round(fx - hxF) + "px");
+          pr.drawCards[di].style.setProperty("--sy", Math.round(fy - hyF) + "px");
+          pr.drawCards[di].style.setProperty("--srot", Math.round((di - 4.5) * 6) + "deg");
+          pr.drawCards[di].classList.add("dealt");
+        }
         if (pi === 0) playTone(480, 0.08, "triangle", 0.05, 620, "ui");
       }
-      if (introTimer >= 0.35 && introTimer < 1.85) {
-        var shTick = Math.floor((introTimer - 0.35) / 0.21);
+      if (introTimer >= 0.35 && introTimer < 1.80) {
+        var shTick = Math.floor((introTimer - 0.35) / 0.18);
         if (shTick !== ds.shuf) {
           ds.shuf = shTick;
           if (pr.drawPhase) pr.drawPhase.textContent = "ТАСОВКА КОЛОДЫ";
+          var gW = ds.homeW || 640, gH = ds.homeH || 290;
+          var rxO = gW * 0.27, ryO = gH * 0.26;
           for (var si = 0; si < pr.drawCards.length; si++) {
             var scEl = pr.drawCards[si];
-            var colS = si % 2 === 0 ? 1 : -1;
-            var rowS = si < 4 ? 1 : (si > 5 ? -1 : 0);
-            var waveOn = ((si + shTick) % 2 === 0);
-            if (waveOn) {
-              scEl.style.setProperty("--sx", (colS * (12 + (shTick % 3) * 4)) + "px");
-              scEl.style.setProperty("--sy", (rowS * (6 + (shTick % 2) * 3)) + "px");
-              scEl.style.setProperty("--srot", (colS * (2.6 + (shTick % 2) * 1.2)) + "deg");
-              scEl.classList.add("shuf");
-            } else {
-              scEl.classList.remove("shuf");
-            }
+            var colH = si % 2, rowH = Math.floor(si / 2);
+            var hX = (colH - 0.5) * (gW * 0.52);
+            var hY = (rowH + (colH ? 0.5 : 0) - 2.25) * (gH * 0.185);
+            var orbA = (si * 0.628) + shTick * 0.92;
+            var txO = Math.cos(orbA) * rxO;
+            var tyO = Math.sin(orbA * 2) * ryO * 0.72 + Math.sin(orbA) * (ryO * 0.38);
+            var rotO = Math.round(Math.sin(orbA) * 14);
+            scEl.style.setProperty("--sx", Math.round(txO - hX) + "px");
+            scEl.style.setProperty("--sy", Math.round(tyO - hY) + "px");
+            scEl.style.setProperty("--srot", rotO + "deg");
+            scEl.classList.add("shuf");
           }
-          if (pi === 0) playTone(320 + (shTick % 5) * 38, 0.04, "triangle", 0.035, 0, "ui");
+          if (pi === 0) playTone(320 + (shTick % 5) * 42, 0.04, "triangle", 0.035, 0, "ui");
         }
       }
-      if (introTimer >= 1.85 && ds.revealed < pr.drawData.length) {
-        if (ds.shuf !== -2) {
-          ds.shuf = -2;
-          for (var ci = 0; ci < pr.drawCards.length; ci++) pr.drawCards[ci].classList.remove("shuf");
+      if (introTimer >= 1.80 && !ds.settled) {
+        ds.settled = true;
+        for (var stI = 0; stI < pr.drawCards.length; stI++) {
+          pr.drawCards[stI].classList.remove("shuf");
+          pr.drawCards[stI].classList.add("settled");
         }
-        var targetRev = Math.min(pr.drawData.length, Math.floor((introTimer - 1.85) / 0.24) + 1);
+        if (pr.drawPhase) pr.drawPhase.textContent = "ПОСТРОЕНИЕ РЕШЁТКИ";
+      }
+      if (introTimer >= 2.02 && ds.revealed < pr.drawData.length) {
+        var targetRev = Math.min(pr.drawData.length, Math.floor((introTimer - 2.02) / 0.23) + 1);
         while (ds.revealed < targetRev) {
           var idx = ds.revealed++;
           var info = pr.drawData[idx];
           var card = pr.drawCards[idx];
           if (!info || !card) continue;
+          var wingEl = card.querySelector(".draw-pos-wing");
           var posEl = card.querySelector(".draw-pos");
           var dotEl = card.querySelector(".draw-dot");
           var nameEl = card.querySelector(".draw-name");
+          var teamEl = card.querySelector(".draw-team");
           var prEl = card.querySelector(".draw-pr");
-          if (posEl) {
-            posEl.textContent = "P" + info.pos;
-            if (info.pos === 1) posEl.classList.add("p1");
-            else if (info.pos === 2) posEl.classList.add("p2");
-            else if (info.pos === 3) posEl.classList.add("p3");
+          var fillEl = card.querySelector(".draw-pfill");
+          if (wingEl) {
+            wingEl.style.setProperty("--tc", info.hex);
+            if (info.pos === 1) wingEl.classList.add("p1");
+            else if (info.pos === 2) wingEl.classList.add("p2");
+            else if (info.pos === 3) wingEl.classList.add("p3");
           }
+          if (posEl) posEl.textContent = "P" + info.pos;
           if (dotEl) dotEl.style.background = info.hex;
           if (nameEl) nameEl.textContent = info.name;
+          if (teamEl) teamEl.textContent = info.sub;
           if (prEl) prEl.textContent = "PR " + info.prVal;
+          if (fillEl) fillEl.style.width = info.prPct + "%";
+          card.classList.remove("settled");
           card.classList.add("revealed");
           card.classList.add("pop");
-          (function (el) { setTimeout(function () { el.classList.remove("pop"); }, 240); })(card);
+          (function (el) { setTimeout(function () { el.classList.remove("pop"); }, 260); })(card);
           if (info.isMe) {
             card.classList.add("is-me");
             ds.meRevealed = true;
