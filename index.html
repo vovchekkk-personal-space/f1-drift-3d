@@ -1191,81 +1191,23 @@
   body.two-player.split-h .stat-tile { padding: 4px 8px; }
   body.two-player.split-h .nav-btn,
   body.two-player.split-h .two-p-btn { padding: 5px 12px; font-size: clamp(12px, 1.1vw, 15px); }
-  .p1-car-quick { display: none; }
-  body.two-player .p1-car-quick { display: flex; }
   .p2-main-col {
     display: none;
     flex-direction: column;
     justify-content: center;
-    gap: 8px;
+    gap: 14px;
   }
   body.two-player .p2-main-col {
     display: flex;
     width: 50vw;
     height: 100vh;
-    padding: 2vh 2.2vw 6.2vh 2.2vw;
+    padding: 3vh 2.2vw 6.2vh 2.2vw;
   }
   body.two-player.split-h .p2-main-col {
     width: 100vw;
     height: 50vh;
-    padding: 1vh 3vw 4.5vh 3vw;
-    gap: 5px;
-  }
-  .p2-header-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 14px;
-    background: rgba(15, 23, 42, 0.9);
-    border: 2px solid rgba(56, 189, 248, 0.45);
-  }
-  .p2-header-card strong { font-size: clamp(15px, 1.45vw, 22px); color: #38bdf8; font-weight: 950; }
-  .p2-conn-pill {
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 900;
-    background: rgba(250, 204, 21, 0.16);
-    border: 1px solid rgba(250, 204, 21, 0.55);
-    color: #fef08a;
-  }
-  .p2-conn-pill.on {
-    background: rgba(34, 197, 94, 0.22);
-    border-color: #4ade80;
-    color: #bbf7d0;
-  }
-  .p2-nav-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 11px 16px;
-    border-radius: 12px;
-    background: rgba(15, 23, 42, 0.9);
-    border: 2px solid rgba(148, 163, 184, 0.28);
-    color: #f8fafc;
-    font-size: clamp(13px, 1.25vw, 18px);
-    font-weight: 800;
-    cursor: pointer;
-    text-align: left;
-  }
-  body.two-player.split-h .p2-nav-btn { padding: 6px 12px; font-size: clamp(12px, 1.1vw, 15px); }
-  .p2-nav-btn span.meta { font-size: 0.78em; color: #bae6fd; font-weight: 800; }
-  .p2-nav-btn.focused {
-    transform: translateX(-8px) scale(1.02);
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.3);
-  }
-  .p2-nav-btn.ready-on {
-    background: linear-gradient(90deg, rgba(22, 163, 74, 0.36), rgba(15, 23, 42, 0.94));
-    border-color: #4ade80;
-  }
-  .p2-note {
-    font-size: clamp(11px, 1.0vw, 13px);
-    color: #cbd5e1;
-    padding: 4px 6px;
+    padding: 1.5vh 3vw 4.5vh 3vw;
+    gap: 6px;
   }
   .split-pane-hud {
     display: none;
@@ -1865,40 +1807,17 @@
         <button class="nav-btn" data-a="garage" type="button"><span>АВТОСАЛОН И ТЮНИНГ</span><span class="meta" id="mGarageMeta">5 болидов · PR 100</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
       </div>
-      <button class="two-p-btn p1-car-quick" id="p1QuickCarBtn" type="button">
-        <span>🏎 БОЛИД ИГРОКА 1 (КАРЬЕРА)</span>
-        <span class="meta" id="mP1CarMeta">◀ APEX F1 EVO (1/1) ▶</span>
-      </button>
       <button class="two-p-btn" id="btnTwoPlayer" type="button">
-        <span>👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)</span>
+        <span id="mTwoPLabel">👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)</span>
         <span class="meta" id="mTwoPMeta">1 Игрок (Нажмите 8 / OK)</span>
       </button>
     </div>
     <div class="p2-main-col" id="p2MainCol">
-      <div class="p2-header-card">
-        <div>
-          <strong>ИГРОК 2 · 📱 ПУЛЬТ</strong>
-          <div style="font-size:12px;color:#cbd5e1;font-weight:800" id="p2PRSub">PR 100 · Открыто болидов: 1/5</div>
-        </div>
-        <span class="p2-conn-pill" id="p2ConnPill">ОЖИДАНИЕ QR</span>
+      <div class="main-badge" style="border-color:rgba(56,189,248,0.55);color:#bae6fd">ИГРОК 2 · 📱 ПУЛЬТ ПОДКЛЮЧЁН</div>
+      <div class="menu-nav" id="p2Nav">
+        <button class="nav-btn focused" data-p2a="team" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="p2TeamMeta">◀ #6 Cobalt Bull ▶</span></button>
+        <button class="nav-btn" data-p2a="car" type="button"><span>ВЫБОР БОЛИДА</span><span class="meta" id="p2CarMeta">◀ APEX F1 EVO (1/1) ▶</span></button>
       </div>
-      <button class="p2-nav-btn focused" data-p2a="team" type="button">
-        <span>ВЫБОР КОМАНДЫ P2</span>
-        <span class="meta" id="p2TeamMeta">◀ #6 Cobalt Bull ▶</span>
-      </button>
-      <button class="p2-nav-btn" data-p2a="car" type="button">
-        <span>БОЛИД P2 (ИЗ КАРЬЕРЫ)</span>
-        <span class="meta" id="p2CarMeta">◀ APEX F1 EVO (1/1) ▶</span>
-      </button>
-      <button class="p2-nav-btn" data-p2a="tire" type="button">
-        <span>ШИНЫ P2</span>
-        <span class="meta" id="p2TireMeta">◀ MEDIUM ▶</span>
-      </button>
-      <button class="p2-nav-btn" data-p2a="ready" type="button">
-        <span>СТАТУС ИГРОКА 2</span>
-        <span class="meta" id="p2ReadyMeta">ВЫБИРАЕТ (OK — ГОТОВ)</span>
-      </button>
-      <div class="p2-note">Управляй с телефона (▲▼◀▶ и OK). Новые болиды для обоих открываются в Автосалоне у Игрока 1. Старт гонки запускает Игрок 1.</div>
     </div>
     <div class="main-preview" id="mPreviewBox">
       <h4 id="mPreviewTitle">1. Автодром Солнца</h4>
@@ -1994,33 +1913,12 @@
         </div>
         <div class="qr-info">
           <div class="qr-status" id="qrConnStatus">ОЖИДАНИЕ СКАНИРОВАНИЯ QR ТЕЛЕФОНОМ...</div>
-          <div class="qr-opt-row focused" id="qrRowSplit">
-            <span>Разделение экрана</span>
-            <span id="qrSplitVal" style="color:#facc15">◀ Вертикально (Лево / Право) ▶</span>
-          </div>
-          <div class="qr-opt-row" id="qrRowMode">
-            <span>Активный режим старта</span>
-            <span id="qrModeVal" style="color:#4ade80">◀ 2 Игрока (Сплит-скрин) ▶</span>
-          </div>
-          <div style="font-size:12px;font-weight:800;color:#cbd5e1">Живой отклик пульта игрока 2:</div>
-          <div class="qr-key-dots" id="qrKeyDots">
-            <span class="qr-kdot" data-k="u">▲ ВВЕРХ</span>
-            <span class="qr-kdot" data-k="r">▶ ВПРАВО</span>
-            <span class="qr-kdot" data-k="d">▼ ВНИЗ</span>
-            <span class="qr-kdot" data-k="l">◀ ВЛЕВО</span>
-            <span class="qr-kdot" data-k="ok">OK</span>
-            <span class="qr-kdot" data-k="bk">НАЗАД</span>
-            <span class="qr-kdot" data-k="1">1</span>
-            <span class="qr-kdot" data-k="2">2</span>
-            <span class="qr-kdot" data-k="3">3</span>
-            <span class="qr-kdot" data-k="0">0</span>
-          </div>
+          <div style="font-size:13px;font-weight:700;color:#cbd5e1;line-height:1.45">Отсканируй QR-код камерой телефона: откроется пульт для Игрока 2, меню сразу разделится на двоих.</div>
           <div class="qr-url-note" id="qrUrlNote">...</div>
         </div>
       </div>
       <div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:4px">
-        <button class="cta" id="qrBtnStart" type="button">СТАРТ ГОНКИ ВДВОЁМ!</button>
-        <button class="cta secondary" id="qrBtnBack" type="button">НАЗАД В МЕНЮ</button>
+        <button class="cta secondary focused" id="qrBtnBack" type="button">ОТМЕНА</button>
       </div>
     </div>
   </div>
@@ -2641,6 +2539,7 @@
     var state = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nmask: 0 };
     var seq = 0;
     var connected = false;
+    var kicked = false;
     var transport = null;
 
     var flushState = function (edgeKey) {
@@ -2759,6 +2658,7 @@
 
     transport = createPadTransport(room, false, {
       onStatus: function (m) {
+        if (kicked) return;
         if (m === "p2p") {
           padStatusPill.textContent = "🟢 ПОДКЛЮЧЕНО P2P · " + room;
           padStatusPill.classList.add("live");
@@ -2768,6 +2668,15 @@
         }
       },
       onMessage: function (msg) {
+        if (msg.t === "bye") {
+          kicked = true;
+          connected = false;
+          padStatusPill.classList.remove("live");
+          padStatusPill.textContent = "🔴 ОТКЛЮЧЕНО ОТ ТВ";
+          padTelPill.textContent = "ОТСКАНИРУЙТЕ QR ЗАНОВО";
+          if (transport && transport.close) try { transport.close(); } catch (e) {}
+          return;
+        }
         if (msg.t === "ack" || msg.t === "tel") {
           connected = true;
           padStatusPill.classList.add("live");
@@ -2856,25 +2765,14 @@
   var qrRoomPill = document.getElementById("qrRoomPill");
   var qrRoomText = document.getElementById("qrRoomText");
   var qrConnStatus = document.getElementById("qrConnStatus");
-  var qrRowSplit = document.getElementById("qrRowSplit");
-  var qrSplitVal = document.getElementById("qrSplitVal");
-  var qrRowMode = document.getElementById("qrRowMode");
-  var qrModeVal = document.getElementById("qrModeVal");
-  var qrKeyDots = document.getElementById("qrKeyDots");
   var qrUrlNote = document.getElementById("qrUrlNote");
-  var qrBtnStart = document.getElementById("qrBtnStart");
   var qrBtnBack = document.getElementById("qrBtnBack");
   var btnTwoPlayer = document.getElementById("btnTwoPlayer");
-  var p1QuickCarBtn = document.getElementById("p1QuickCarBtn");
-  var mP1CarMeta = document.getElementById("mP1CarMeta");
+  var mTwoPLabel = document.getElementById("mTwoPLabel");
   var p2MainCol = document.getElementById("p2MainCol");
-  var p2PRSub = document.getElementById("p2PRSub");
-  var p2ConnPill = document.getElementById("p2ConnPill");
   var p2TeamMeta = document.getElementById("p2TeamMeta");
   var p2CarMeta = document.getElementById("p2CarMeta");
-  var p2TireMeta = document.getElementById("p2TireMeta");
-  var p2ReadyMeta = document.getElementById("p2ReadyMeta");
-  var p2MainBtns = document.querySelectorAll("#p2MainCol .p2-nav-btn");
+  var p2MainBtns = document.querySelectorAll("#p2Nav .nav-btn");
   var p1SpIntro = document.getElementById("p1SpIntro");
   var p1SpIntroTitle = document.getElementById("p1SpIntroTitle");
   var p1SpIntroSub = document.getElementById("p1SpIntroSub");
@@ -3156,7 +3054,7 @@
       if (career.ownedCars.indexOf(0) < 0) career.ownedCars.push(0);
       if (typeof career.carModel !== "number" || career.carModel < 0 || career.carModel >= CAR_MODELS.length || career.ownedCars.indexOf(career.carModel) < 0) career.carModel = 0;
       if (career.trackIdx >= CIRCUITS.length || career.ownedTracks.indexOf(career.trackIdx) < 0) career.trackIdx = 0;
-      if (typeof career.twoPlayer !== "boolean") career.twoPlayer = false;
+      career.twoPlayer = false;
       if (career.splitLayout !== "h") career.splitLayout = "v";
       if (typeof career.p2CarModel !== "number" || career.p2CarModel < 0 || career.p2CarModel >= CAR_MODELS.length || career.ownedCars.indexOf(career.p2CarModel) < 0) career.p2CarModel = 0;
       if (typeof career.p2TeamColor !== "number" || career.p2TeamColor < 0 || career.p2TeamColor >= PAINT_SWATCHES.length) career.p2TeamColor = 5;
@@ -6272,9 +6170,8 @@
   var padRawState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
   var padPrevState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
   var padTelAccum = 0;
-  var qrRowIdx = 0;
   var p1AlertTimer = 0, p2AlertTimer = 0;
-  var p2MenuIdx = 0, p2Ready = false, curLightsLit = 0, curLightsGo = 0;
+  var p2MenuIdx = 0, curLightsLit = 0, curLightsGo = 0;
 
   function genPadRoomId() {
     var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -6293,13 +6190,14 @@
   }
 
   function updateSplitBodyClasses() {
-    document.body.classList.toggle("two-player", !!career.twoPlayer);
+    var active2P = !!(career.twoPlayer && padConnected);
+    document.body.classList.toggle("two-player", active2P);
     document.body.classList.toggle("split-v", career.splitLayout !== "h");
     document.body.classList.toggle("split-h", career.splitLayout === "h");
-    document.body.classList.toggle("in-menu-2p", !!career.twoPlayer && uiScreen === "main");
-    document.body.classList.toggle("in-race-2p", !!career.twoPlayer && uiScreen === "race");
+    document.body.classList.toggle("in-menu-2p", active2P && uiScreen === "main");
+    document.body.classList.toggle("in-race-2p", active2P && uiScreen === "race");
     var sd = document.getElementById("splitDivider");
-    if (sd) sd.style.display = (career.twoPlayer && (uiScreen === "race" || uiScreen === "main")) ? "block" : "none";
+    if (sd) sd.style.display = (active2P && (uiScreen === "race" || uiScreen === "main")) ? "block" : "none";
   }
 
   function showCarAlert(car, text, color) {
@@ -6330,18 +6228,6 @@
     target.innerHTML = html;
   }
 
-  function syncQrKeyDots() {
-    if (!qrKeyDots) return;
-    var dots = qrKeyDots.querySelectorAll(".qr-kdot");
-    for (var i = 0; i < dots.length; i++) {
-      var k = dots[i].getAttribute("data-k");
-      var on = false;
-      if (k === "u" || k === "d" || k === "l" || k === "r" || k === "ok" || k === "bk") on = !!padRawState[k];
-      else on = !!(padRawState.nm & (1 << Number(k)));
-      dots[i].classList.toggle("on", on);
-    }
-  }
-
   function renderQrUI() {
     if (!qrScreen) return;
     var url = getQrPadUrl();
@@ -6355,35 +6241,21 @@
         ? ("📱 ТЕЛЕФОН ИГРОКА 2 ПОДКЛЮЧЁН ✓ (" + (padLinkKind === "p2p" ? "P2P" : "СЕТЬ") + ")")
         : "ОЖИДАНИЕ СКАНИРОВАНИЯ QR ТЕЛЕФОНОМ...";
     }
-    if (qrSplitVal) qrSplitVal.textContent = career.splitLayout === "h" ? "◀ Горизонтально (Верх / Низ) ▶" : "◀ Вертикально (Лево / Право) ▶";
-    if (qrModeVal) qrModeVal.textContent = career.twoPlayer ? "◀ 2 Игрока (Сплит-скрин ВКЛ) ▶" : "◀ 1 Игрок (Соло) ▶";
-    if (qrRowSplit) qrRowSplit.classList.toggle("focused", qrRowIdx === 0);
-    if (qrRowMode) qrRowMode.classList.toggle("focused", qrRowIdx === 1);
-    if (qrBtnStart) qrBtnStart.classList.toggle("focused", qrRowIdx === 2);
-    if (qrBtnBack) qrBtnBack.classList.toggle("focused", qrRowIdx === 3);
-    syncQrKeyDots();
+    if (qrBtnBack) qrBtnBack.classList.add("focused");
   }
 
   function handleP2RemoteEdge(edgeKey, raw) {
     if (uiScreen === "main") {
-      if (!career.twoPlayer) {
-        career.twoPlayer = true;
-        saveCareer();
-        updateSplitBodyClasses();
-      }
-      if (edgeKey === "u") p2MenuIdx = (p2MenuIdx + 3) % 4;
-      else if (edgeKey === "d") p2MenuIdx = (p2MenuIdx + 1) % 4;
-      else if (edgeKey === "l" || edgeKey === "r") {
+      if (edgeKey === "u" || edgeKey === "d") {
+        p2MenuIdx = (p2MenuIdx + 1) % 2;
+        playTone(460, 0.04, "sine", 0.02);
+      } else if (edgeKey === "l" || edgeKey === "r") {
         var d2 = edgeKey === "r" ? 1 : -1;
         if (p2MenuIdx === 0) stepP2TeamColor(d2);
-        else if (p2MenuIdx === 1) stepP2Car(d2);
-        else if (p2MenuIdx === 2) stepP2Tire(d2);
-        else { p2Ready = !p2Ready; playTone(p2Ready ? 720 : 480, 0.08, "triangle", 0.05); }
+        else stepP2Car(d2);
       } else if (edgeKey === "ok") {
         if (p2MenuIdx === 0) stepP2TeamColor(1);
-        else if (p2MenuIdx === 1) stepP2Car(1);
-        else if (p2MenuIdx === 2) stepP2Tire(1);
-        else { p2Ready = !p2Ready; playTone(p2Ready ? 720 : 480, 0.08, "triangle", 0.05); }
+        else stepP2Car(1);
       }
       refreshMainUI();
       sendPadTelemetry(true);
@@ -6391,21 +6263,7 @@
     }
 
     if (uiScreen === "qr") {
-      if (edgeKey === "l" || edgeKey === "r") {
-        var d = edgeKey === "r" ? 1 : -1;
-        if (qrRowIdx === 0) { career.splitLayout = career.splitLayout === "h" ? "v" : "h"; saveCareer(); updateSplitBodyClasses(); renderQrUI(); }
-        else if (qrRowIdx === 1) { career.twoPlayer = !career.twoPlayer; saveCareer(); updateSplitBodyClasses(); renderQrUI(); refreshMainUI(); }
-        else if (d) {}
-      } else if (edgeKey === "u") {
-        qrRowIdx = (qrRowIdx + 3) % 4; renderQrUI();
-      } else if (edgeKey === "d") {
-        qrRowIdx = (qrRowIdx + 1) % 4; renderQrUI();
-      } else if (edgeKey === "ok") {
-        if (qrRowIdx === 2) qrBtnStart.click();
-        else if (qrRowIdx === 3) qrBtnBack.click();
-      } else if (edgeKey === "bk") {
-        qrBtnBack.click();
-      }
+      if (edgeKey === "bk" && qrBtnBack) qrBtnBack.click();
       return;
     }
 
@@ -6502,28 +6360,67 @@
       },
       onMessage: function (msg) {
         if (msg.t === "hello") {
+          var firstConn = !padConnected || !career.twoPlayer;
           padConnected = true;
           padLastSeq = -1;
-          if (!career.twoPlayer) { career.twoPlayer = true; saveCareer(); updateSplitBodyClasses(); }
-          if (uiScreen === "qr") renderQrUI();
-          if (uiScreen === "main") refreshMainUI();
+          career.twoPlayer = true;
+          if (padTransport) padTransport.send({ t: "ack" });
+          if (firstConn) {
+            saveCareer();
+            updateSplitBodyClasses();
+            if (uiScreen === "qr") showScreen("main");
+            refreshMainUI();
+            playTone(740, 0.12, "triangle", 0.06, 980);
+          } else if (uiScreen === "qr") {
+            renderQrUI();
+          }
         } else if (msg.t === "in") {
-          if (!padConnected && padTransport) padTransport.send({ t: "ack" });
+          var firstIn = !padConnected || !career.twoPlayer;
+          padConnected = true;
+          career.twoPlayer = true;
+          if (firstIn && padTransport) padTransport.send({ t: "ack" });
           applyPadInput(msg);
+          if (firstIn) {
+            saveCareer();
+            updateSplitBodyClasses();
+            if (uiScreen === "qr") showScreen("main");
+            refreshMainUI();
+          }
         }
       }
     });
   }
 
-  function openQrLobby() {
-    ensurePadHost();
-    career.twoPlayer = true;
+  function disconnectPlayer2() {
+    if (padTransport) {
+      try { padTransport.send({ t: "bye" }); } catch (e) {}
+      try { padTransport.close(); } catch (e) {}
+      padTransport = null;
+    }
+    padRoomId = "";
+    padConnected = false;
+    padLastSeq = -1;
+    padRawState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
+    padPrevState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
+    keys2 = {};
+    career.twoPlayer = false;
     saveCareer();
     updateSplitBodyClasses();
-    qrRowIdx = 2;
+    refreshMainUI();
+    playTone(360, 0.12, "triangle", 0.06, 220);
+  }
+
+  function openQrLobby() {
+    ensurePadHost();
+    updateSplitBodyClasses();
     showScreen("qr");
     renderQrUI();
     refreshMainUI();
+  }
+
+  function toggleTwoPlayerMode() {
+    if (career.twoPlayer && padConnected) disconnectPlayer2();
+    else openQrLobby();
   }
 
   function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx, ups, modelOverride, isP2) {
@@ -6807,14 +6704,6 @@
     return owned[(idx + delta + owned.length) % owned.length];
   }
 
-  function stepP1Car(delta) {
-    career.carModel = stepOwnedCar(career.carModel || 0, delta);
-    saveCareer();
-    if (gl) rebuildPlayerCarMeshes();
-    refreshMainUI();
-    playTone(delta > 0 ? 540 : 490, 0.05, "sine", 0.03);
-  }
-
   function stepP2TeamColor(delta) {
     career.p2TeamColor = (getP2TeamIdx() + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
     saveCareer();
@@ -6833,63 +6722,11 @@
     playTone(delta > 0 ? 560 : 500, 0.05, "sine", 0.03);
   }
 
-  function stepP2Tire(delta) {
-    var cur = typeof career.p2Tire === "number" ? career.p2Tire : 1;
-    career.p2Tire = (cur + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
-    saveCareer();
-    sendPadTelemetry(true);
-    refreshMainUI();
-    playTone(delta > 0 ? 620 : 540, 0.05, "sine", 0.03);
-  }
-
   function sendPadTelemetry(force) {
     if (!padTransport || !padConnected) return;
     if (!force && padTelAccum < 0.2) return;
     padTelAccum = 0;
-    if (uiScreen === "main") {
-      var p2M = isCarOwned(career.p2CarModel) ? career.p2CarModel : 0;
-      var p2T = typeof career.p2Tire === "number" ? career.p2Tire : 1;
-      padTransport.send({
-        t: "tel",
-        mode: "menu",
-        p2team: getP2TeamName(),
-        p2car: (CAR_MODELS[p2M] || CAR_MODELS[0]).name,
-        p2tire: (TIRES[TIRE_KEYS[p2T]] || TIRES.medium).name,
-        p2ready: p2Ready ? 1 : 0,
-        lit: 0,
-        grn: 0
-      });
-      return;
-    }
-    if (uiScreen === "race" && (state === "intro" || state === "countdown")) {
-      padTransport.send({
-        t: "tel",
-        mode: "cd",
-        lit: curLightsLit,
-        grn: curLightsGo,
-        track: (CIRCUITS[career.trackIdx] || CIRCUITS[0]).name
-      });
-      return;
-    }
-    if (uiScreen === "race" && playerCar) {
-      var p2Ref = player2Car || playerCar;
-      var sortedNow = sortCarsInPlace();
-      var p2Rank = player2Car ? (sortedNow.indexOf(player2Car) + 1) : (sortedNow.indexOf(playerCar) + 1);
-      padTransport.send({
-        t: "tel",
-        mode: "race",
-        pos: p2Rank,
-        tot: allCars.length,
-        lap: Math.max(1, Math.min(TOTAL_LAPS, p2Ref.lap)),
-        laps: TOTAL_LAPS,
-        spd: Math.abs(Math.round(p2Ref.speed * 4.5)),
-        ers: Math.round(p2Ref.ers),
-        tire: Math.round(p2Ref.tireHealth),
-        hp: Math.round(p2Ref.hp),
-        lit: 0,
-        grn: 0
-      });
-    }
+    padTransport.send({ t: "tel" });
   }
 
   function stepTeamColor(delta) {
@@ -6939,24 +6776,21 @@
     trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
     if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
     if (prPill) prPill.textContent = "PR " + pPR;
-    var twoP = !!career.twoPlayer;
+    var twoP = !!(career.twoPlayer && padConnected);
+    career.twoPlayer = twoP;
     var ownedList = (career.ownedCars && career.ownedCars.length) ? career.ownedCars.slice().sort(function (a, b) { return a - b; }) : [0];
-    var p1M = ownedList.indexOf(career.carModel || 0) >= 0 ? (career.carModel || 0) : ownedList[0];
-    var p1OwnPos = ownedList.indexOf(p1M);
-    if (mP1CarMeta) {
-      mP1CarMeta.textContent = "◀ " + (CAR_MODELS[p1M] || CAR_MODELS[0]).name + " (" + (p1OwnPos + 1) + "/" + ownedList.length + ") ▶";
-    }
-    var maxMIdx = twoP ? 5 : 4;
-    if (mainIdx > maxMIdx) mainIdx = 0;
+    if (mainIdx > 4) mainIdx = 0;
     for (var i = 0; i < mainBtns.length; i++) mainBtns[i].classList.toggle("focused", i === mainIdx);
-    if (p1QuickCarBtn) p1QuickCarBtn.classList.toggle("focused", twoP && mainIdx === 4);
     if (btnTwoPlayer) {
-      btnTwoPlayer.classList.toggle("focused", mainIdx === maxMIdx);
+      btnTwoPlayer.classList.toggle("focused", mainIdx === 4);
       btnTwoPlayer.classList.toggle("active-2p", twoP);
+    }
+    if (mTwoPLabel) {
+      mTwoPLabel.textContent = twoP ? "👥 2 ИГРОКА: ПОДКЛЮЧЁН ✓ (ОТКЛЮЧИТЬ)" : "👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)";
     }
     if (mTwoPMeta) {
       if (twoP) {
-        mTwoPMeta.textContent = (padConnected ? "Телефон ✓" : "QR готов") + " · " + (career.splitLayout === "h" ? "Горизонтально ▲/▼" : "Вертикально ◀|▶");
+        mTwoPMeta.textContent = "Нажмите OK / 8 -> 1 Игрок";
       } else {
         mTwoPMeta.textContent = "1 Игрок (Нажмите 8 / OK)";
       }
@@ -6966,13 +6800,6 @@
       career.p2CarModel = p2M;
       var p2OwnPos = ownedList.indexOf(p2M);
       var p2Sw = getP2TeamSwatch();
-      var p2TIdx = typeof career.p2Tire === "number" ? career.p2Tire : 1;
-      var p2TireObj = TIRES[TIRE_KEYS[p2TIdx]] || TIRES.medium;
-      if (p2PRSub) p2PRSub.textContent = "PR " + pPR + " · Открыто болидов: " + ownedList.length + "/" + CAR_MODELS.length;
-      if (p2ConnPill) {
-        p2ConnPill.textContent = padConnected ? ("🟢 ПУЛЬТ ON · " + (padRoomId || "")) : "📱 ТЕЛЕФОН / КЛАВ. I-J-K-L";
-        p2ConnPill.classList.toggle("on", !!padConnected);
-      }
       if (p2TeamMeta) {
         p2TeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + p2Sw.hex + '"></i>#' + (getP2PitSlot() + 1) + ' ' + getP2TeamName() + ' ▶';
         p2TeamMeta.style.color = p2Sw.hex;
@@ -6980,13 +6807,10 @@
       if (p2CarMeta) {
         p2CarMeta.textContent = ownedList.length > 1
           ? ("◀ " + (CAR_MODELS[p2M] || CAR_MODELS[0]).name + " (" + (p2OwnPos + 1) + "/" + ownedList.length + ") ▶")
-          : ((CAR_MODELS[p2M] || CAR_MODELS[0]).name + " (1 открыт в гараже)");
+          : ((CAR_MODELS[p2M] || CAR_MODELS[0]).name + " (1/1)");
       }
-      if (p2TireMeta) p2TireMeta.textContent = "◀ " + p2TireObj.name + " ▶";
-      if (p2ReadyMeta) p2ReadyMeta.textContent = p2Ready ? "✓ ГОТОВ К СТАРТУ" : "ВЫБИРАЕТ (OK — ГОТОВ)";
       for (var j2 = 0; j2 < p2MainBtns.length; j2++) {
-        p2MainBtns[j2].classList.toggle("focused", j2 === p2MenuIdx);
-        if (j2 === 3) p2MainBtns[j2].classList.toggle("ready-on", !!p2Ready);
+        p2MainBtns[j2].classList.toggle("focused", j2 === (p2MenuIdx % 2));
       }
     }
     updateSplitBodyClasses();
@@ -7287,7 +7111,6 @@
     returnFromSettings = "main";
     mainIdx = 0;
     p2MenuIdx = 0;
-    p2Ready = false;
     mainWorldCursor = 0;
     garageTrackCursor = 0;
     garageMode = 0;
@@ -7350,7 +7173,7 @@
         { idx: 5, label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
         { idx: 6, label: "Настройки громкости (Микшер)", val: "ОТКРЫТЬ ▶", sub: true },
         { idx: 7, label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true },
-        { idx: 8, label: "Режим игроков", val: career.twoPlayer ? "2 Игрока (Сплит + QR)" : "1 Игрок (Соло)" },
+        { idx: 8, label: "Режим игроков", val: (career.twoPlayer && padConnected) ? "2 Игрока (Отключить P2)" : "1 Игрок (OK -> QR)" },
         { idx: 9, label: "Разделение экрана (2P)", val: career.splitLayout === "h" ? "Горизонтально (▲ / ▼)" : "Вертикально (◀ | ▶)" }
       ];
     } else {
@@ -7399,7 +7222,7 @@
       else if (settingsIdx === 3) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
       else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
       else if (settingsIdx === 5) career.camMode = (career.camMode + delta + 3) % 3;
-      else if (settingsIdx === 8) { career.twoPlayer = !career.twoPlayer; if (career.twoPlayer) ensurePadHost(); updateSplitBodyClasses(); refreshMainUI(); }
+      else if (settingsIdx === 8) { if (career.twoPlayer && padConnected) disconnectPlayer2(); else openQrLobby(); }
       else if (settingsIdx === 9) { career.splitLayout = career.splitLayout === "h" ? "v" : "h"; updateSplitBodyClasses(); }
     } else {
       if (!career.soundMix) career.soundMix = { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 };
@@ -7462,7 +7285,7 @@
     skyDirty = true;
 
     var pPitSlot = getPlayerPitSlot();
-    var twoP = !!career.twoPlayer;
+    var twoP = !!(career.twoPlayer && padConnected);
     var p2PitSlot = getP2PitSlot();
     var botSlots = [];
     for (var bsi = 0; bsi < PIT_BOX_SEGS.length; bsi++) {
@@ -7481,9 +7304,8 @@
     var botCount = twoP ? 8 : 9;
     if (twoP) {
       var p2Model = isCarOwned(career.p2CarModel) ? career.p2CarModel : 0;
-      var p2TireUse = typeof career.p2Tire === "number" ? career.p2Tire : 1;
       if (gl) rebuildPlayer2CarMeshes(p2Model);
-      player2Car = createCar("ИГРОК 2", true, getP2TeamIdx(), gridSlots[1], p2TireUse, p2PitSlot, career.upgrades, p2Model, true);
+      player2Car = createCar("ИГРОК 2", true, getP2TeamIdx(), gridSlots[1], career.tire, p2PitSlot, career.upgrades, p2Model, true);
       player2Car.parked = false;
     }
     bots = [];
@@ -7508,7 +7330,6 @@
     introTimer = 0;
     curLightsLit = 0;
     curLightsGo = 0;
-    p2Ready = false;
     state = "intro";
     showScreen("race");
     pitBanner.classList.remove("visible");
@@ -9753,10 +9574,10 @@
           var asp2 = vSplit ? (w - halfW) / Math.max(1, h) : w / Math.max(1, halfH);
           if (isSplitMenu) {
             var curP1Act = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
-            var p1CamBlend = (curP1Act === "teamcol" || mainIdx === 4) ? 1 : menuCamBlend;
+            var p1CamBlend = curP1Act === "teamcol" ? 1 : menuCamBlend;
             var fM1 = setupMenuCam(menuPitPos < 0 ? getPlayerPitSlot() : menuPitPos, p1CamBlend, menuSetBlend, asp1);
             renderSceneView(0, vSplit ? 0 : halfH, vSplit ? halfW : w, vSplit ? h : (h - halfH), fM1, false);
-            var p2CamBlend = (p2MenuIdx === 0 || p2MenuIdx === 1) ? 1 : 0.45;
+            var p2CamBlend = (p2MenuIdx % 2 === 0) ? 1 : 0.45;
             var fM2 = setupMenuCam(getP2PitSlot(), p2CamBlend, 0, asp2);
             renderSceneView(vSplit ? halfW : 0, 0, vSplit ? (w - halfW) : w, vSplit ? h : halfH, fM2, false);
           } else if (state === "intro") {
@@ -9861,21 +9682,15 @@
   podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
-  if (p1QuickCarBtn) p1QuickCarBtn.addEventListener("click", function () { ensureAudio(); stepP1Car(1); });
   for (var p2b = 0; p2b < p2MainBtns.length; p2b++) {
     p2MainBtns[p2b].addEventListener("click", function () {
       ensureAudio();
       var a2 = this.getAttribute("data-p2a");
       if (a2 === "team") { p2MenuIdx = 0; stepP2TeamColor(1); }
-      else if (a2 === "car") { p2MenuIdx = 1; stepP2Car(1); }
-      else if (a2 === "tire") { p2MenuIdx = 2; stepP2Tire(1); }
-      else { p2MenuIdx = 3; p2Ready = !p2Ready; playTone(p2Ready ? 720 : 480, 0.08, "triangle", 0.05); refreshMainUI(); sendPadTelemetry(true); }
+      else { p2MenuIdx = 1; stepP2Car(1); }
     });
   }
-  if (btnTwoPlayer) btnTwoPlayer.addEventListener("click", function () { ensureAudio(); openQrLobby(); });
-  if (qrRowSplit) qrRowSplit.addEventListener("click", function () { ensureAudio(); career.splitLayout = career.splitLayout === "h" ? "v" : "h"; saveCareer(); updateSplitBodyClasses(); renderQrUI(); });
-  if (qrRowMode) qrRowMode.addEventListener("click", function () { ensureAudio(); career.twoPlayer = !career.twoPlayer; saveCareer(); updateSplitBodyClasses(); renderQrUI(); refreshMainUI(); });
-  if (qrBtnStart) qrBtnStart.addEventListener("click", function () { ensureAudio(); career.twoPlayer = true; saveCareer(); updateSplitBodyClasses(); startRace(false); });
+  if (btnTwoPlayer) btnTwoPlayer.addEventListener("click", function () { ensureAudio(); toggleTwoPlayerMode(); });
   if (qrBtnBack) qrBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
 
   document.addEventListener("keydown", function (e) {
@@ -9888,32 +9703,17 @@
     }
 
     if (uiScreen === "qr") {
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); qrRowIdx = (qrRowIdx + 3) % 4; renderQrUI(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); qrRowIdx = (qrRowIdx + 1) % 4; renderQrUI(); }
-      else if (key === "ArrowLeft" || code === 37 || key === "ArrowRight" || code === 39) {
-        e.preventDefault();
-        if (qrRowIdx === 0) qrRowSplit.click();
-        else if (qrRowIdx === 1) qrRowMode.click();
-        else qrRowIdx = qrRowIdx === 2 ? 3 : 2, renderQrUI();
-      } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
-        e.preventDefault(); ensureAudio();
-        if (qrRowIdx === 0) qrRowSplit.click();
-        else if (qrRowIdx === 1) qrRowMode.click();
-        else if (qrRowIdx === 2) qrBtnStart.click();
-        else qrBtnBack.click();
-      } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
-        e.preventDefault(); qrBtnBack.click();
+      if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
+        e.preventDefault(); ensureAudio(); if (qrBtnBack) qrBtnBack.click();
       }
       return;
     }
 
     if (uiScreen === "main") {
       var curAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
-      var twoPMain = !!career.twoPlayer;
-      var mainCount = twoPMain ? 6 : 5;
-      var qrIdxMain = mainCount - 1;
+      var twoPMain = !!(career.twoPlayer && padConnected);
       if (key === "8" || code === 56 || code === 104) {
-        e.preventDefault(); ensureAudio(); openQrLobby(); return;
+        e.preventDefault(); ensureAudio(); toggleTwoPlayerMode(); return;
       }
       if (twoPMain) {
         if (key === "i" || key === "I") { e.preventDefault(); ensureAudio(); handleP2RemoteEdge("u"); return; }
@@ -9924,26 +9724,23 @@
       }
       if (key === "ArrowUp" || code === 38) {
         e.preventDefault();
-        mainIdx = (mainIdx + mainCount - 1) % mainCount;
+        mainIdx = (mainIdx + 4) % 5;
         if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowDown" || code === 40) {
         e.preventDefault();
-        mainIdx = (mainIdx + 1) % mainCount;
+        mainIdx = (mainIdx + 1) % 5;
         if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
         refreshMainUI();
       } else if (key === "ArrowLeft" || code === 37) {
         if (mainIdx === 0) { e.preventDefault(); stepMainWorld(-1); }
         else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(-1); }
-        else if (twoPMain && mainIdx === 4) { e.preventDefault(); stepP1Car(-1); }
       } else if (key === "ArrowRight" || code === 39) {
         if (mainIdx === 0) { e.preventDefault(); stepMainWorld(1); }
         else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(1); }
-        else if (twoPMain && mainIdx === 4) { e.preventDefault(); stepP1Car(1); }
       } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
         e.preventDefault(); ensureAudio();
-        if (twoPMain && mainIdx === 4 && p1QuickCarBtn) p1QuickCarBtn.click();
-        else if (mainIdx === qrIdxMain && btnTwoPlayer) btnTwoPlayer.click();
+        if (mainIdx === 4 && btnTwoPlayer) btnTwoPlayer.click();
         else if (mainBtns[mainIdx]) mainBtns[mainIdx].click();
       }
       return;
@@ -10166,7 +9963,6 @@
   resize();
   refreshMainUI();
   updateHUD();
-  if (career.twoPlayer) ensurePadHost();
   showScreen("main");
   window.requestAnimationFrame(lastLoop);
 })();
