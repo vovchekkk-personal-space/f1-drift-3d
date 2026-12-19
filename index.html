@@ -1111,6 +1111,52 @@
     flex-direction: column;
     gap: 14px;
   }
+  .settings-card {
+    width: min(1140px, 94vw);
+    padding: 18px 26px;
+    gap: 12px;
+  }
+  .settings-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+  }
+  .settings-col {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .settings-col-title {
+    font-size: clamp(12px, 1.1vw, 15px);
+    font-weight: 900;
+    color: #38bdf8;
+    letter-spacing: 0.05em;
+    padding: 0 4px 2px 4px;
+  }
+  .settings-card .set-row {
+    padding: 9px 14px;
+    font-size: clamp(12px, 1.12vw, 16px);
+  }
+  .mix-bars {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0 6px;
+    vertical-align: middle;
+  }
+  .mix-bars i {
+    display: inline-block;
+    width: 6px;
+    height: 12px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.25);
+  }
+  .mix-bars i.on {
+    background: #facc15;
+  }
+  .mix-bars i.boost {
+    background: #4ade80;
+  }
   .modal-card h2 {
     font-size: clamp(24px, 2.8vw, 38px);
     font-weight: 900;
@@ -1416,10 +1462,10 @@
   </div>
 
   <div class="screen modal-screen" id="settingsScreen">
-    <div class="modal-card">
-      <h2>НАСТРОЙКИ И ГРАФИКА</h2>
+    <div class="modal-card settings-card">
+      <h2>НАСТРОЙКИ И МИКШЕР ЗВУКОВ</h2>
       <div id="settingsRows"></div>
-      <div style="display:flex;justify-content:center;gap:14px;margin-top:6px">
+      <div style="display:flex;justify-content:center;gap:14px;margin-top:4px">
         <button class="cta focused" id="sBtnBack" type="button">СОХРАНИТЬ И НАЗАД</button>
       </div>
     </div>
@@ -1680,7 +1726,8 @@
       gfxQuality: 2,
       aiDifficulty: 1,
       camMode: 0,
-      soundVol: 2
+      soundVol: 2,
+      soundMix: { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 }
     };
   }
 
@@ -1717,6 +1764,10 @@
         } else if (k === "partColors" && savedCareer.partColors) {
           for (var pk in career.partColors) {
             if (typeof savedCareer.partColors[pk] === "number") career.partColors[pk] = savedCareer.partColors[pk];
+          }
+        } else if (k === "soundMix" && savedCareer.soundMix) {
+          for (var mk in career.soundMix) {
+            if (typeof savedCareer.soundMix[mk] === "number") career.soundMix[mk] = Math.max(0, Math.min(6, savedCareer.soundMix[mk]));
           }
         } else if (k === "ownedTracks" && Array.isArray(savedCareer.ownedTracks)) {
           career.ownedTracks = savedCareer.ownedTracks.slice();
@@ -3718,6 +3769,25 @@
 
   var audioCtx = null, engineOsc = null, engineGain = null, musicMuted = false, activeVoices = 0;
   var VOL_LEVELS = [0, 0.4, 1.0, 1.6];
+  var MIX_STEPS = [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5];
+  var MIX_LABELS = ["Выкл", "25%", "50%", "75%", "100%", "125%", "150%"];
+  var SOUND_CHANNELS = [
+    { key: "music", label: "Музыка (Crazy Frog)" },
+    { key: "engine", label: "Двигатель болида" },
+    { key: "skid", label: "Визг шин и дрифт" },
+    { key: "crash", label: "Аварии и взрывы" },
+    { key: "turbo", label: "Турбо (ERS) / Пит" },
+    { key: "crowd", label: "Рёв трибун" },
+    { key: "ui", label: "Щелчки меню и HUD" }
+  ];
+
+  function getSoundMult(cat) {
+    if (musicMuted || career.soundVol === 0) return 0;
+    var master = VOL_LEVELS[career.soundVol];
+    if (!cat) return master;
+    var idx = (career.soundMix && typeof career.soundMix[cat] === "number") ? career.soundMix[cat] : 4;
+    return master * MIX_STEPS[Math.max(0, Math.min(MIX_STEPS.length - 1, idx))];
+  }
   var sfxBuffers = {}, sfxLoading = false;
   var loopAudio = { engLow: null, engMid: null, engHigh: null, skid: null, crowd: null, bgm: null };
   var crowdBoostTimer = 0;
@@ -3788,8 +3858,10 @@
     if (loopAudio.bgm) loopAudio.bgm.gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
   }
 
-  function playSfx(name, vol, rate) {
-    if (musicMuted || career.soundVol === 0 || !audioCtx || activeVoices >= 12) return false;
+  function playSfx(name, vol, rate, cat) {
+    var useCat = cat || (name === "crash" ? "crash" : (name === "boost" ? "turbo" : "ui"));
+    var mult = getSoundMult(useCat);
+    if (mult <= 0 || !audioCtx || activeVoices >= 12) return false;
     var buf = sfxBuffers[name];
     if (!buf) return false;
     var src = audioCtx.createBufferSource();
@@ -3797,7 +3869,7 @@
     activeVoices++;
     src.buffer = buf;
     if (rate) src.playbackRate.value = rate;
-    gain.gain.value = (vol || 0.35) * VOL_LEVELS[career.soundVol];
+    gain.gain.value = (vol || 0.35) * mult;
     src.connect(gain);
     gain.connect(audioCtx.destination);
     src.onended = function () {
@@ -3830,9 +3902,9 @@
     }
   }
 
-  function playTone(freq, dur, type, vol, endFreq) {
-    if (musicMuted || career.soundVol === 0 || !audioCtx || activeVoices >= 12) return;
-    var vMult = VOL_LEVELS[career.soundVol];
+  function playTone(freq, dur, type, vol, endFreq, cat) {
+    var vMult = getSoundMult(cat || "ui");
+    if (vMult <= 0 || !audioCtx || activeVoices >= 12) return;
     var now = audioCtx.currentTime;
     var osc = audioCtx.createOscillator();
     var gain = audioCtx.createGain();
@@ -3853,8 +3925,25 @@
   }
 
   function playPitWrench() {
-    playTone(920, 0.09, "sawtooth", 0.05, 620);
-    setTimeout(function () { playTone(1040, 0.08, "sawtooth", 0.05, 720); }, 110);
+    playTone(920, 0.09, "sawtooth", 0.05, 620, "turbo");
+    setTimeout(function () { playTone(1040, 0.08, "sawtooth", 0.05, 720, "turbo"); }, 110);
+  }
+
+  function playChannelPreview(cat) {
+    if (!audioCtx || getSoundMult(cat) <= 0) return;
+    if (cat === "crash") {
+      if (!playSfx("crash", 0.34, 1.0, "crash")) playTone(105, 0.2, "sawtooth", 0.08, 42, "crash");
+    } else if (cat === "turbo") {
+      if (!playSfx("boost", 0.32, 1.05, "turbo")) playTone(640, 0.16, "triangle", 0.07, 980, "turbo");
+    } else if (cat === "engine") {
+      playTone(95, 0.16, "sawtooth", 0.07, 175, "engine");
+    } else if (cat === "skid") {
+      playTone(1350, 0.12, "sawtooth", 0.04, 1180, "skid");
+    } else if (cat === "crowd") {
+      playTone(320, 0.14, "triangle", 0.06, 420, "crowd");
+    } else if (cat === "ui") {
+      playTone(540, 0.07, "triangle", 0.05, 660, "ui");
+    }
   }
 
   function toggleMusic() {
@@ -4676,25 +4765,48 @@
     resetCareerProgress();
   }
 
-  function renderSettingsUI() {
-    var rows = [
-      { label: "Графика и сглаживание", val: ["Низкая (TV-Эконом)", "Средняя", "Высокая (AA + Туман)", "Ультра (Чёткая)"][career.gfxQuality] },
-      { label: "Сложность ботов AI", val: ["Новичок", "Профи", "Чемпион F1"][career.aiDifficulty] },
-      { label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
-      { label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
-      { label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
-      { label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
-      { label: "Громкость эффектов", val: ["Выкл", "Тихо", "Норма", "Громко"][career.soundVol] },
-      { label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true }
-    ];
-    var html = "";
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      var valHtml = r.action ? r.val : ('◀ ' + r.val + ' ▶');
-      html += '<div class="set-row' + (r.action ? ' danger' : '') + (i === settingsIdx ? ' active' : '') + '" data-si="' + i + '"><span>' + r.label + '</span><span class="set-val">' + valHtml + '</span></div>';
+  function renderMixBars(lvIdx) {
+    var b = '<i class="mix-bars">';
+    for (var i = 1; i < MIX_STEPS.length; i++) {
+      var cls = i <= lvIdx ? (i >= 5 ? "on boost" : "on") : "";
+      b += '<i class="' + cls + '"></i>';
     }
-    settingsRows.innerHTML = html;
-    sBtnBack.classList.toggle("focused", settingsIdx === rows.length);
+    return b + '</i>';
+  }
+
+  function renderSettingsUI() {
+    var baseRows = [
+      { idx: 0, label: "Графика и сглаживание", val: ["Низкая (TV-Эконом)", "Средняя", "Высокая (AA + Туман)", "Ультра (Чёткая)"][career.gfxQuality] },
+      { idx: 1, label: "Сложность ботов AI", val: ["Новичок", "Профи", "Чемпион F1"][career.aiDifficulty] },
+      { idx: 2, label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
+      { idx: 3, label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
+      { idx: 4, label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
+      { idx: 5, label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
+      { idx: 6, label: "Общая громкость", val: ["Выкл", "Тихо", "Норма", "Громко"][career.soundVol] },
+      { idx: 7, label: "Сохранение прогресса", val: resetConfirm ? "ТОЧНО СБРОСИТЬ? (OK ещё раз)" : "СБРОСИТЬ ВСЁ (OK)", action: true }
+    ];
+    if (!career.soundMix) career.soundMix = { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 };
+
+    var leftHtml = '<div class="settings-col"><div class="settings-col-title">⚙ ИГРА, ГРАФИКА И ГРОМКОСТЬ</div>';
+    for (var i = 0; i < baseRows.length; i++) {
+      var r = baseRows[i];
+      var valHtml = r.action ? r.val : ('◀ ' + r.val + ' ▶');
+      leftHtml += '<div class="set-row' + (r.action ? ' danger' : '') + (r.idx === settingsIdx ? ' active' : '') + '" data-si="' + r.idx + '"><span>' + r.label + '</span><span class="set-val">' + valHtml + '</span></div>';
+    }
+    leftHtml += '</div>';
+
+    var rightHtml = '<div class="settings-col"><div class="settings-col-title">🔊 УРОВНИ ЗВУКОВ (ПО КАНАЛАМ)</div>';
+    for (var c = 0; c < SOUND_CHANNELS.length; c++) {
+      var ch = SOUND_CHANNELS[c];
+      var rowIdx = 8 + c;
+      var lv = typeof career.soundMix[ch.key] === "number" ? career.soundMix[ch.key] : 4;
+      var valHtmlM = '◀ ' + renderMixBars(lv) + MIX_LABELS[lv] + ' ▶';
+      rightHtml += '<div class="set-row' + (rowIdx === settingsIdx ? ' active' : '') + '" data-si="' + rowIdx + '"><span>' + ch.label + '</span><span class="set-val">' + valHtmlM + '</span></div>';
+    }
+    rightHtml += '</div>';
+
+    settingsRows.innerHTML = '<div class="settings-cols">' + leftHtml + rightHtml + '</div>';
+    sBtnBack.classList.toggle("focused", settingsIdx === 15);
     var rEls = settingsRows.querySelectorAll(".set-row");
     for (var j = 0; j < rEls.length; j++) {
       rEls[j].addEventListener("click", function () {
@@ -4707,6 +4819,7 @@
   }
 
   function adjustSetting(delta) {
+    var previewCat = "ui";
     if (settingsIdx === 0) { career.gfxQuality = (career.gfxQuality + delta + 4) % 4; resize(); }
     else if (settingsIdx === 1) career.aiDifficulty = (career.aiDifficulty + delta + 3) % 3;
     else if (settingsIdx === 2) career.weatherStart = (career.weatherStart + delta + 3) % 3;
@@ -4714,9 +4827,16 @@
     else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
     else if (settingsIdx === 5) career.camMode = (career.camMode + delta + 3) % 3;
     else if (settingsIdx === 6) career.soundVol = (career.soundVol + delta + 4) % 4;
+    else if (settingsIdx >= 8 && settingsIdx <= 14) {
+      if (!career.soundMix) career.soundMix = { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 };
+      var chObj = SOUND_CHANNELS[settingsIdx - 8];
+      var curV = typeof career.soundMix[chObj.key] === "number" ? career.soundMix[chObj.key] : 4;
+      career.soundMix[chObj.key] = (curV + delta + MIX_STEPS.length) % MIX_STEPS.length;
+      previewCat = chObj.key;
+    }
     saveCareer();
     renderSettingsUI();
-    playTone(500, 0.06, "triangle", 0.04);
+    playChannelPreview(previewCat);
   }
 
   function pickSponsor() {
@@ -4882,8 +5002,8 @@
     spawnSmoke(car.x, car.y + 0.3, car.z, [1.0, 0.38, 0.06], 24, 15.0, 4.5);
     spawnSmoke(car.x, car.y + 0.5, car.z, [0.98, 0.85, 0.18], 14, 12.0, 5.5);
     spawnSmoke(car.x, car.y + 0.4, car.z, [0.18, 0.18, 0.22], 12, 9.0, 3.0);
-    playSfx("crash", 0.55, 0.78);
-    playTone(68, 0.52, "sawtooth", 0.14, 24);
+    playSfx("crash", 0.55, 0.78, "crash");
+    playTone(68, 0.52, "sawtooth", 0.14, 24, "crash");
   }
 
   function resolveWorldCollisions(car, latAfter) {
@@ -4910,8 +5030,8 @@
         detachCarParts(car, rawImp, wnx * rawImp, wnz * rawImp);
         spawnSmoke(car.x, car.y + 0.25, car.z, [1.0, 0.74, 0.22], 7, 6.5);
         camShake = Math.max(camShake, Math.min(0.55, rawImp * 0.015));
-        playSfx("crash", Math.min(0.5, 0.16 + rawImp * 0.01), 0.96);
-        playTone(115, 0.18, "sawtooth", 0.08, 48);
+        playSfx("crash", Math.min(0.5, 0.16 + rawImp * 0.01), 0.96, "crash");
+        playTone(115, 0.18, "sawtooth", 0.08, 48, "crash");
       }
       if (rawImp > 24 && car.spinOutTimer <= 0 && car.wreckTimer <= 0) car.spinOutTimer = 1.45;
       if ((rawImp > 40 || car.hp <= 0) && car.wreckTimer <= 0) {
@@ -5041,7 +5161,7 @@
       if (car.isPlayer && car.lap >= 2 && car.lap <= TOTAL_LAPS) {
         crowdBoostTimer = 3.5;
         showAlert("КРУГ " + car.lap + " / " + TOTAL_LAPS, "#facc15");
-        playTone(660, 0.16, "triangle", 0.06);
+        playTone(660, 0.16, "triangle", 0.06, 0, "turbo");
       }
       if (car.lap > TOTAL_LAPS && !car.finished) {
         car.finished = true;
@@ -5232,7 +5352,7 @@
       if (c.drifting && c.driftCombo > 60) {
         c.speed = Math.min(maxSpd * 1.12, c.speed + 7.5 * drsBonus);
         showAlert("ДРИФТ +" + c.driftCombo + "!", "#facc15");
-        playTone(540, 0.12, "triangle", 0.05);
+        playTone(540, 0.12, "triangle", 0.05, 0, "turbo");
       }
       c.drifting = false;
       c.driftCombo = 0;
@@ -5304,11 +5424,12 @@
     if (fast) {
       raceEarnedBonus += 35;
       showAlert("БЫСТРЫЙ ПИТ + РЕМОНТ! +$35", "#4ade80");
-      playSfx("boost", 0.25, 1.25);
-      playTone(784, 0.22, "triangle", 0.08, 1046);
+      playSfx("boost", 0.25, 1.25, "turbo");
+      playTone(784, 0.22, "triangle", 0.08, 1046, "turbo");
+      showAlert("БЫСТРЫЙ ПИТ + РЕМОНТ! +$35", "#4ade80");
     } else {
       showAlert("ШИНЫ 100% · БОЛИД ОТРЕМОНТИРОВАН!", "#4ade80");
-      playTone(720, 0.2, "triangle", 0.07);
+      playTone(720, 0.2, "triangle", 0.07, 0, "turbo");
     }
   }
 
@@ -5524,8 +5645,8 @@
 
           camShake = Math.max(camShake, Math.min(0.65, baseImp * 0.016));
           spawnSmoke(midX, midY + 0.25, midZ, [1.0, 0.68, 0.16], 10, 9.5);
-          playSfx("crash", Math.min(0.55, 0.22 + relApproach * 0.01), 0.92 + Math.random() * 0.16);
-          playTone(110, 0.22, "sawtooth", 0.09, 42);
+          playSfx("crash", Math.min(0.55, 0.22 + relApproach * 0.01), 0.92 + Math.random() * 0.16, "crash");
+          playTone(110, 0.22, "sawtooth", 0.09, 42, "crash");
 
           var pair = [a, b];
           for (var pi = 0; pi < 2; pi++) {
@@ -5617,8 +5738,8 @@
     podIdx = 0;
     syncPodiumBtns();
     showScreen("podium");
-    playSfx("boost", 0.35, 0.9);
-    playTone(myRank <= 3 ? 523 : 330, 0.25, "triangle", 0.08, myRank <= 3 ? 1046 : 440);
+    playSfx("boost", 0.35, 0.9, "turbo");
+    playTone(myRank <= 3 ? 523 : 330, 0.25, "triangle", 0.08, myRank <= 3 ? 1046 : 440, "turbo");
   }
 
   function syncPodiumBtns() {
@@ -5635,11 +5756,14 @@
       return;
     }
     var now = audioCtx.currentTime;
-    var volMult = VOL_LEVELS[career.soundVol];
+    var musMult = getSoundMult("music");
+    var engMult = getSoundMult("engine");
+    var skidMult = getSoundMult("skid");
+    var crdMult = getSoundMult("crowd");
 
     if (loopAudio.bgm) {
       var bgmGain = (state === "racing" || state === "spectate") ? 0.11 : 0.16;
-      loopAudio.bgm.gain.gain.setTargetAtTime(bgmGain * volMult, now, 0.12);
+      loopAudio.bgm.gain.gain.setTargetAtTime(bgmGain * musMult, now, 0.12);
     }
 
     if ((state === "racing" || state === "spectate") && playerCar) {
@@ -5661,18 +5785,18 @@
         loopAudio.engLow.src.playbackRate.setTargetAtTime(0.85 + spdNorm * 0.4, now, 0.04);
         loopAudio.engMid.src.playbackRate.setTargetAtTime(baseRate, now, 0.04);
         loopAudio.engHigh.src.playbackRate.setTargetAtTime(baseRate * 1.06, now, 0.04);
-        loopAudio.engLow.gain.gain.setTargetAtTime(0.22 * lowW * volMult, now, 0.05);
-        loopAudio.engMid.gain.gain.setTargetAtTime(0.28 * midW * volMult, now, 0.05);
-        loopAudio.engHigh.gain.gain.setTargetAtTime(0.32 * highW * volMult, now, 0.05);
+        loopAudio.engLow.gain.gain.setTargetAtTime(0.22 * lowW * engMult, now, 0.05);
+        loopAudio.engMid.gain.gain.setTargetAtTime(0.28 * midW * engMult, now, 0.05);
+        loopAudio.engHigh.gain.gain.setTargetAtTime(0.32 * highW * engMult, now, 0.05);
       } else if (engineOsc && engineGain) {
         var rpmFreq = 58 + spdNorm * 135 + (focusCar.ersActive ? 24 : 0);
         engineOsc.frequency.setTargetAtTime(rpmFreq, now, 0.05);
-        engineGain.gain.setTargetAtTime(0.022 * volMult, now, 0.06);
+        engineGain.gain.setTargetAtTime(0.022 * engMult, now, 0.06);
       }
 
       if (loopAudio.skid) {
         var slipAmt = Math.min(1, Math.abs(focusCar.driftAngle) * 1.85 + (keys.drift && focusCar.isPlayer && absSpd > 18 ? 0.45 : 0));
-        var skidVol = absSpd > 12 ? slipAmt * (weatherState === "rain" ? 0.16 : 0.28) * volMult : 0;
+        var skidVol = absSpd > 12 ? slipAmt * (weatherState === "rain" ? 0.16 : 0.28) * skidMult : 0;
         loopAudio.skid.src.playbackRate.setTargetAtTime(weatherState === "rain" ? 0.8 : 1.0 + slipAmt * 0.15, now, 0.05);
         loopAudio.skid.gain.gain.setTargetAtTime(skidVol, now, 0.05);
       }
@@ -5680,11 +5804,11 @@
       if (loopAudio.crowd) {
         var nearStand = (focusCar.segIdx >= 40 && focusCar.segIdx <= 80) || (focusCar.segIdx >= 145 && focusCar.segIdx <= 185) || (focusCar.segIdx >= 250 && focusCar.segIdx <= 290) || (focusCar.segIdx >= 400 && focusCar.segIdx <= 440) || (focusCar.segIdx >= 515 && focusCar.segIdx <= 555);
         var crowdVol = (nearStand ? 0.18 : 0.03) + (crowdBoostTimer > 0 ? 0.24 : 0);
-        loopAudio.crowd.gain.gain.setTargetAtTime(crowdVol * volMult, now, 0.18);
+        loopAudio.crowd.gain.gain.setTargetAtTime(crowdVol * crdMult, now, 0.18);
       }
     } else if (state === "podium") {
       silenceRaceAudio();
-      if (loopAudio.crowd) loopAudio.crowd.gain.gain.setTargetAtTime(0.32 * volMult, now, 0.2);
+      if (loopAudio.crowd) loopAudio.crowd.gain.gain.setTargetAtTime(0.32 * crdMult, now, 0.2);
     } else {
       silenceRaceAudio();
     }
@@ -5857,7 +5981,7 @@
       var oPay = 12 * overtakeCombo;
       raceEarnedBonus += oPay;
       showAlert("ОБГОН x" + overtakeCombo + "! +$" + oPay, "#38bdf8");
-      playTone(620 + overtakeCombo * 60, 0.1, "triangle", 0.05);
+      playTone(620 + overtakeCombo * 60, 0.1, "triangle", 0.05, 0, "turbo");
     }
     playerCar._prevMyRank = myRank;
 
@@ -6779,13 +6903,13 @@
     }
 
     if (uiScreen === "settings") {
-      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + 8) % 9; if (settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
-      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % 9; if (settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
-      else if (key === "ArrowLeft" || code === 37) { e.preventDefault(); if (settingsIdx < 7) adjustSetting(-1); else if (settingsIdx === 7 && resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
-      else if (key === "ArrowRight" || code === 39) { e.preventDefault(); if (settingsIdx < 7) adjustSetting(1); else if (settingsIdx === 7 && resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
+      if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + 15) % 16; if (settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
+      else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % 16; if (settingsIdx !== 7) resetConfirm = false; renderSettingsUI(); }
+      else if (key === "ArrowLeft" || code === 37) { e.preventDefault(); if (settingsIdx !== 7 && settingsIdx < 15) adjustSetting(-1); else if (settingsIdx === 7 && resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
+      else if (key === "ArrowRight" || code === 39) { e.preventDefault(); if (settingsIdx !== 7 && settingsIdx < 15) adjustSetting(1); else if (settingsIdx === 7 && resetConfirm) { resetConfirm = false; renderSettingsUI(); } }
       else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
-        if (settingsIdx < 7) adjustSetting(1);
+        if (settingsIdx !== 7 && settingsIdx < 15) adjustSetting(1);
         else if (settingsIdx === 7) confirmOrResetCareer();
         else sBtnBack.click();
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
