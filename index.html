@@ -4064,48 +4064,51 @@
     return true;
   }
 
-  function catmull3(p0, p1, p2, p3, t) {
-    var t2 = t * t, t3 = t2 * t;
-    return [
-      0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
-      0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3),
-      0.5 * ((2 * p1[2]) + (-p0[2] + p2[2]) * t + (2 * p0[2] - 5 * p1[2] + 4 * p2[2] - p3[2]) * t2 + (-p0[2] + 3 * p1[2] - 3 * p2[2] + p3[2]) * t3)
-    ];
-  }
-
   function sampleTrackFromPts(pts) {
-    var raw = [];
     var n = pts.length;
     var subs = 46;
+    var m = n * subs;
+    var rawX = new Float32Array(m), rawZ = new Float32Array(m), rawB = new Float32Array(m);
+    var ri = 0;
     for (var i = 0; i < n; i++) {
       var p0 = pts[(i - 1 + n) % n];
       var p1 = pts[i];
       var p2 = pts[(i + 1) % n];
       var p3 = pts[(i + 2) % n];
-      for (var j = 0; j < subs; j++) raw.push(catmull3(p0, p1, p2, p3, j / subs));
+      var p0x = p0[0], p0z = p0[1], p0b = p0[2];
+      var p1x = p1[0], p1z = p1[1], p1b = p1[2];
+      var p2x = p2[0], p2z = p2[1], p2b = p2[2];
+      var p3x = p3[0], p3z = p3[1], p3b = p3[2];
+      for (var j = 0; j < subs; j++) {
+        var t = j / subs, t2 = t * t, t3 = t2 * t;
+        rawX[ri] = 0.5 * ((2 * p1x) + (-p0x + p2x) * t + (2 * p0x - 5 * p1x + 4 * p2x - p3x) * t2 + (-p0x + 3 * p1x - 3 * p2x + p3x) * t3);
+        rawZ[ri] = 0.5 * ((2 * p1z) + (-p0z + p2z) * t + (2 * p0z - 5 * p1z + 4 * p2z - p3z) * t2 + (-p0z + 3 * p1z - 3 * p2z + p3z) * t3);
+        rawB[ri] = 0.5 * ((2 * p1b) + (-p0b + p2b) * t + (2 * p0b - 5 * p1b + 4 * p2b - p3b) * t2 + (-p0b + 3 * p1b - 3 * p2b + p3b) * t3);
+        ri++;
+      }
     }
-    var m = raw.length;
-    var dists = [0];
+    var dists = new Float32Array(m + 1);
     for (var k = 0; k < m; k++) {
-      var a = raw[k], b = raw[(k + 1) % m];
-      dists.push(dists[k] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+      var kn = (k + 1) % m;
+      var dxk = rawX[kn] - rawX[k], dzk = rawZ[kn] - rawZ[k];
+      dists[k + 1] = dists[k] + Math.sqrt(dxk * dxk + dzk * dzk);
     }
     trackLen = dists[m];
     track = [];
     var segCount = Math.max(600, Math.min(1300, Math.round(trackLen / 3.9)));
+    var lo = 0;
     for (var sIdx = 0; sIdx < segCount; sIdx++) {
       var targetD = (sIdx / segCount) * trackLen;
-      var lo = 0;
       while (lo < m - 1 && dists[lo + 1] < targetD) lo++;
       var segLen = Math.max(0.0001, dists[lo + 1] - dists[lo]);
       var frac = (targetD - dists[lo]) / segLen;
-      var pA = raw[lo], pB = raw[(lo + 1) % m];
+      var loN = (lo + 1) % m;
       track.push({
-        x: pA[0] + (pB[0] - pA[0]) * frac,
-        z: pA[1] + (pB[1] - pA[1]) * frac,
+        x: rawX[lo] + (rawX[loN] - rawX[lo]) * frac,
+        z: rawZ[lo] + (rawZ[loN] - rawZ[lo]) * frac,
         s: targetD,
         tx: 0, tz: -1, nx: 1, nz: 0, curv: 0,
-        rawBank: Math.max(0, pA[2] + (pB[2] - pA[2]) * frac),
+        rawBank: Math.max(0, rawB[lo] + (rawB[loN] - rawB[lo]) * frac),
         bank: 0
       });
     }
@@ -4136,6 +4139,35 @@
     }
   }
 
+  var _trkClearGrid = null, _freshBootTrackIdx = -1;
+  var _trackVer = 0, _builtRoadVer = -1, _builtBarKey = "", _barSegCache = null, _baseStandsData = null, _menuThemeTmr = null, _introFirstFrame = false;
+
+  function buildTrackClearGrid() {
+    var m = track.length;
+    if (!m) { _trkClearGrid = null; return; }
+    var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+    for (var i = 0; i < m; i += 4) {
+      var tx = track[i].x, tz = track[i].z;
+      if (tx < minX) minX = tx;
+      if (tx > maxX) maxX = tx;
+      if (tz < minZ) minZ = tz;
+      if (tz > maxZ) maxZ = tz;
+    }
+    var cell = 64;
+    var cols = Math.max(1, Math.floor((maxX - minX) / cell) + 1);
+    var rows = Math.max(1, Math.floor((maxZ - minZ) / cell) + 1);
+    var cells = new Array(cols * rows);
+    for (var j = 0; j < m; j += 4) {
+      var tp = track[j];
+      var cx = Math.floor((tp.x - minX) / cell);
+      var cz = Math.floor((tp.z - minZ) / cell);
+      var cid = cz * cols + cx;
+      if (!cells[cid]) cells[cid] = [];
+      cells[cid].push(tp.x, tp.z);
+    }
+    _trkClearGrid = { minX: minX, minZ: minZ, cell: cell, cols: cols, rows: rows, cells: cells };
+  }
+
   function buildTrack(circuitIdx) {
     var circ = CIRCUITS[circuitIdx] || CIRCUITS[0];
     TOTAL_LAPS = circ.laps || 3;
@@ -4144,6 +4176,8 @@
       sampleTrackFromPts(generateProceduralPts(circuitIdx, relax));
       if (isTrackValid(track)) break;
     }
+    _trackVer++;
+    buildTrackClearGrid();
   }
 
   function getSurfaceY(tp, lat, segIdx) {
@@ -4238,7 +4272,8 @@
   var program = null;
   var uMvpLoc = null, uModelLoc = null, uColorLoc = null, uEmissiveLoc = null, uLightDirLoc = null, uFogColLoc = null, uFogRangeLoc = null, uTexLoc = null, uUseTexLoc = null, uEnvTexLoc = null, uAlphaLoc = null, uTimeLoc = null, uEnvModeLoc = null, uintIdxExt = null, vaoExt = null;
   var posLoc = -1, normLoc = -1, uvLoc = -1, colLoc = -1;
-  var roadTex = null, solidWhiteTex = null, envLutTex = null;
+  var roadTex = null, solidWhiteTex = null, envLutTex = null, sharedZeroUvBuf = null;
+  var _carMeshSig = ["", ""];
   var lastMesh = null;
 
   var cubeMesh = null, octMesh = null, wheelMesh = null, drsFlapMesh = null, tailMesh = null, highlightRingMesh = null, spherePartMesh = null, podiumBaseMesh = null;
@@ -4492,6 +4527,11 @@
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.activeTexture(gl.TEXTURE0);
     envLutTex = et;
+
+    var zb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, zb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(65536 * 2), gl.STATIC_DRAW);
+    sharedZeroUvBuf = zb;
   }
 
   function fixTriWinding(p, n, idx) {
@@ -4507,14 +4547,10 @@
     }
   }
 
-  function createMesh(positions, normals, uvs, indices, colors, rawCheck) {
+  function createMesh(positions, normals, uvs, indices, colors, rawCheck, noRaw) {
     var isDyn = (rawCheck === "dyn");
     if (rawCheck === true) fixTriWinding(positions, normals, indices);
     var vCnt = positions.length / 3;
-    var uvArr = uvs;
-    if (!uvArr) {
-      uvArr = new Float32Array(vCnt * 2);
-    }
     var colArr = colors;
     if (!colArr) {
       colArr = new Float32Array(positions.length);
@@ -4526,7 +4562,6 @@
     var drawMode = isDyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
     var posArr = positions instanceof Float32Array ? positions : new Float32Array(positions);
     var normArr = normals instanceof Float32Array ? normals : new Float32Array(normals);
-    var uvTyped = uvArr instanceof Float32Array ? uvArr : new Float32Array(uvArr);
 
     var posBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
@@ -4536,9 +4571,19 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
     gl.bufferData(gl.ARRAY_BUFFER, normArr, gl.STATIC_DRAW);
 
-    var uvBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, uvTyped, gl.STATIC_DRAW);
+    var uvBuf = null;
+    var sharedUv = false;
+    var uvArr = uvs;
+    if (!uvArr && !isDyn && vCnt <= 65536 && sharedZeroUvBuf) {
+      uvBuf = sharedZeroUvBuf;
+      sharedUv = true;
+    } else {
+      if (!uvArr) uvArr = new Float32Array(vCnt * 2);
+      var uvTyped = uvArr instanceof Float32Array ? uvArr : new Float32Array(uvArr);
+      uvBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, uvTyped, gl.STATIC_DRAW);
+    }
 
     var colBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
@@ -4572,10 +4617,10 @@
     }
 
     return {
-      posBuf: posBuf, normBuf: normBuf, uvBuf: uvBuf, colBuf: colBuf, idxBuf: idxBuf, vao: vao,
+      posBuf: posBuf, normBuf: normBuf, uvBuf: uvBuf, sharedUv: sharedUv, colBuf: colBuf, idxBuf: idxBuf, vao: vao,
       idxType: useU32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, count: indices.length,
       posArr: isDyn ? posArr : null, colArr: isDyn ? colArr : null,
-      _raw: isDyn ? null : { p: positions, n: normals, u: uvArr, c: colArr, idx: indices }
+      _raw: (isDyn || noRaw) ? null : { p: positions, n: normals, u: uvArr, c: colArr, idx: indices }
     };
   }
 
@@ -4599,14 +4644,14 @@
         p.push(m0 * x + m4 * y + m8 * z + m12, m1 * x + m5 * y + m9 * z + m13, m2 * x + m6 * y + m10 * z + m14);
         var nx = mn[vi], ny = mn[vi + 1], nz = mn[vi + 2];
         var tnx = n0 * nx + n4 * ny + n8 * nz, tny = n1 * nx + n5 * ny + n9 * nz, tnz = n2 * nx + n6 * ny + n10 * nz;
-        var nl = Math.hypot(tnx, tny, tnz) || 1;
+        var nl = Math.sqrt(tnx * tnx + tny * tny + tnz * tnz) || 1;
         n.push(tnx / nl, tny / nl, tnz / nl);
         c.push(mc[vi] * col[0], mc[vi + 1] * col[1], mc[vi + 2] * col[2]);
       }
-      for (var ui = 0; ui < mu.length; ui++) u.push(mu[ui]);
+      if (mu) { for (var ui = 0; ui < mu.length; ui++) u.push(mu[ui]); }
       for (var ii = 0; ii < mi.length; ii++) idx.push(base + mi[ii]);
     }
-    return createMesh(p, n, u, idx, c, false);
+    return createMesh(p, n, u.length ? u : null, idx, c, false);
   }
 
   function disposeMesh(m) {
@@ -4622,7 +4667,9 @@
     if (vaoExt) vaoExt.bindVertexArrayOES(null);
     if (lastMesh === m) lastMesh = null;
     if (m.vao && vaoExt) vaoExt.deleteVertexArrayOES(m.vao);
-    gl.deleteBuffer(m.posBuf); gl.deleteBuffer(m.normBuf); gl.deleteBuffer(m.uvBuf); gl.deleteBuffer(m.colBuf); gl.deleteBuffer(m.idxBuf);
+    gl.deleteBuffer(m.posBuf); gl.deleteBuffer(m.normBuf);
+    if (m.uvBuf && !m.sharedUv) gl.deleteBuffer(m.uvBuf);
+    gl.deleteBuffer(m.colBuf); gl.deleteBuffer(m.idxBuf);
   }
 
   function extractFrustumPlanes(vp) {
@@ -4661,7 +4708,7 @@
     if (indices.length < 2400) {
       return {
         _isChunkGroup: true,
-        chunks: [{ mesh: createMesh(positions, normals, uvs, indices, colors, false), minX: gMinX, minY: gMinY, minZ: gMinZ, maxX: gMaxX, maxY: gMaxY, maxZ: gMaxZ }]
+        chunks: [{ mesh: createMesh(positions, normals, uvs, indices, colors, false, true), minX: gMinX, minY: gMinY, minZ: gMinZ, maxX: gMaxX, maxY: gMaxY, maxZ: gMaxZ }]
       };
     }
     var spanX = Math.max(1, gMaxX - gMinX), spanZ = Math.max(1, gMaxZ - gMinZ);
@@ -4722,7 +4769,7 @@
         cIdx.push(remapIdx[ov]);
       }
       chunks.push({
-        mesh: createMesh(cp, cn, cu, cIdx, cc, false),
+        mesh: createMesh(cp, cn, cu, cIdx, cc, false, true),
         minX: cb.minX, minY: cb.minY, minZ: cb.minZ,
         maxX: cb.maxX, maxY: cb.maxY, maxZ: cb.maxZ
       });
@@ -5390,9 +5437,17 @@
 
   function rebuildPlayerCarMeshes(previewKey, previewIdx, previewModelIdx) {
     if (!gl) return;
+    var pc = career.partColors;
+    var useModel = (typeof previewModelIdx === "number") ? previewModelIdx : (career.carModel || 0);
+    if (!previewKey && pCarCore && pWheelMeshes.length) {
+      var sig0 = useModel + ":" + pc.frontWing + "," + pc.nose + "," + pc.halo + "," + pc.sidepods + "," + pc.engineCover + "," + pc.rearWing + "," + pc.rims;
+      if (_carMeshSig[0] === sig0) return;
+      _carMeshSig[0] = sig0;
+    } else {
+      _carMeshSig[0] = "";
+    }
     disposeMesh(pCarCore); disposeMesh(pCarFw); disposeMesh(pCarRw); disposeMesh(pCarSide); disposeMesh(pCarIntact); disposeMesh(pCarWreck);
     for (var i = 0; i < pWheelMeshes.length; i++) disposeMesh(pWheelMeshes[i]);
-    var pc = career.partColors;
     var sw = PAINT_SWATCHES;
     var pickCol = function (key) {
       var idx = (previewKey === key && typeof previewIdx === "number") ? previewIdx : pc[key];
@@ -5407,7 +5462,6 @@
       rearWing: pickCol("rearWing"),
       accent: pickCol("engineCover")
     };
-    var useModel = (typeof previewModelIdx === "number") ? previewModelIdx : (career.carModel || 0);
     var cm = buildCarPartMeshes(pal, useModel);
     pCarCore = cm.core;
     pCarSide = cm.side;
@@ -5426,15 +5480,22 @@
       previewModelIdx = previewKey;
       previewKey = null;
     }
+    var pc2 = career.p2PartColors || { frontWing: 5, nose: 5, halo: 7, sidepods: 5, engineCover: 9, rearWing: 5, rims: 5 };
+    var mUse = (typeof previewModelIdx === "number") ? previewModelIdx : ((career.ownedCars && career.ownedCars.indexOf(career.p2CarModel) >= 0) ? career.p2CarModel : 0);
+    if (!previewKey && p2CarCore && p2WheelMeshes.length) {
+      var sig1 = mUse + ":" + (pc2.frontWing || 0) + "," + (pc2.nose || 0) + "," + (pc2.halo || 0) + "," + (pc2.sidepods || 0) + "," + (pc2.engineCover || 0) + "," + (pc2.rearWing || 0) + "," + (pc2.rims || 0);
+      if (_carMeshSig[1] === sig1) return;
+      _carMeshSig[1] = sig1;
+    } else {
+      _carMeshSig[1] = "";
+    }
     disposeMesh(p2CarCore); disposeMesh(p2CarFw); disposeMesh(p2CarRw); disposeMesh(p2CarSide); disposeMesh(p2CarIntact); disposeMesh(p2CarWreck);
     for (var i = 0; i < p2WheelMeshes.length; i++) disposeMesh(p2WheelMeshes[i]);
-    var pc2 = career.p2PartColors || { frontWing: 5, nose: 5, halo: 7, sidepods: 5, engineCover: 9, rearWing: 5, rims: 5 };
     var sw = PAINT_SWATCHES;
     var pickCol2 = function (key) {
       var idx = (previewKey === key && typeof previewIdx === "number") ? previewIdx : (pc2[key] || 0);
       return sw[idx % sw.length].col;
     };
-    var mUse = (typeof previewModelIdx === "number") ? previewModelIdx : ((career.ownedCars && career.ownedCars.indexOf(career.p2CarModel) >= 0) ? career.p2CarModel : 0);
     var cm = buildCarPartMeshes({
       frontWing: pickCol2("frontWing"),
       nose: pickCol2("nose"),
@@ -5557,20 +5618,23 @@
     var m0 = _mBuf[0], m1 = _mBuf[1], m2 = _mBuf[2], m4 = _mBuf[4], m5 = _mBuf[5], m6 = _mBuf[6], m8 = _mBuf[8], m9 = _mBuf[9], m10 = _mBuf[10], m12 = _mBuf[12], m13 = _mBuf[13], m14 = _mBuf[14];
     var n0 = _nBuf[0], n1 = _nBuf[1], n2 = _nBuf[2], n4 = _nBuf[4], n5 = _nBuf[5], n6 = _nBuf[6], n8 = _nBuf[8], n9 = _nBuf[9], n10 = _nBuf[10];
     var mp = srcMesh._raw.p, mn = srcMesh._raw.n, mu = srcMesh._raw.u, mi = srcMesh._raw.idx;
+    var cr = col[0], cg = col[1], cb = col[2];
     for (var vi = 0; vi < mp.length; vi += 3) {
       var vx = mp[vi], vy = mp[vi + 1], vz = mp[vi + 2];
       p.push(m0 * vx + m4 * vy + m8 * vz + m12, m1 * vx + m5 * vy + m9 * vz + m13, m2 * vx + m6 * vy + m10 * vz + m14);
       var nx = mn[vi], ny = mn[vi + 1], nz = mn[vi + 2];
       var tnx = n0 * nx + n4 * ny + n8 * nz, tny = n1 * nx + n5 * ny + n9 * nz, tnz = n2 * nx + n6 * ny + n10 * nz;
-      var nl = Math.hypot(tnx, tny, tnz) || 1;
+      var nl = Math.sqrt(tnx * tnx + tny * tny + tnz * tnz) || 1;
       n.push(tnx / nl, tny / nl, tnz / nl);
-      c.push(col[0], col[1], col[2]);
+      c.push(cr, cg, cb);
     }
-    var uvNeed = (mp.length / 3) * 2;
-    if (mu && mu.length >= uvNeed) {
-      for (var ui = 0; ui < uvNeed; ui++) u.push(mu[ui]);
-    } else {
-      for (var ui2 = 0; ui2 < uvNeed; ui2++) u.push(0);
+    if (u) {
+      var uvNeed = (mp.length / 3) * 2;
+      if (mu && mu.length >= uvNeed) {
+        for (var ui = 0; ui < uvNeed; ui++) u.push(mu[ui]);
+      } else {
+        for (var ui2 = 0; ui2 < uvNeed; ui2++) u.push(0);
+      }
     }
     for (var ii = 0; ii < mi.length; ii++) idx.push(base + mi[ii]);
   }
@@ -5579,10 +5643,9 @@
     pushShapeTo(cubeMesh, p, n, u, idx, c, cx, cy, cz, 0, ry, 0, sx, sy, sz, col);
   }
 
-  function buildTrackMeshes() {
+  function buildTrackBaseMeshes() {
     disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(pitStripMesh); disposeMesh(parkLotMesh);
-    disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh); disposeMesh(barriersMesh);
-    disposeMesh(envSolidMesh); disposeMesh(envFarMesh); disposeMesh(envShaderMesh); disposeMesh(envWaterMesh); disposeMesh(envGlowMesh);
+    disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh);
     for (var tc = 0; tc < teamCrewLeft.length; tc++) { disposeMesh(teamCrewLeft[tc]); disposeMesh(teamCrewRight[tc]); }
     teamCrewLeft = []; teamCrewRight = [];
     standColliders = [];
@@ -5592,7 +5655,7 @@
     var crp = [], crn = [], cridx = [];
     var cwp = [], cwn = [], cwidx = [];
     var pp = [], pn = [], pu = [], pidx = [];
-    var psp = [], psn = [], psu = [], psIdx = [], psc = [];
+    var psp = [], psn = [], psIdx = [], psc = [];
     var pkP = [], pkN = [], pkIdx = [];
 
     var m = track.length;
@@ -5643,7 +5706,7 @@
           b.x + b.nx * (ROAD_HALF + 8.65), 0.042, b.z + b.nz * (ROAD_HALF + 8.65), 0, 1, 0, [1, 1, 1]);
         if (i % 3 === 0) {
           var chevAng = Math.atan2(-a.tx, -a.tz);
-          pushBoxTo(psp, psn, psu, psIdx, psc, a.x + a.nx * (ROAD_HALF + 5.2), 0.048, a.z + a.nz * (ROAD_HALF + 5.2), chevAng, 2.2, 0.02, 0.7, [1, 1, 1]);
+          pushBoxTo(psp, psn, null, psIdx, psc, a.x + a.nx * (ROAD_HALF + 5.2), 0.048, a.z + a.nz * (ROAD_HALF + 5.2), chevAng, 2.2, 0.02, 0.7, [1, 1, 1]);
         }
       }
 
@@ -5660,17 +5723,9 @@
     grassMesh = buildSpatialChunks(gp, gn, null, gidx, null, true, 3);
     curbRedMesh = buildSpatialChunks(crp, crn, null, cridx, null, true, 3);
     curbWhiteMesh = buildSpatialChunks(cwp, cwn, null, cwidx, null, true, 3);
-    pitMesh = createMesh(pp, pn, pu, pidx, null, true);
-    pitStripMesh = createMesh(psp, psn, psu, psIdx, psc, false);
-    parkLotMesh = createMesh(pkP, pkN, null, pkIdx, null, true);
-
-    var barP = [], barN = [], barI = [], barC = [];
-    var barSpace = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "space");
-    var barQuantum = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "quantum");
-    var barDunes = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "dunes");
-    var barOcean = (CIRCUITS[previewWorldIdx] && CIRCUITS[previewWorldIdx].id === "ocean");
-    var barColA = barSpace ? [0.16, 0.78, 0.98] : (barQuantum ? [0.20, 0.94, 0.80] : (barOcean ? [0.10, 0.88, 0.92] : (barDunes ? [0.92, 0.44, 0.14] : [0.88, 0.22, 0.22])));
-    var barColB = barSpace ? [0.16, 0.22, 0.30] : (barQuantum ? [0.46, 0.18, 0.84] : (barOcean ? [0.08, 0.22, 0.34] : (barDunes ? [0.96, 0.96, 0.98] : [0.92, 0.94, 0.97])));
+    pitMesh = createMesh(pp, pn, pu, pidx, null, true, true);
+    pitStripMesh = createMesh(psp, psn, null, psIdx, psc, false, true);
+    parkLotMesh = createMesh(pkP, pkN, null, pkIdx, null, true, true);
 
     var barSegHit = function (ax, az, bx, bz, cx, cz, dx, dz) {
       var rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz;
@@ -5683,6 +5738,7 @@
       return null;
     };
 
+    _barSegCache = [];
     var buildBarrierRail = function (sideSign) {
       var pts = [];
       for (var i = 0; i < m; i += 2) {
@@ -5697,9 +5753,12 @@
         var maxWin = Math.min(90, Math.floor(plen * 0.25));
         for (var bi = 0; bi < plen && !changed; bi++) {
           var pa = pts[bi], pb = pts[(bi + 1) % plen];
+          var aMinX = pa.x < pb.x ? pa.x : pb.x, aMaxX = pa.x > pb.x ? pa.x : pb.x;
+          var aMinZ = pa.z < pb.z ? pa.z : pb.z, aMaxZ = pa.z > pb.z ? pa.z : pb.z;
           for (var off = 2; off <= maxWin; off++) {
             var bj = (bi + off) % plen;
             var pc = pts[bj], pd = pts[(bj + 1) % plen];
+            if ((pc.x < aMinX && pd.x < aMinX) || (pc.x > aMaxX && pd.x > aMaxX) || (pc.z < aMinZ && pd.z < aMinZ) || (pc.z > aMaxZ && pd.z > aMaxZ)) continue;
             var hit = barSegHit(pa.x, pa.z, pb.x, pb.z, pc.x, pc.z, pd.x, pd.z);
             if (hit) {
               var nextPts = [];
@@ -5731,11 +5790,11 @@
       var inPts = [], outPts = [];
       for (var vi = 0; vi < rLen; vi++) {
         var vp0 = clean[(vi - 1 + rLen) % rLen], vp1 = clean[vi], vp2 = clean[(vi + 1) % rLen];
-        var dx0 = vp1.x - vp0.x, dz0 = vp1.z - vp0.z, l0 = Math.hypot(dx0, dz0) || 1;
-        var dx1 = vp2.x - vp1.x, dz1 = vp2.z - vp1.z, l1 = Math.hypot(dx1, dz1) || 1;
+        var dx0 = vp1.x - vp0.x, dz0 = vp1.z - vp0.z, l0 = Math.sqrt(dx0 * dx0 + dz0 * dz0) || 1;
+        var dx1 = vp2.x - vp1.x, dz1 = vp2.z - vp1.z, l1 = Math.sqrt(dx1 * dx1 + dz1 * dz1) || 1;
         var n0x = -dz0 / l0, n0z = dx0 / l0;
         var n1x = -dz1 / l1, n1z = dx1 / l1;
-        var bx = n0x + n1x, bz = n0z + n1z, bl = Math.hypot(bx, bz);
+        var bx = n0x + n1x, bz = n0z + n1z, bl = Math.sqrt(bx * bx + bz * bz);
         var bnx = bl > 1e-4 ? bx / bl : n0x;
         var bnz = bl > 1e-4 ? bz / bl : n0z;
         var dotN = bnx * n0x + bnz * n0z;
@@ -5747,53 +5806,52 @@
       for (var ei = 0; ei < rLen; ei++) {
         var eNext = (ei + 1) % rLen;
         var ai = inPts[ei], ao = outPts[ei], biPt = inPts[eNext], boPt = outPts[eNext];
-        var eLen = Math.hypot(clean[eNext].x - clean[ei].x, clean[eNext].z - clean[ei].z);
-        var subs = Math.max(1, Math.round(eLen / 8.0));
         var edx = clean[eNext].x - clean[ei].x, edz = clean[eNext].z - clean[ei].z;
-        var elInv = 1 / (Math.hypot(edx, edz) || 1);
+        var eLen = Math.sqrt(edx * edx + edz * edz);
+        var subs = Math.max(1, Math.round(eLen / 8.0));
+        var elInv = 1 / (eLen || 1);
         var fnx = -edz * elInv, fnz = edx * elInv;
         if (fnx * (ao.x - ai.x) + fnz * (ao.z - ai.z) < 0) { fnx = -fnx; fnz = -fnz; }
         for (var si = 0; si < subs; si++) {
           var t0 = si / subs, t1 = (si + 1) / subs;
-          var p0ix = ai.x + (biPt.x - ai.x) * t0, p0iz = ai.z + (biPt.z - ai.z) * t0;
-          var p0ox = ao.x + (boPt.x - ao.x) * t0, p0oz = ao.z + (boPt.z - ao.z) * t0;
-          var p1ix = ai.x + (biPt.x - ai.x) * t1, p1iz = ai.z + (biPt.z - ai.z) * t1;
-          var p1ox = ao.x + (boPt.x - ao.x) * t1, p1oz = ao.z + (boPt.z - ao.z) * t1;
           var segMidS = arcS + eLen * (t0 + t1) * 0.5;
-          var bCol = (Math.floor(segMidS / 8.0) % 2 === 0) ? barColA : barColB;
-          pushQuadN(barP, barN, null, barI, barC, p0ix, 1.1, p0iz, p0ox, 1.1, p0oz, p1ox, 1.1, p1oz, p1ix, 1.1, p1iz, 0, 1, 0, bCol);
-          pushQuadN(barP, barN, null, barI, barC, p0ix, 0, p0iz, p0ix, 1.1, p0iz, p1ix, 1.1, p1iz, p1ix, 0, p1iz, -fnx, 0, -fnz, bCol);
-          pushQuadN(barP, barN, null, barI, barC, p0ox, 0, p0oz, p1ox, 0, p1oz, p1ox, 1.1, p1oz, p0ox, 1.1, p0oz, fnx, 0, fnz, bCol);
+          _barSegCache.push(
+            ai.x + (biPt.x - ai.x) * t0, ai.z + (biPt.z - ai.z) * t0,
+            ao.x + (boPt.x - ao.x) * t0, ao.z + (boPt.z - ao.z) * t0,
+            ai.x + (biPt.x - ai.x) * t1, ai.z + (biPt.z - ai.z) * t1,
+            ao.x + (boPt.x - ao.x) * t1, ao.z + (boPt.z - ao.z) * t1,
+            fnx, fnz,
+            (Math.floor(segMidS / 8.0) % 2 === 0) ? 1 : 0
+          );
         }
         arcS += eLen;
       }
     };
     buildBarrierRail(-1);
     buildBarrierRail(1);
-    barriersMesh = buildSpatialChunks(barP, barN, null, barI, barC, true, 3);
 
-    var stP = [], stN = [], stU = [], stI = [], stC = [];
-    var crAP = [], crAN = [], crAU = [], crAI = [], crAC = [];
-    var crBP = [], crBN = [], crBU = [], crBI = [], crBC = [];
-    var lpP = [], lpN = [], lpU = [], lpI = [], lpC = [];
-    var lbP = [], lbN = [], lbU = [], lbI = [], lbC = [];
+    var stP = [], stN = [], stI = [], stC = [];
+    var crAP = [], crAN = [], crAI = [], crAC = [];
+    var crBP = [], crBN = [], crBI = [], crBC = [];
+    var lpP = [], lpN = [], lpI = [], lpC = [];
+    var lbP = [], lbN = [], lbI = [], lbC = [];
 
     var ft = track[FINISH_IDX];
     var fRy = Math.atan2(-ft.tx, -ft.tz);
-    pushBoxTo(stP, stN, stU, stI, stC, ft.x - ft.nx * 8.4, 2.5, ft.z - ft.nz * 8.4, fRy, 0.5, 5.0, 0.5, [0.22, 0.26, 0.34]);
-    pushBoxTo(stP, stN, stU, stI, stC, ft.x + ft.nx * 8.4, 2.5, ft.z + ft.nz * 8.4, fRy, 0.5, 5.0, 0.5, [0.22, 0.26, 0.34]);
-    pushBoxTo(stP, stN, stU, stI, stC, ft.x, 5.0, ft.z, fRy, 17.5, 1.0, 0.8, [0.88, 0.14, 0.16]);
+    pushBoxTo(stP, stN, null, stI, stC, ft.x - ft.nx * 8.4, 2.5, ft.z - ft.nz * 8.4, fRy, 0.5, 5.0, 0.5, [0.22, 0.26, 0.34]);
+    pushBoxTo(stP, stN, null, stI, stC, ft.x + ft.nx * 8.4, 2.5, ft.z + ft.nz * 8.4, fRy, 0.5, 5.0, 0.5, [0.22, 0.26, 0.34]);
+    pushBoxTo(stP, stN, null, stI, stC, ft.x, 5.0, ft.z, fRy, 17.5, 1.0, 0.8, [0.88, 0.14, 0.16]);
 
     for (var ch = 0; ch < 10; ch++) {
       for (var cr = 0; cr < 2; cr++) {
         var latC = -ROAD_HALF + 0.76 + ch * 1.52;
         var fwdC = (cr - 0.5) * 1.25;
         var colC = ((ch + cr) % 2 === 0) ? [0.98, 0.98, 1.0] : [0.06, 0.07, 0.10];
-        pushBoxTo(stP, stN, stU, stI, stC, ft.x + ft.nx * latC + ft.tx * fwdC, 0.03, ft.z + ft.nz * latC + ft.tz * fwdC, fRy, 1.52, 0.03, 1.25, colC);
+        pushBoxTo(stP, stN, null, stI, stC, ft.x + ft.nx * latC + ft.tx * fwdC, 0.03, ft.z + ft.nz * latC + ft.tz * fwdC, fRy, 1.52, 0.03, 1.25, colC);
       }
     }
 
-    pushBoxTo(stP, stN, stU, stI, stC, track[54].x + track[54].nx * 20.4, 2.0, track[54].z + track[54].nz * 20.4, fRy, 4.4, 4.0, 265, [0.16, 0.21, 0.29]);
+    pushBoxTo(stP, stN, null, stI, stC, track[54].x + track[54].nx * 20.4, 2.0, track[54].z + track[54].nz * 20.4, fRy, 4.4, 4.0, 265, [0.16, 0.21, 0.29]);
 
     for (var pbi = 0; pbi < PIT_BOX_SEGS.length; pbi++) {
       var pbTp = track[PIT_BOX_SEGS[pbi]];
@@ -5803,26 +5861,26 @@
       var boxCenterLat = ROAD_HALF + 5.1;
       var bx = pbTp.x + pbTp.nx * boxCenterLat, bz = pbTp.z + pbTp.nz * boxCenterLat;
 
-      pushBoxTo(stP, stN, stU, stI, stC, bx, 0.035, bz, pbRy, 3.6, 0.02, 7.6, [0.13, 0.16, 0.22]);
-      pushBoxTo(stP, stN, stU, stI, stC, bx - pbTp.nx * 1.85, 0.045, bz - pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
-      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.85, 0.045, bz + pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
-      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.tx * 3.8, 0.05, bz + pbTp.tz * 3.8, pbRy, 3.9, 0.035, 0.4, boxCol);
-      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 3.6, 2.2, bz + pbTp.nz * 3.6, pbRy, 0.35, 4.4, 0.35, [0.28, 0.32, 0.40]);
-      pushBoxTo(stP, stN, stU, stI, stC, bx + pbTp.nx * 1.2, 4.2, bz + pbTp.nz * 1.2, pbRy, 5.2, 0.45, 0.55, boxCol);
+      pushBoxTo(stP, stN, null, stI, stC, bx, 0.035, bz, pbRy, 3.6, 0.02, 7.6, [0.13, 0.16, 0.22]);
+      pushBoxTo(stP, stN, null, stI, stC, bx - pbTp.nx * 1.85, 0.045, bz - pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
+      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.nx * 1.85, 0.045, bz + pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
+      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.tx * 3.8, 0.05, bz + pbTp.tz * 3.8, pbRy, 3.9, 0.035, 0.4, boxCol);
+      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.nx * 3.6, 2.2, bz + pbTp.nz * 3.6, pbRy, 0.35, 4.4, 0.35, [0.28, 0.32, 0.40]);
+      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.nx * 1.2, 4.2, bz + pbTp.nz * 1.2, pbRy, 5.2, 0.45, 0.55, boxCol);
 
-      var clP = [], clN = [], clU = [], clI = [], clC = [];
-      var crP = [], crN = [], crU = [], crI = [], crC = [];
+      var clP = [], clN = [], clI = [], clC = [];
+      var crP = [], crN = [], crI = [], crC = [];
       for (var mi = 0; mi < 3; mi++) {
         var mFwd = (mi - 1) * 1.5;
         var mxL = bx - pbTp.nx * 2.3 + pbTp.tx * mFwd, mzL = bz - pbTp.nz * 2.3 + pbTp.tz * mFwd;
-        pushBoxTo(clP, clN, clU, clI, clC, mxL, 0.55, mzL, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
-        pushBoxTo(clP, clN, clU, clI, clC, mxL, 1.18, mzL, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
+        pushBoxTo(clP, clN, null, clI, clC, mxL, 0.55, mzL, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
+        pushBoxTo(clP, clN, null, clI, clC, mxL, 1.18, mzL, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
         var mxR = bx + pbTp.nx * 2.3 + pbTp.tx * mFwd, mzR = bz + pbTp.nz * 2.3 + pbTp.tz * mFwd;
-        pushBoxTo(crP, crN, crU, crI, crC, mxR, 0.55, mzR, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
-        pushBoxTo(crP, crN, crU, crI, crC, mxR, 1.18, mzR, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
+        pushBoxTo(crP, crN, null, crI, crC, mxR, 0.55, mzR, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
+        pushBoxTo(crP, crN, null, crI, crC, mxR, 1.18, mzR, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
       }
-      teamCrewLeft.push(createMesh(clP, clN, clU, clI, clC, false));
-      teamCrewRight.push(createMesh(crP, crN, crU, crI, crC, false));
+      teamCrewLeft.push(createMesh(clP, clN, null, clI, clC, false, true));
+      teamCrewRight.push(createMesh(crP, crN, null, crI, crC, false, true));
     }
 
     var standConfigs = [
@@ -5841,15 +5899,15 @@
       var dFx = -Math.sin(pkRy), dFz = -Math.cos(pkRy);
       var dRx = -dFz, dRz = dFx;
       var pkX = pkTp.x + pkTp.nx * PARK_LAT, pkZ = pkTp.z + pkTp.nz * PARK_LAT;
-      pushBoxTo(stP, stN, stU, stI, stC, pkX - dRx * 1.9, 0.04, pkZ - dRz * 1.9, pkRy, 0.16, 0.03, 5.4, [0.96, 0.82, 0.18]);
-      pushBoxTo(stP, stN, stU, stI, stC, pkX + dRx * 1.9, 0.04, pkZ + dRz * 1.9, pkRy, 0.16, 0.03, 5.4, [0.96, 0.82, 0.18]);
-      pushBoxTo(stP, stN, stU, stI, stC, pkX + dFx * 2.7, 0.04, pkZ + dFz * 2.7, pkRy, 3.9, 0.03, 0.18, [0.96, 0.82, 0.18]);
+      pushBoxTo(stP, stN, null, stI, stC, pkX - dRx * 1.9, 0.04, pkZ - dRz * 1.9, pkRy, 0.16, 0.03, 5.4, [0.96, 0.82, 0.18]);
+      pushBoxTo(stP, stN, null, stI, stC, pkX + dRx * 1.9, 0.04, pkZ + dRz * 1.9, pkRy, 0.16, 0.03, 5.4, [0.96, 0.82, 0.18]);
+      pushBoxTo(stP, stN, null, stI, stC, pkX + dFx * 2.7, 0.04, pkZ + dFz * 2.7, pkRy, 3.9, 0.03, 0.18, [0.96, 0.82, 0.18]);
     }
     var pfTp = track[78];
     var pfRy = Math.atan2(-pfTp.tx, -pfTp.tz);
-    pushBoxTo(stP, stN, stU, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 14.2), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 14.2), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
-    pushBoxTo(stP, stN, stU, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 2.0), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 2.0), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
-    pushBoxTo(stP, stN, stU, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 8.1), 2.8, pfTp.z - pfTp.nz * (ROAD_HALF + 8.1), pfRy, 12.6, 0.55, 0.45, [0.14, 0.65, 0.96]);
+    pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 14.2), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 14.2), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
+    pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 2.0), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 2.0), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
+    pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 8.1), 2.8, pfTp.z - pfTp.nz * (ROAD_HALF + 8.1), pfRy, 12.6, 0.55, 0.45, [0.14, 0.65, 0.96]);
 
     for (var sci = 0; sci < standConfigs.length; sci++) {
       var sc = standConfigs[sci];
@@ -5871,7 +5929,7 @@
 
       for (var tier = 0; tier < 3; tier++) {
         var tOff = sc.side * (tier * 1.45);
-        pushBoxTo(stP, stN, stU, stI, stC, sx + sTp.nx * tOff, baseY + 0.55 + tier * 0.95, sz + sTp.nz * tOff, ry, 1.5, 1.1, sc.len, [0.24 - tier * 0.02, 0.29 - tier * 0.02, 0.38 - tier * 0.02]);
+        pushBoxTo(stP, stN, null, stI, stC, sx + sTp.nx * tOff, baseY + 0.55 + tier * 0.95, sz + sTp.nz * tOff, ry, 1.5, 1.1, sc.len, [0.24 - tier * 0.02, 0.29 - tier * 0.02, 0.38 - tier * 0.02]);
         var fanCount = Math.floor(sc.len / 2.4);
         for (var fi = 0; fi < fanCount; fi++) {
           var dzOff = (fi - (fanCount - 1) * 0.5) * 2.2;
@@ -5880,51 +5938,104 @@
           var fyPos = baseY + 1.38 + tier * 0.95;
           var jCol = crowdColors[(fi + tier * 3 + sci) % crowdColors.length];
           var even = (fi + tier) % 2 === 0;
-          var cp = even ? crAP : crBP, cn = even ? crAN : crBN, cu = even ? crAU : crBU, ci = even ? crAI : crBI, cc = even ? crAC : crBC;
-          pushBoxTo(cp, cn, cu, ci, cc, fxPos, fyPos, fzPos, ry, 0.44, 0.52, 0.34, jCol);
-          pushBoxTo(cp, cn, cu, ci, cc, fxPos, fyPos + 0.40, fzPos, ry, 0.30, 0.30, 0.30, [0.96, 0.82, 0.68]);
+          var cp = even ? crAP : crBP, cn = even ? crAN : crBN, ci = even ? crAI : crBI, cc = even ? crAC : crBC;
+          pushBoxTo(cp, cn, null, ci, cc, fxPos, fyPos, fzPos, ry, 0.44, 0.52, 0.34, jCol);
+          pushBoxTo(cp, cn, null, ci, cc, fxPos, fyPos + 0.40, fzPos, ry, 0.30, 0.30, 0.30, [0.96, 0.82, 0.68]);
         }
       }
       var roofOff = sc.side * 1.8;
-      pushBoxTo(stP, stN, stU, stI, stC, sx + sTp.nx * roofOff, baseY + 5.1, sz + sTp.nz * roofOff, ry, 5.4, 0.35, sc.len + 1.0, [0.18, 0.24, 0.34]);
-      pushBoxTo(stP, stN, stU, stI, stC, sx - sTp.nx * (sc.side * 0.8), baseY + 4.95, sz - sTp.nz * (sc.side * 0.8), ry, 0.22, 0.45, sc.len + 0.6, sc.bannerCol);
+      pushBoxTo(stP, stN, null, stI, stC, sx + sTp.nx * roofOff, baseY + 5.1, sz + sTp.nz * roofOff, ry, 5.4, 0.35, sc.len + 1.0, [0.18, 0.24, 0.34]);
+      pushBoxTo(stP, stN, null, stI, stC, sx - sTp.nx * (sc.side * 0.8), baseY + 4.95, sz - sTp.nz * (sc.side * 0.8), ry, 0.22, 0.45, sc.len + 0.6, sc.bannerCol);
     }
 
     for (var gi = 0; gi < 20; gi++) {
       var lTp = track[(gi * 32) % m];
       var ly = Math.max(0, Math.abs(Math.sin(lTp.bank)) * 8.85 - Math.sin(lTp.bank) * 9.5);
       var lx = lTp.x - lTp.nx * 13.5, lz = lTp.z - lTp.nz * 13.5;
-      pushBoxTo(lpP, lpN, lpU, lpI, lpC, lx, ly + 3.2, lz, 0, 0.25, 6.4, 0.25, [0.46, 0.52, 0.62]);
-      pushBoxTo(lbP, lbN, lbU, lbI, lbC, lx, ly + 6.5, lz, 0, 1.2, 0.4, 1.2, [0.98, 0.94, 0.72]);
+      pushBoxTo(lpP, lpN, null, lpI, lpC, lx, ly + 3.2, lz, 0, 0.25, 6.4, 0.25, [0.46, 0.52, 0.62]);
+      pushBoxTo(lbP, lbN, null, lbI, lbC, lx, ly + 6.5, lz, 0, 1.2, 0.4, 1.2, [0.98, 0.94, 0.72]);
     }
 
     standsMesh = null;
-    crowdMeshA = buildSpatialChunks(crAP, crAN, crAU, crAI, crAC, false, 2);
-    crowdMeshB = buildSpatialChunks(crBP, crBN, crBU, crBI, crBC, false, 2);
+    crowdMeshA = buildSpatialChunks(crAP, crAN, null, crAI, crAC, false, 2);
+    crowdMeshB = buildSpatialChunks(crBP, crBN, null, crBI, crBC, false, 2);
     lightsPolesMesh = null;
-    lightsBulbsMesh = createMesh(lbP, lbN, lbU, lbI, lbC, false);
+    lightsBulbsMesh = createMesh(lbP, lbN, null, lbI, lbC, false, true);
 
-    var eSP = [], eSN = [], eSU = [], eSI = [], eSC = [];
-    var appendArr = function (dP, dN, dU, dI, dC, sP, sN, sU, sI, sC) {
-      if (!sI || !sI.length) return;
-      var base = (dP.length / 3) | 0;
-      for (var ai = 0; ai < sP.length; ai++) { dP.push(sP[ai]); dN.push(sN[ai]); dC.push(sC[ai]); }
-      for (var au = 0; au < sU.length; au++) dU.push(sU[au]);
-      for (var ax = 0; ax < sI.length; ax++) dI.push(base + sI[ax]);
-    };
-    appendArr(eSP, eSN, eSU, eSI, eSC, stP, stN, stU, stI, stC);
-    appendArr(eSP, eSN, eSU, eSI, eSC, lpP, lpN, lpU, lpI, lpC);
-    var eFP = [], eFN = [], eFU = [], eFI = [], eFC = [];
-    var eShP = [], eShN = [], eShU = [], eShI = [], eShC = [];
-    var eWP = [], eWN = [], eWU = [], eWI = [], eWC = [];
-    var eGP = [], eGN = [], eGU = [], eGI = [], eGC = [];
+    var baseS = (stP.length / 3) | 0;
+    for (var ai = 0; ai < lpP.length; ai++) { stP.push(lpP[ai]); stN.push(lpN[ai]); stC.push(lpC[ai]); }
+    for (var ax = 0; ax < lpI.length; ax++) stI.push(baseS + lpI[ax]);
+    _baseStandsData = { p: stP, n: stN, i: stI, c: stC };
+    _builtRoadVer = _trackVer;
+    _builtBarKey = "";
+  }
+
+  function buildTrackBarriers() {
+    if (!_barSegCache) return;
+    var cid = CIRCUITS[previewWorldIdx] ? CIRCUITS[previewWorldIdx].id : "sunny";
+    var barKey = (cid === "space" || cid === "quantum" || cid === "ocean" || cid === "dunes") ? cid : "std";
+    if (barriersMesh && _builtBarKey === barKey) return;
+    disposeMesh(barriersMesh);
+    var barColA = barKey === "space" ? [0.16, 0.78, 0.98] : (barKey === "quantum" ? [0.20, 0.94, 0.80] : (barKey === "ocean" ? [0.10, 0.88, 0.92] : (barKey === "dunes" ? [0.92, 0.44, 0.14] : [0.88, 0.22, 0.22])));
+    var barColB = barKey === "space" ? [0.16, 0.22, 0.30] : (barKey === "quantum" ? [0.46, 0.18, 0.84] : (barKey === "ocean" ? [0.08, 0.22, 0.34] : (barKey === "dunes" ? [0.96, 0.96, 0.98] : [0.92, 0.94, 0.97])));
+    var barP = [], barN = [], barI = [], barC = [];
+    for (var bi = 0; bi < _barSegCache.length; bi += 11) {
+      var p0ix = _barSegCache[bi], p0iz = _barSegCache[bi + 1];
+      var p0ox = _barSegCache[bi + 2], p0oz = _barSegCache[bi + 3];
+      var p1ix = _barSegCache[bi + 4], p1iz = _barSegCache[bi + 5];
+      var p1ox = _barSegCache[bi + 6], p1oz = _barSegCache[bi + 7];
+      var fnx = _barSegCache[bi + 8], fnz = _barSegCache[bi + 9];
+      var bCol = _barSegCache[bi + 10] ? barColA : barColB;
+      pushQuadN(barP, barN, null, barI, barC, p0ix, 1.1, p0iz, p0ox, 1.1, p0oz, p1ox, 1.1, p1oz, p1ix, 1.1, p1iz, 0, 1, 0, bCol);
+      pushQuadN(barP, barN, null, barI, barC, p0ix, 0, p0iz, p0ix, 1.1, p0iz, p1ix, 1.1, p1iz, p1ix, 0, p1iz, -fnx, 0, -fnz, bCol);
+      pushQuadN(barP, barN, null, barI, barC, p0ox, 0, p0oz, p1ox, 0, p1oz, p1ox, 1.1, p1oz, p0ox, 1.1, p0oz, fnx, 0, fnz, bCol);
+    }
+    barriersMesh = buildSpatialChunks(barP, barN, null, barI, barC, false, 3);
+    _builtBarKey = barKey;
+  }
+
+  function buildTrackThemeMeshes() {
+    if (_builtRoadVer !== _trackVer) buildTrackBaseMeshes();
+    disposeMesh(envSolidMesh); disposeMesh(envFarMesh); disposeMesh(envShaderMesh); disposeMesh(envWaterMesh); disposeMesh(envGlowMesh);
+    buildTrackBarriers();
+
+    var m = track.length;
+    var eSP = _baseStandsData ? _baseStandsData.p.slice() : [];
+    var eSN = _baseStandsData ? _baseStandsData.n.slice() : [];
+    var eSI = _baseStandsData ? _baseStandsData.i.slice() : [];
+    var eSC = _baseStandsData ? _baseStandsData.c.slice() : [];
+    var eSU = null;
+    var eFP = [], eFN = [], eFU = null, eFI = [], eFC = [];
+    var eShP = [], eShN = [], eShU = null, eShI = [], eShC = [];
+    var eWP = [], eWN = [], eWU = null, eWI = [], eWC = [];
+    var eGP = [], eGN = [], eGU = null, eGI = [], eGC = [];
     var themeId = (CIRCUITS[previewWorldIdx] || CIRCUITS[0]).id;
 
     var clearOfTrack = function (px, pz, minR) {
       var r2 = minR * minR;
+      var g = _trkClearGrid;
+      if (g) {
+        var cSpan = Math.ceil(minR / g.cell);
+        var cgx = Math.floor((px - g.minX) / g.cell);
+        var cgz = Math.floor((pz - g.minZ) / g.cell);
+        var x0 = Math.max(0, cgx - cSpan), x1 = Math.min(g.cols - 1, cgx + cSpan);
+        var z0 = Math.max(0, cgz - cSpan), z1 = Math.min(g.rows - 1, cgz + cSpan);
+        for (var gz = z0; gz <= z1; gz++) {
+          var rowOff = gz * g.cols;
+          for (var gx = x0; gx <= x1; gx++) {
+            var arr = g.cells[rowOff + gx];
+            if (!arr) continue;
+            for (var ai = 0; ai < arr.length; ai += 2) {
+              var dx = px - arr[ai], dz = pz - arr[ai + 1];
+              if (dx * dx + dz * dz < r2) return false;
+            }
+          }
+        }
+        return true;
+      }
       for (var tk = 0; tk < m; tk += 4) {
-        var dx = px - track[tk].x, dz = pz - track[tk].z;
-        if (dx * dx + dz * dz < r2) return false;
+        var dx2 = px - track[tk].x, dz2 = pz - track[tk].z;
+        if (dx2 * dx2 + dz2 * dz2 < r2) return false;
       }
       return true;
     };
@@ -6904,6 +7015,11 @@
     drawnCircuitIdx = career.trackIdx;
   }
 
+  function buildTrackMeshes() {
+    if (_builtRoadVer !== _trackVer) buildTrackBaseMeshes();
+    buildTrackThemeMeshes();
+  }
+
   function initGL() {
     gl = glCanvas.getContext("webgl", { antialias: career.gfxQuality >= 3, alpha: false, stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" });
     if (!gl) return;
@@ -7227,6 +7343,7 @@
     buildRainMesh();
 
     buildTrack(career.trackIdx);
+    _freshBootTrackIdx = career.trackIdx;
     buildTrackMeshes();
     cacheMinimapBg();
 
@@ -8898,9 +9015,14 @@
   function applyMenuWorldPreview(idx) {
     if (previewWorldIdx === idx) return;
     previewWorldIdx = idx;
-    if (gl && track.length > 0) buildTrackMeshes();
     skyDirty = true;
     syncTrackMusic(idx, false);
+    if (!gl || !track.length) return;
+    if (_menuThemeTmr) clearTimeout(_menuThemeTmr);
+    _menuThemeTmr = setTimeout(function () {
+      _menuThemeTmr = null;
+      if (gl && track.length > 0 && uiScreen !== "race") buildTrackThemeMeshes();
+    }, 55);
   }
 
   function syncHubVisibility() {
@@ -10064,12 +10186,30 @@
   var _hud = { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lb: "" };
 
   function startRace() {
+    var hadPendingMenu = !!_menuThemeTmr;
+    if (_menuThemeTmr) { clearTimeout(_menuThemeTmr); _menuThemeTmr = null; }
+    var canReuseBoot = (_freshBootTrackIdx === career.trackIdx) && (_builtRoadVer === _trackVer) && track.length > 0;
+    var themeAlreadyBuilt = canReuseBoot && !hadPendingMenu && (previewWorldIdx === career.trackIdx);
     previewWorldIdx = career.trackIdx;
     mainWorldCursor = career.trackIdx;
-    syncTrackMusic(career.trackIdx, true);
-    buildTrack(career.trackIdx);
-    buildTrackMeshes();
-    cacheMinimapBg();
+    if (bgmCache[career.trackIdx] || !bgmPrevBuf[career.trackIdx]) {
+      syncTrackMusic(career.trackIdx, true);
+    } else {
+      syncTrackMusic(career.trackIdx, false);
+      setTimeout(function () {
+        if (uiScreen === "race" && bgmWantIdx === career.trackIdx) syncTrackMusic(career.trackIdx, true);
+      }, 220);
+    }
+    if (!canReuseBoot) {
+      buildTrack(career.trackIdx);
+      buildTrackMeshes();
+      cacheMinimapBg();
+    } else if (!themeAlreadyBuilt) {
+      buildTrackThemeMeshes();
+    }
+    _freshBootTrackIdx = -1;
+    _introFirstFrame = true;
+    lastTs = 0;
     particles = [];
     activeExplosions = [];
     flyingParts = [];
@@ -12707,7 +12847,8 @@
 
   function lastLoop(ts) {
     if (!lastTs) lastTs = ts;
-    var dt = Math.min(0.05, (ts - lastTs) / 1000);
+    var dt = _introFirstFrame ? 0 : Math.min(0.05, (ts - lastTs) / 1000);
+    _introFirstFrame = false;
     lastTs = ts;
     update(dt);
     render(ts);
