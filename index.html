@@ -1393,74 +1393,17 @@
   body.two-player.in-race-2p .board {
     display: none;
   }
-  body.two-player.split-v #pauseScreen,
-  body.two-player.split-v #settingsScreen {
-    left: 0;
-    right: auto;
-    top: 0;
-    bottom: auto;
-    width: 50vw;
-    height: 100vh;
-    padding: 0;
-    overflow: hidden;
-  }
-  body.two-player.split-h #pauseScreen,
-  body.two-player.split-h #settingsScreen {
-    left: 0;
-    right: auto;
-    top: 0;
-    bottom: auto;
-    width: 100vw;
-    height: 50vh;
-    padding: 0;
-    overflow: hidden;
-  }
-  body.two-player.split-v #pauseScreen > .modal-card,
-  body.two-player.split-v #settingsScreen > .modal-card {
-    transform: scale(0.78);
-    transform-origin: center center;
-  }
-  body.two-player.split-v #settingsScreen > .settings-card {
-    width: min(760px, 118%);
-  }
-  body.two-player.split-v #pauseScreen > .modal-card {
-    width: min(540px, 110%);
-  }
-  body.two-player.split-h #pauseScreen > .modal-card,
-  body.two-player.split-h #settingsScreen > .modal-card {
-    transform: scale(0.73);
-    transform-origin: center center;
-  }
-  body.two-player.split-h #settingsScreen > .settings-card {
-    width: min(1140px, 126%);
-    padding: 12px 22px;
-    gap: 6px;
-  }
-  body.two-player.split-h #settingsScreen .settings-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px 12px;
-  }
-  body.two-player.split-h #settingsScreen .settings-col-title {
-    grid-column: 1 / -1;
+  body.two-player #pauseScreen.modal-screen,
+  body.two-player #settingsScreen.modal-screen {
+    background: rgba(6, 10, 22, 0.68);
   }
   @media (min-width: 1760px) {
     body.two-player.split-v .main-screen .pane-stage,
     body.two-player.split-v .garage-screen .pane-stage,
-    body.two-player.in-race-2p.split-v .race-stage,
-    body.two-player.split-v #pauseScreen > .modal-card,
-    body.two-player.split-v #settingsScreen > .modal-card {
+    body.two-player.in-race-2p.split-v .race-stage {
       width: 100%;
       height: 100%;
       transform: none;
-    }
-    body.two-player.split-v #settingsScreen > .settings-card {
-      width: min(760px, 92%);
-      height: auto;
-    }
-    body.two-player.split-v #pauseScreen > .modal-card {
-      width: min(540px, 92%);
-      height: auto;
     }
     body.two-player.split-v .main-col {
       width: min(560px, 64%);
@@ -1473,20 +1416,10 @@
   @media (min-height: 920px) {
     body.two-player.split-h .main-screen .pane-stage,
     body.two-player.split-h .garage-screen .pane-stage,
-    body.two-player.in-race-2p.split-h .race-stage,
-    body.two-player.split-h #pauseScreen > .modal-card,
-    body.two-player.split-h #settingsScreen > .modal-card {
+    body.two-player.in-race-2p.split-h .race-stage {
       width: 100%;
       height: 100%;
       transform: none;
-    }
-    body.two-player.split-h #settingsScreen > .settings-card {
-      width: min(1140px, 94%);
-      height: auto;
-    }
-    body.two-player.split-h #pauseScreen > .modal-card {
-      width: min(540px, 92%);
-      height: auto;
     }
   }
   body.hide-all-ui .race-ui-pane {
