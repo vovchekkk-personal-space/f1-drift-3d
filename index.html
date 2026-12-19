@@ -6281,15 +6281,34 @@
     musicBtn.style.color = "#38bdf8";
   }
 
+  var bgmAbortCtrl = null;
+
   function applyBgmBuffer(idx, decoded) {
     if (!audioCtx || !decoded) return;
-    if (loopAudio.bgm) {
-      try { loopAudio.bgm.src.stop(); } catch (e) {}
-      try { loopAudio.bgm.src.disconnect(); } catch (e) {}
-      try { loopAudio.bgm.gain.disconnect(); } catch (e) {}
+    var now = audioCtx.currentTime;
+    var oldBgm = loopAudio.bgm;
+    if (oldBgm) {
+      try {
+        oldBgm.gain.gain.cancelScheduledValues(now);
+        oldBgm.gain.gain.setValueAtTime(oldBgm.gain.gain.value, now);
+        oldBgm.gain.gain.setTargetAtTime(0, now, 0.045);
+      } catch (e) {}
+      setTimeout(function () {
+        try { oldBgm.src.stop(); } catch (e) {}
+        try { oldBgm.src.disconnect(); } catch (e) {}
+        try { oldBgm.gain.disconnect(); } catch (e) {}
+      }, 220);
       loopAudio.bgm = null;
     }
-    loopAudio.bgm = makeLoopChannel(decoded);
+    var nextCh = makeLoopChannel(decoded);
+    if (nextCh) {
+      var targetG = getSoundMult("music");
+      try {
+        nextCh.gain.gain.setValueAtTime(0.0001, now);
+        nextCh.gain.gain.setTargetAtTime(targetG, now, 0.055);
+      } catch (e) {}
+      loopAudio.bgm = nextCh;
+    }
     bgmPlayingIdx = idx;
   }
 
@@ -6301,8 +6320,17 @@
       applyBgmBuffer(idx, bgmCache[idx]);
       return;
     }
+    if (bgmAbortCtrl) {
+      try { bgmAbortCtrl.abort(); } catch (e) {}
+      bgmAbortCtrl = null;
+    }
     var myReq = ++bgmReqSeq;
-    fetch(circ.bgmFile).then(function (r) {
+    var fetchOpts = undefined;
+    if (typeof AbortController === "function") {
+      bgmAbortCtrl = new AbortController();
+      fetchOpts = { signal: bgmAbortCtrl.signal };
+    }
+    fetch(circ.bgmFile, fetchOpts).then(function (r) {
       if (!r.ok) throw new Error("http");
       return r.arrayBuffer();
     }).then(function (buf) {
@@ -6313,31 +6341,24 @@
       var pos = bgmLru.indexOf(idx);
       if (pos !== -1) bgmLru.splice(pos, 1);
       bgmLru.push(idx);
-      while (bgmLru.length > 2) {
+      while (bgmLru.length > 3) {
         var evict = bgmLru.shift();
         if (evict !== idx && evict !== bgmWantIdx) delete bgmCache[evict];
       }
       if (myReq === bgmReqSeq && bgmWantIdx === idx) applyBgmBuffer(idx, decoded);
     }).catch(function () {
-      if (!loopAudio.bgm && bgmCache[0]) applyBgmBuffer(0, bgmCache[0]);
+      if (myReq === bgmReqSeq && !loopAudio.bgm && bgmCache[0]) applyBgmBuffer(0, bgmCache[0]);
     });
   }
 
-  function syncTrackMusic(idx, immediate) {
+  function syncTrackMusic(idx) {
     var safeIdx = ((idx % CIRCUITS.length) + CIRCUITS.length) % CIRCUITS.length;
     bgmWantIdx = safeIdx;
     updateMusicBtnLabel();
     if (!audioCtx) return;
     if (bgmPlayingIdx === safeIdx && loopAudio.bgm) return;
     if (bgmSwitchTmr) { clearTimeout(bgmSwitchTmr); bgmSwitchTmr = null; }
-    if (immediate) {
-      loadBgmTrackNow(safeIdx);
-    } else {
-      bgmSwitchTmr = setTimeout(function () {
-        bgmSwitchTmr = null;
-        loadBgmTrackNow(bgmWantIdx);
-      }, 280);
-    }
+    loadBgmTrackNow(safeIdx);
   }
 
   function loadAudioAssets() {
@@ -6403,7 +6424,7 @@
     activeVoices++;
     src.buffer = buf;
     if (rate) src.playbackRate.value = rate;
-    gain.gain.value = (vol || 0.35) * mult;
+    gain.gain.value = (vol !== undefined ? Math.min(1.0, Math.max(0.65, vol)) : 1.0) * mult;
     src.connect(gain);
     gain.connect(audioCtx.destination);
     src.onended = function () {
@@ -7960,6 +7981,7 @@
       }
     }
     syncHubVisibility();
+    if (pIdx === 0) applyMenuWorldPreview(mainWorldCursor);
     refreshMainUI();
   }
 
@@ -7978,6 +8000,7 @@
       var dl = edgeKey === "r" ? 1 : -1;
       if (st.garageRow === 0 && pIdx === 0) {
         garageTrackCursor = (garageTrackCursor + dl + CIRCUITS.length) % CIRCUITS.length;
+        applyMenuWorldPreview(garageTrackCursor);
       } else if (st.garageRow === 1) {
         st.garageMode = (st.garageMode + dl + 3) % 3;
         if (st.garageMode === 2) st.shopCursor = getPlayerCarModelByIdx(pIdx);
@@ -9184,8 +9207,7 @@
     var crdMult = getSoundMult("crowd");
 
     if (loopAudio.bgm) {
-      var bgmGain = (state === "racing" || state === "spectate") ? 0.11 : 0.16;
-      loopAudio.bgm.gain.gain.setTargetAtTime(bgmGain * musMult, now, 0.12);
+      loopAudio.bgm.gain.gain.setTargetAtTime(1.0 * musMult, now, 0.08);
     }
 
     if ((state === "racing" || state === "spectate") && playerCar) {
@@ -9207,30 +9229,30 @@
         loopAudio.engLow.src.playbackRate.setTargetAtTime(0.85 + spdNorm * 0.4, now, 0.04);
         loopAudio.engMid.src.playbackRate.setTargetAtTime(baseRate, now, 0.04);
         loopAudio.engHigh.src.playbackRate.setTargetAtTime(baseRate * 1.06, now, 0.04);
-        loopAudio.engLow.gain.gain.setTargetAtTime(0.22 * lowW * engMult, now, 0.05);
-        loopAudio.engMid.gain.gain.setTargetAtTime(0.28 * midW * engMult, now, 0.05);
-        loopAudio.engHigh.gain.gain.setTargetAtTime(0.32 * highW * engMult, now, 0.05);
+        loopAudio.engLow.gain.gain.setTargetAtTime(lowW * engMult, now, 0.05);
+        loopAudio.engMid.gain.gain.setTargetAtTime(midW * engMult, now, 0.05);
+        loopAudio.engHigh.gain.gain.setTargetAtTime(highW * engMult, now, 0.05);
       } else if (engineOsc && engineGain) {
         var rpmFreq = 58 + spdNorm * 135 + (focusCar.ersActive ? 24 : 0);
         engineOsc.frequency.setTargetAtTime(rpmFreq, now, 0.05);
-        engineGain.gain.setTargetAtTime(0.022 * engMult, now, 0.06);
+        engineGain.gain.setTargetAtTime(0.16 * engMult, now, 0.06);
       }
 
       if (loopAudio.skid) {
         var slipAmt = Math.min(1, Math.abs(focusCar.driftAngle) * 1.85 + (keys.drift && focusCar.isPlayer && absSpd > 18 ? 0.45 : 0));
-        var skidVol = absSpd > 12 ? slipAmt * (weatherState === "rain" ? 0.16 : 0.28) * skidMult : 0;
+        var skidVol = absSpd > 12 ? slipAmt * skidMult : 0;
         loopAudio.skid.src.playbackRate.setTargetAtTime(weatherState === "rain" ? 0.8 : 1.0 + slipAmt * 0.15, now, 0.05);
         loopAudio.skid.gain.gain.setTargetAtTime(skidVol, now, 0.05);
       }
 
       if (loopAudio.crowd) {
         var nearStand = (focusCar.segIdx >= 40 && focusCar.segIdx <= 80) || (focusCar.segIdx >= 145 && focusCar.segIdx <= 185) || (focusCar.segIdx >= 250 && focusCar.segIdx <= 290) || (focusCar.segIdx >= 400 && focusCar.segIdx <= 440) || (focusCar.segIdx >= 515 && focusCar.segIdx <= 555);
-        var crowdVol = (nearStand ? 0.18 : 0.03) + (crowdBoostTimer > 0 ? 0.24 : 0);
+        var crowdVol = (nearStand || crowdBoostTimer > 0) ? 1.0 : 0.65;
         loopAudio.crowd.gain.gain.setTargetAtTime(crowdVol * crdMult, now, 0.18);
       }
     } else if (state === "podium") {
       silenceRaceAudio();
-      if (loopAudio.crowd) loopAudio.crowd.gain.gain.setTargetAtTime(0.32 * crdMult, now, 0.2);
+      if (loopAudio.crowd) loopAudio.crowd.gain.gain.setTargetAtTime(1.0 * crdMult, now, 0.2);
     } else {
       silenceRaceAudio();
     }
