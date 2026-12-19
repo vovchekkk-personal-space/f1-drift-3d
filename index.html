@@ -6538,7 +6538,7 @@
     musicBtn.style.color = "#38bdf8";
   }
 
-  var bgmAbortCtrl = null;
+  var bgmAbortCtrl = null, bgmLoadingIdx = -1, bgmRetryIdx = -1, bgmRetryCnt = 0;
 
   function applyBgmBuffer(idx, decoded) {
     if (!audioCtx || !decoded) return;
@@ -6548,13 +6548,13 @@
       try {
         oldBgm.gain.gain.cancelScheduledValues(now);
         oldBgm.gain.gain.setValueAtTime(oldBgm.gain.gain.value, now);
-        oldBgm.gain.gain.setTargetAtTime(0, now, 0.045);
+        oldBgm.gain.gain.linearRampToValueAtTime(0, now + 0.12);
       } catch (e) {}
       setTimeout(function () {
         try { oldBgm.src.stop(); } catch (e) {}
         try { oldBgm.src.disconnect(); } catch (e) {}
         try { oldBgm.gain.disconnect(); } catch (e) {}
-      }, 220);
+      }, 150);
       loopAudio.bgm = null;
     }
     var nextCh = makeLoopChannel(decoded);
@@ -6567,55 +6567,107 @@
       loopAudio.bgm = nextCh;
     }
     bgmPlayingIdx = idx;
+    if (bgmRetryIdx === idx) bgmRetryCnt = 0;
   }
 
   function loadBgmTrackNow(idx) {
     var circ = CIRCUITS[idx] || CIRCUITS[0];
     if (!audioCtx || !circ || !circ.bgmFile) return;
-    if (bgmPlayingIdx === idx && loopAudio.bgm) return;
+    if (bgmPlayingIdx === idx && loopAudio.bgm) {
+      if (bgmAbortCtrl) {
+        try { bgmAbortCtrl.abort(); } catch (e) {}
+        bgmAbortCtrl = null;
+      }
+      bgmLoadingIdx = -1;
+      return;
+    }
     if (bgmCache[idx]) {
+      ++bgmReqSeq;
+      if (bgmAbortCtrl) {
+        try { bgmAbortCtrl.abort(); } catch (e) {}
+        bgmAbortCtrl = null;
+      }
+      bgmLoadingIdx = -1;
       applyBgmBuffer(idx, bgmCache[idx]);
       return;
     }
+    if (bgmLoadingIdx === idx) return;
     if (bgmAbortCtrl) {
       try { bgmAbortCtrl.abort(); } catch (e) {}
       bgmAbortCtrl = null;
     }
     var myReq = ++bgmReqSeq;
-    var fetchOpts = undefined;
-    if (typeof AbortController === "function") {
-      bgmAbortCtrl = new AbortController();
-      fetchOpts = { signal: bgmAbortCtrl.signal };
-    }
+    bgmLoadingIdx = idx;
+    var ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+    bgmAbortCtrl = ctrl;
+    var fetchOpts = ctrl ? { signal: ctrl.signal } : undefined;
     fetch(circ.bgmFile, fetchOpts).then(function (r) {
       if (!r.ok) throw new Error("http");
       return r.arrayBuffer();
     }).then(function (buf) {
+      if (bgmAbortCtrl === ctrl) bgmAbortCtrl = null;
+      if (bgmWantIdx !== idx) {
+        if (bgmLoadingIdx === idx) bgmLoadingIdx = -1;
+        return null;
+      }
       return audioCtx.decodeAudioData(buf);
     }).then(function (decoded) {
+      if (bgmLoadingIdx === idx) bgmLoadingIdx = -1;
+      if (!decoded) {
+        if (bgmWantIdx !== idx && bgmPlayingIdx !== bgmWantIdx) loadBgmTrackNow(bgmWantIdx);
+        return;
+      }
       bgmCache[idx] = decoded;
       if (idx === 0) sfxBuffers.bgm = decoded;
       var pos = bgmLru.indexOf(idx);
       if (pos !== -1) bgmLru.splice(pos, 1);
       bgmLru.push(idx);
-      while (bgmLru.length > 3) {
+      while (bgmLru.length > 5) {
         var evict = bgmLru.shift();
         if (evict !== idx && evict !== bgmWantIdx) delete bgmCache[evict];
       }
-      if (myReq === bgmReqSeq && bgmWantIdx === idx) applyBgmBuffer(idx, decoded);
+      if (bgmWantIdx === idx) {
+        applyBgmBuffer(idx, decoded);
+      } else if (bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm) {
+        loadBgmTrackNow(bgmWantIdx);
+      }
     }).catch(function () {
+      if (bgmAbortCtrl === ctrl) bgmAbortCtrl = null;
+      if (bgmLoadingIdx === idx) bgmLoadingIdx = -1;
+      if (bgmWantIdx === idx && bgmPlayingIdx !== idx) {
+        if (bgmRetryIdx !== idx) { bgmRetryIdx = idx; bgmRetryCnt = 0; }
+        if (bgmRetryCnt < 2) {
+          bgmRetryCnt++;
+          setTimeout(function () {
+            if (bgmWantIdx === idx && bgmPlayingIdx !== idx) loadBgmTrackNow(idx);
+          }, 220);
+          return;
+        }
+      }
       if (myReq === bgmReqSeq && !loopAudio.bgm && bgmCache[0]) applyBgmBuffer(0, bgmCache[0]);
     });
   }
 
-  function syncTrackMusic(idx) {
+  function syncTrackMusic(idx, immediate) {
     var safeIdx = ((idx % CIRCUITS.length) + CIRCUITS.length) % CIRCUITS.length;
     bgmWantIdx = safeIdx;
     updateMusicBtnLabel();
     if (!audioCtx) return;
-    if (bgmPlayingIdx === safeIdx && loopAudio.bgm) return;
+    if (bgmPlayingIdx === safeIdx && loopAudio.bgm) {
+      if (bgmSwitchTmr) { clearTimeout(bgmSwitchTmr); bgmSwitchTmr = null; }
+      return;
+    }
     if (bgmSwitchTmr) { clearTimeout(bgmSwitchTmr); bgmSwitchTmr = null; }
-    loadBgmTrackNow(safeIdx);
+    if (immediate || bgmCache[safeIdx]) {
+      loadBgmTrackNow(safeIdx);
+    } else {
+      bgmSwitchTmr = setTimeout(function () {
+        bgmSwitchTmr = null;
+        if (bgmWantIdx === safeIdx && (bgmPlayingIdx !== safeIdx || !loopAudio.bgm)) {
+          loadBgmTrackNow(safeIdx);
+        }
+      }, 95);
+    }
   }
 
   function loadAudioAssets() {
@@ -6641,7 +6693,9 @@
         startLoopChannels();
       }).catch(function () {});
     });
-    syncTrackMusic(previewWorldIdx, true);
+    setTimeout(function () {
+      if (bgmPlayingIdx !== bgmWantIdx && bgmLoadingIdx !== bgmWantIdx && !bgmSwitchTmr) syncTrackMusic(bgmWantIdx, true);
+    }, 0);
   }
 
   function startLoopChannels() {
@@ -6697,10 +6751,17 @@
       var Ctx = window.AudioContext || window.webkitAudioContext;
       audioCtx = new Ctx();
     }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().then(function () {
+        if (!bgmSwitchTmr && bgmLoadingIdx !== bgmWantIdx && (bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm)) syncTrackMusic(bgmWantIdx, true);
+      }).catch(function () {});
+    }
     if (audioCtx) {
       loadAudioAssets();
       startLoopChannels();
+      if ((bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm) && bgmLoadingIdx !== bgmWantIdx && !bgmSwitchTmr) {
+        syncTrackMusic(bgmWantIdx, true);
+      }
     }
     if (audioCtx && !engineOsc) {
       engineOsc = audioCtx.createOscillator();
