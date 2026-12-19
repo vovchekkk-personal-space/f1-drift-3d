@@ -3136,7 +3136,7 @@
     { id: 1, code: "gt3", name: "VENOM GT3 CARBON", cls: "Суперкар GT3 · V10", cost: 25000, spd: 1.06, acc: 1.05, grp: 1.04, ers: 1.05, tough: 1.25, prBonus: 28, desc: "Широкое купе с закрытой кабиной, LED-оптикой и усиленной броней" },
     { id: 2, code: "lmp", name: "VALKYRIE LMP-H", cls: "Прототип Ле-Мана", cost: 75000, spd: 1.12, acc: 1.10, grp: 1.12, ers: 1.10, tough: 1.15, prBonus: 62, desc: "Гоночный гиперкар выносливости с плавником и арками колёс" },
     { id: 3, code: "jet", name: "PHOENIX X-JET", cls: "Реактивный Тримаран", cost: 200000, spd: 1.18, acc: 1.16, grp: 1.14, ers: 1.22, tough: 1.20, prBonus: 105, desc: "Стреловидный прототип с V-хвостом и плазменными форсажами" },
-    { id: 4, code: "hyper", name: "CHRONOS HYPERION", cls: "Апекс Гипер-F1 · ИМБА", cost: 500000, spd: 1.25, acc: 1.22, grp: 1.20, ers: 1.30, tough: 1.35, prBonus: 165, desc: "Триплановое переднее крыло, X-антикрыло и титановые кожухи" }
+    { id: 4, code: "hyper", name: "CHRONOS HYPERION", cls: "Апекс Гипер-F1 · ИМБА", cost: 500000, spd: 1.25, acc: 1.22, grp: 1.20, ers: 1.30, tough: 1.35, prBonus: 165, desc: "Нос-катамаран, крылья «манта», энергоядро и X-антикрыло" }
   ];
 
   var CIRCUITS = [
@@ -4333,61 +4333,80 @@
         { mesh: cubeMesh, x: 0, y: 0.96, z: 1.80, sx: 1.24, sy: 0.045, sz: 0.20, col: accC }
       );
     } else if (mId === 4) {
+      var hyGlow = [0.22, 0.94, 1.0];
+      var hyCanopy = [0.06, 0.22, 0.38];
       addLoft(coreParts, [
-        { z: -2.44, y: 0.20, rx: 0.09, ry: 0.05, col: [0.24, 0.94, 1.0] },
-        { z: -1.84, y: 0.28, rx: 0.22, ry: 0.13, bot: 0.35, col: noseC },
-        { z: -1.05, y: 0.36, rx: 0.34, ry: 0.19, bot: 0.32, col: noseC },
-        { z: -0.20, y: 0.42, rx: 0.38, ry: 0.24, bot: 0.28, col: haloC },
-        { z: 0.65, y: 0.42, rx: 0.32, ry: 0.24, bot: 0.28, col: engC },
-        { z: 1.52, y: 0.34, rx: 0.20, ry: 0.16, bot: 0.35, col: engC },
-        { z: 1.86, y: 0.30, rx: 0.14, ry: 0.12, bot: 0.4, col: carbC }
+        { z: -2.06, y: 0.26, rx: 0.14, ry: 0.08, bot: 0.3, col: hyGlow },
+        { z: -1.42, y: 0.36, rx: 0.30, ry: 0.17, bot: 0.28, sq: 0.72, col: noseC },
+        { z: -0.68, y: 0.45, rx: 0.40, ry: 0.25, bot: 0.24, sq: 0.68, col: haloC },
+        { z: 0.02, y: 0.50, rx: 0.42, ry: 0.28, bot: 0.22, sq: 0.68, col: engC },
+        { z: 0.86, y: 0.46, rx: 0.36, ry: 0.25, bot: 0.24, sq: 0.70, col: engC },
+        { z: 1.62, y: 0.38, rx: 0.24, ry: 0.17, bot: 0.32, col: carbC },
+        { z: 1.94, y: 0.34, rx: 0.18, ry: 0.13, bot: 0.35, col: carbC }
       ]);
       addSuspension(coreParts);
-      addDiffuser(coreParts, 1.66, 1.82);
+      addDiffuser(coreParts, 1.82, 1.86);
       coreParts.push(
-        { mesh: cubeMesh, x: 0, y: 0.60, z: 0.56, rx: 0.14, sx: 0.30, sy: 0.26, sz: 1.32, col: engC },
-        { mesh: cubeMesh, x: 0, y: 0.78, z: 0.84, rx: 0.22, sx: 0.045, sy: 0.24, sz: 1.02, col: carbC },
-        { mesh: cubeMesh, x: 0, y: 0.89, z: 0.78, rx: 0.22, sx: 0.05, sy: 0.05, sz: 0.96, col: [0.24, 0.94, 1.0] },
-        { mesh: cubeMesh, x: 0, y: 0.78, z: -0.10, sx: 0.24, sy: 0.16, sz: 0.28, col: [0.05, 0.06, 0.09] },
-        { mesh: cubeMesh, x: 0, y: 0.64, z: -0.36, rx: -0.14, sx: 0.46, sy: 0.055, sz: 0.58, col: haloC },
-        { mesh: cubeMesh, x: 0, y: 0.54, z: -0.64, rx: 0.56, sx: 0.055, sy: 0.26, sz: 0.06, col: haloC },
-        { mesh: spherePartMesh, x: 0, y: 0.59, z: -0.14, sx: 0.34, sy: 0.32, sz: 0.36, col: accC },
-        { mesh: cubeMesh, x: 0, y: 0.61, z: -0.30, sx: 0.24, sy: 0.08, sz: 0.12, col: [0.04, 0.05, 0.08] },
-        { mesh: cubeMesh, x: -0.78, y: 0.44, z: -0.96, sx: 0.26, sy: 0.06, sz: 0.34, col: carbC },
-        { mesh: cubeMesh, x: 0.78, y: 0.44, z: -0.96, sx: 0.26, sy: 0.06, sz: 0.34, col: carbC },
-        { mesh: cylMesh, x: -0.12, y: 0.36, z: 1.90, rx: Math.PI * 0.5, sx: 0.08, sy: 0.20, sz: 0.08, col: [0.24, 0.94, 1.0] },
-        { mesh: cylMesh, x: 0.12, y: 0.36, z: 1.90, rx: Math.PI * 0.5, sx: 0.08, sy: 0.20, sz: 0.08, col: [0.24, 0.94, 1.0] }
+        { mesh: spherePartMesh, x: 0, y: 0.60, z: -0.32, sx: 0.56, sy: 0.34, sz: 0.98, col: hyCanopy },
+        { mesh: cubeMesh, x: 0, y: 0.67, z: 0.44, rx: 0.12, sx: 0.38, sy: 0.24, sz: 1.12, col: engC },
+        { mesh: cubeMesh, x: -0.17, y: 0.68, z: 0.32, rz: 0.18, sx: 0.09, sy: 0.24, sz: 1.24, col: haloC },
+        { mesh: cubeMesh, x: 0.17, y: 0.68, z: 0.32, rz: -0.18, sx: 0.09, sy: 0.24, sz: 1.24, col: haloC },
+        { mesh: cylMesh, x: 0, y: 0.74, z: 0.72, rx: Math.PI * 0.5 + 0.18, sx: 0.11, sy: 0.96, sz: 0.11, col: hyGlow },
+        { mesh: cubeMesh, x: 0, y: 0.88, z: 1.10, rx: 0.28, sx: 0.055, sy: 0.28, sz: 0.92, col: carbC },
+        { mesh: cubeMesh, x: 0, y: 0.98, z: 1.06, rx: 0.28, sx: 0.06, sy: 0.055, sz: 0.86, col: hyGlow },
+        { mesh: cubeMesh, x: -0.30, y: 0.30, z: -2.14, ry: -0.12, sx: 0.18, sy: 0.14, sz: 0.76, col: noseC },
+        { mesh: cubeMesh, x: 0.30, y: 0.30, z: -2.14, ry: 0.12, sx: 0.18, sy: 0.14, sz: 0.76, col: noseC },
+        { mesh: cubeMesh, x: -0.34, y: 0.36, z: -2.20, ry: -0.12, sx: 0.06, sy: 0.05, sz: 0.64, col: hyGlow },
+        { mesh: cubeMesh, x: 0.34, y: 0.36, z: -2.20, ry: 0.12, sx: 0.06, sy: 0.05, sz: 0.64, col: hyGlow },
+        { mesh: cylMesh, x: -0.16, y: 0.48, z: 1.92, rx: Math.PI * 0.5, sx: 0.14, sy: 0.24, sz: 0.14, col: hyGlow },
+        { mesh: cylMesh, x: 0.16, y: 0.48, z: 1.92, rx: Math.PI * 0.5, sx: 0.14, sy: 0.24, sz: 0.14, col: hyGlow },
+        { mesh: cylMesh, x: -0.24, y: 0.29, z: 1.94, rx: Math.PI * 0.5, sx: 0.11, sy: 0.22, sz: 0.11, col: [0.98, 0.46, 0.14] },
+        { mesh: cylMesh, x: 0.24, y: 0.29, z: 1.94, rx: Math.PI * 0.5, sx: 0.11, sy: 0.22, sz: 0.11, col: [0.98, 0.46, 0.14] },
+        { mesh: cubeMesh, x: 0, y: 0.42, z: -1.62, sx: 0.26, sy: 0.04, sz: 0.42, col: hyGlow }
       );
       for (var hyS = -1; hyS <= 1; hyS += 2) {
         addLoft(sideParts, [
-          { z: -0.62, y: 0.30, rx: 0.26, ry: 0.16, bot: 0.28, sq: 0.72, col: sideC },
-          { z: 0.05, y: 0.32, rx: 0.32, ry: 0.18, bot: 0.28, sq: 0.72, col: sideC },
-          { z: 0.75, y: 0.28, rx: 0.24, ry: 0.15, bot: 0.30, sq: 0.72, col: sideC },
-          { z: 1.38, y: 0.26, rx: 0.12, ry: 0.10, bot: 0.35, sq: 0.80, col: carbC }
-        ], hyS * 0.56);
+          { z: -1.26, y: 0.34, rx: 0.18, ry: 0.14, bot: 0.28, sq: 0.66, col: accC },
+          { z: -0.45, y: 0.40, rx: 0.34, ry: 0.21, bot: 0.24, sq: 0.68, col: sideC },
+          { z: 0.35, y: 0.36, rx: 0.32, ry: 0.20, bot: 0.24, sq: 0.70, col: sideC },
+          { z: 1.15, y: 0.30, rx: 0.20, ry: 0.14, bot: 0.30, sq: 0.74, col: engC },
+          { z: 1.66, y: 0.28, rx: 0.12, ry: 0.10, bot: 0.36, col: carbC }
+        ], hyS * 0.64);
         sideParts.push(
-          { mesh: cubeMesh, x: hyS * 0.56, y: 0.32, z: -0.64, sx: 0.42, sy: 0.18, sz: 0.08, col: [0.05, 0.06, 0.08] },
-          { mesh: cubeMesh, x: hyS * 0.78, y: 0.14, z: 0.22, sx: 0.40, sy: 0.04, sz: 1.78, col: carbC },
-          { mesh: cubeMesh, x: hyS * 0.98, y: 0.15, z: 0.22, sx: 0.05, sy: 0.05, sz: 1.78, col: [0.24, 0.94, 1.0] },
-          { mesh: cubeMesh, x: hyS * 0.64, y: 0.60, z: -0.45, sx: 0.20, sy: 0.06, sz: 0.12, col: sideC }
+          { mesh: cubeMesh, x: hyS * 0.72, y: 0.44, z: -0.68, rz: -hyS * 0.24, sx: 0.44, sy: 0.07, sz: 0.40, col: [0.05, 0.06, 0.08] },
+          { mesh: cubeMesh, x: hyS * 0.88, y: 0.34, z: 0.18, rz: hyS * 0.22, sx: 0.38, sy: 0.065, sz: 1.88, col: sideC },
+          { mesh: cubeMesh, x: hyS * 1.05, y: 0.28, z: 0.18, sx: 0.05, sy: 0.18, sz: 1.92, col: carbC },
+          { mesh: cubeMesh, x: hyS * 1.07, y: 0.34, z: 0.18, sx: 0.04, sy: 0.05, sz: 1.88, col: hyGlow },
+          { mesh: cubeMesh, x: hyS * 0.84, y: 0.14, z: 0.16, sx: 0.46, sy: 0.045, sz: 2.08, col: carbC },
+          { mesh: cubeMesh, x: hyS * 0.88, y: 0.56, z: -1.32, rz: -hyS * 0.20, sx: 0.32, sy: 0.045, sz: 0.46, col: carbC },
+          { mesh: cubeMesh, x: hyS * 0.90, y: 0.52, z: 1.24, rz: hyS * 0.24, sx: 0.34, sy: 0.045, sz: 0.52, col: accC },
+          { mesh: cubeMesh, x: hyS * 0.70, y: 0.64, z: -0.36, rz: -hyS * 0.18, sx: 0.28, sy: 0.05, sz: 0.16, col: sideC }
         );
       }
       fwParts.push(
-        { mesh: cubeMesh, x: -0.52, y: 0.19, z: -2.26, ry: 0.16, sx: 1.10, sy: 0.05, sz: 0.42, col: fwC },
-        { mesh: cubeMesh, x: 0.52, y: 0.19, z: -2.26, ry: -0.16, sx: 1.10, sy: 0.05, sz: 0.42, col: fwC },
-        { mesh: cubeMesh, x: -0.50, y: 0.24, z: -2.36, ry: 0.16, sx: 1.04, sy: 0.04, sz: 0.20, col: accC },
-        { mesh: cubeMesh, x: 0.50, y: 0.24, z: -2.36, ry: -0.16, sx: 1.04, sy: 0.04, sz: 0.20, col: accC },
-        { mesh: cubeMesh, x: 0, y: 0.29, z: -2.42, sx: 1.74, sy: 0.04, sz: 0.14, col: [0.24, 0.94, 1.0] },
-        { mesh: cubeMesh, x: -1.04, y: 0.34, z: -2.20, rz: -0.16, sx: 0.06, sy: 0.32, sz: 0.56, col: fwC },
-        { mesh: cubeMesh, x: 1.04, y: 0.34, z: -2.20, rz: 0.16, sx: 0.06, sy: 0.32, sz: 0.56, col: fwC }
+        { mesh: cubeMesh, x: 0, y: 0.16, z: -2.44, sx: 2.18, sy: 0.045, sz: 0.26, col: carbC },
+        { mesh: cubeMesh, x: -0.58, y: 0.22, z: -2.30, ry: 0.32, rz: 0.08, sx: 1.18, sy: 0.05, sz: 0.38, col: fwC },
+        { mesh: cubeMesh, x: 0.58, y: 0.22, z: -2.30, ry: -0.32, rz: -0.08, sx: 1.18, sy: 0.05, sz: 0.38, col: fwC },
+        { mesh: cubeMesh, x: -0.56, y: 0.29, z: -2.42, ry: 0.32, sx: 1.06, sy: 0.04, sz: 0.16, col: accC },
+        { mesh: cubeMesh, x: 0.56, y: 0.29, z: -2.42, ry: -0.32, sx: 1.06, sy: 0.04, sz: 0.16, col: accC },
+        { mesh: cubeMesh, x: -1.10, y: 0.38, z: -2.14, rz: -0.26, sx: 0.06, sy: 0.42, sz: 0.62, col: fwC },
+        { mesh: cubeMesh, x: 1.10, y: 0.38, z: -2.14, rz: 0.26, sx: 0.06, sy: 0.42, sz: 0.62, col: fwC },
+        { mesh: cubeMesh, x: -1.14, y: 0.54, z: -2.14, rz: -0.26, sx: 0.05, sy: 0.07, sz: 0.56, col: hyGlow },
+        { mesh: cubeMesh, x: 1.14, y: 0.54, z: -2.14, rz: 0.26, sx: 0.05, sy: 0.07, sz: 0.56, col: hyGlow }
       );
       rwParts.push(
-        { mesh: cubeMesh, x: 0, y: 0.94, z: 1.72, sx: 1.66, sy: 0.065, sz: 0.32, col: rwC },
-        { mesh: cubeMesh, x: 0, y: 0.72, z: 1.76, sx: 1.38, sy: 0.05, sz: 0.22, col: accC },
-        { mesh: cubeMesh, x: -0.84, y: 0.84, z: 1.74, rz: -0.18, sx: 0.055, sy: 0.58, sz: 0.48, col: rwC },
-        { mesh: cubeMesh, x: 0.84, y: 0.84, z: 1.74, rz: 0.18, sx: 0.055, sy: 0.58, sz: 0.48, col: rwC },
-        { mesh: cubeMesh, x: -0.86, y: 1.04, z: 1.74, rz: -0.18, sx: 0.06, sy: 0.09, sz: 0.46, col: [0.24, 0.94, 1.0] },
-        { mesh: cubeMesh, x: 0.86, y: 1.04, z: 1.74, rz: 0.18, sx: 0.06, sy: 0.09, sz: 0.46, col: [0.24, 0.94, 1.0] }
+        { mesh: cubeMesh, x: 0, y: 1.02, z: 1.76, sx: 1.24, sy: 0.07, sz: 0.34, col: rwC },
+        { mesh: cubeMesh, x: -0.78, y: 1.18, z: 1.76, rz: 0.52, sx: 0.72, sy: 0.055, sz: 0.34, col: rwC },
+        { mesh: cubeMesh, x: 0.78, y: 1.18, z: 1.76, rz: -0.52, sx: 0.72, sy: 0.055, sz: 0.34, col: rwC },
+        { mesh: cubeMesh, x: -0.76, y: 0.72, z: 1.78, rz: -0.48, sx: 0.76, sy: 0.055, sz: 0.30, col: accC },
+        { mesh: cubeMesh, x: 0.76, y: 0.72, z: 1.78, rz: 0.48, sx: 0.76, sy: 0.055, sz: 0.30, col: accC },
+        { mesh: cubeMesh, x: 0, y: 0.86, z: 1.80, sx: 1.06, sy: 0.05, sz: 0.24, col: carbC },
+        { mesh: cubeMesh, x: -1.04, y: 0.96, z: 1.76, sx: 0.06, sy: 0.76, sz: 0.50, col: carbC },
+        { mesh: cubeMesh, x: 1.04, y: 0.96, z: 1.76, sx: 0.06, sy: 0.76, sz: 0.50, col: carbC },
+        { mesh: cubeMesh, x: -1.06, y: 1.28, z: 1.76, sx: 0.07, sy: 0.10, sz: 0.48, col: hyGlow },
+        { mesh: cubeMesh, x: 1.06, y: 1.28, z: 1.76, sx: 0.07, sy: 0.10, sz: 0.48, col: hyGlow },
+        { mesh: cubeMesh, x: -0.22, y: 0.86, z: 1.70, rx: 0.24, sx: 0.055, sy: 0.46, sz: 0.16, col: carbC },
+        { mesh: cubeMesh, x: 0.22, y: 0.86, z: 1.70, rx: 0.24, sx: 0.055, sy: 0.46, sz: 0.16, col: carbC }
       );
     } else {
       addLoft(coreParts, [
@@ -6111,8 +6130,8 @@
     if (!car.rwLost) {
       drawMeshMat(rwM, vp, _bodyMat, _whiteCol, null, false);
       var mIdx = car.modelIdx || 0;
-      var drsY = mIdx === 1 ? 1.14 : (mIdx === 2 ? 1.07 : (mIdx === 3 ? 1.15 : 1.03));
-      var drsZ = mIdx === 1 ? 1.88 : (mIdx === 2 ? 1.84 : (mIdx === 3 ? 1.80 : 1.76));
+      var drsY = mIdx === 1 ? 1.14 : (mIdx === 2 ? 1.07 : (mIdx === 3 ? 1.15 : (mIdx === 4 ? 1.11 : 1.03)));
+      var drsZ = mIdx === 1 ? 1.88 : (mIdx === 2 ? 1.84 : (mIdx === 3 ? 1.80 : (mIdx === 4 ? 1.82 : 1.76)));
       var drsTilt = car.ersActive ? -0.35 : 0.12;
       fillModelMat(_localMat, 0, drsY, drsZ, drsTilt, 0, 0, 0.92, 0.48, 0.85);
       mulMat4Into(_partMat, _bodyMat, _localMat);
