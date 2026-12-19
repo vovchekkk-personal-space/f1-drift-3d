@@ -1344,6 +1344,9 @@
   body.two-player.in-race-2p.split-h .right-panel {
     top: 12.2vh;
   }
+  body.two-player.in-race-2p .board {
+    display: none;
+  }
   body.hide-all-ui .race-ui-pane {
     opacity: 0 !important;
     visibility: hidden !important;
@@ -8875,9 +8878,14 @@
     crowdBoostTimer = 5.0;
     _hud.lb = "";
     updateWeatherUI();
-    var initSorted = sortCarsInPlace();
-    for (var isri = 0; isri < initSorted.length; isri++) initSorted[isri].lastRank = isri + 1;
-    updateHUD(initSorted, playerCar ? playerCar.lastRank : 1);
+    if (twoP && playerCar && player2Car) {
+      updateTwoPlayerRanksFast();
+      updateHUD(null, playerCar.lastRank);
+    } else {
+      var initSorted = sortCarsInPlace();
+      for (var isri = 0; isri < initSorted.length; isri++) initSorted[isri].lastRank = isri + 1;
+      updateHUD(initSorted, playerCar ? playerCar.lastRank : 1);
+    }
   }
 
   function updateWeatherUI() {
@@ -9878,6 +9886,34 @@
     return _sortedCars;
   }
 
+  function updateTwoPlayerRanksFast() {
+    var r1 = 1, r2 = 1;
+    var p1 = playerCar, p2 = player2Car;
+    var p1Fin = p1.finished, p1Ft = p1.finishTime, p1Pr = p1.progress;
+    var p2Fin = p2.finished, p2Ft = p2.finishTime, p2Pr = p2.progress;
+    var n = allCars.length;
+    for (var i = 0; i < n; i++) {
+      var c = allCars[i];
+      if (c !== p1) {
+        if (c.finished) {
+          if (!p1Fin || c.finishTime < p1Ft) r1++;
+        } else if (!p1Fin && c.progress > p1Pr) {
+          r1++;
+        }
+      }
+      if (c !== p2) {
+        if (c.finished) {
+          if (!p2Fin || c.finishTime < p2Ft) r2++;
+        } else if (!p2Fin && c.progress > p2Pr) {
+          r2++;
+        }
+      }
+    }
+    p1.lastRank = r1;
+    p2.lastRank = r2;
+    return r1;
+  }
+
   function update(dt) {
     updateWorldAtmosphere(dt);
     if (alertTimer > 0) {
@@ -10063,21 +10099,36 @@
     for (var bi = 0; bi < bots.length; bi++) updateBot(bots[bi], dt);
     resolveCarCollisions();
 
-    var sorted = sortCarsInPlace();
-    var myRank = sorted.indexOf(playerCar) + 1;
-    for (var rsi = 0; rsi < sorted.length; rsi++) {
-      var scCar = sorted[rsi];
-      var newR = rsi + 1;
-      if (!scCar.isPlayer && raceTime > 2.5) {
-        if (newR < myRank && scCar.lastRank >= myRank && Math.abs(scCar.progress - playerCar.progress) < 38) {
-          triggerBotSpeech(scCar, "passPlayer", false);
-        } else if (newR > myRank && scCar.lastRank <= myRank && Math.abs(scCar.progress - playerCar.progress) < 38) {
-          triggerBotSpeech(scCar, "overtaken", false);
-        } else if (Math.abs(scCar.progress - playerCar.progress) < 11 && Math.random() < dt * 0.14) {
-          triggerBotSpeech(scCar, "battle", false);
+    var twoPLite = !!(career.twoPlayer && player2Car);
+    var sorted = null;
+    var myRank = 1;
+    if (twoPLite) {
+      myRank = updateTwoPlayerRanksFast();
+      if (raceTime > 2.5) {
+        for (var bsi2 = 0; bsi2 < bots.length; bsi2++) {
+          var bCar = bots[bsi2];
+          if (Math.abs(bCar.progress - playerCar.progress) < 11 && Math.random() < dt * 0.14) {
+            triggerBotSpeech(bCar, "battle", false);
+          }
         }
       }
-      scCar.lastRank = newR;
+    } else {
+      sorted = sortCarsInPlace();
+      myRank = sorted.indexOf(playerCar) + 1;
+      for (var rsi = 0; rsi < sorted.length; rsi++) {
+        var scCar = sorted[rsi];
+        var newR = rsi + 1;
+        if (!scCar.isPlayer && raceTime > 2.5) {
+          if (newR < myRank && scCar.lastRank >= myRank && Math.abs(scCar.progress - playerCar.progress) < 38) {
+            triggerBotSpeech(scCar, "passPlayer", false);
+          } else if (newR > myRank && scCar.lastRank <= myRank && Math.abs(scCar.progress - playerCar.progress) < 38) {
+            triggerBotSpeech(scCar, "overtaken", false);
+          } else if (Math.abs(scCar.progress - playerCar.progress) < 11 && Math.random() < dt * 0.14) {
+            triggerBotSpeech(scCar, "battle", false);
+          }
+        }
+        scCar.lastRank = newR;
+      }
     }
     if (state === "racing" && myRank < (playerCar._prevMyRank || myRank) && raceTime > 3) {
       overtakeCombo = Math.min(5, overtakeCombo + 1);
@@ -10117,7 +10168,7 @@
         if (!bots[fbi].finished) { pendingBot = fbi + 1; break; }
       }
       if (pendingBot === -1) {
-        finishRace(sorted, myRank);
+        finishRace(sorted || sortCarsInPlace(), myRank);
         return;
       }
       state = "spectate";
@@ -10139,7 +10190,7 @@
       if (!anyUnfinished) {
         spectateTimer += dt;
         if (spectateTimer >= 2.5) {
-          finishRace(sorted, myRank);
+          finishRace(sorted || sortCarsInPlace(), myRank);
           return;
         }
       }
@@ -10173,7 +10224,8 @@
     var pr = pRaceUi[pIdx];
     if (!pr || !car) return;
     var hc = pr.cache;
-    var myRank = (pIdx === 0 && rankArg) ? rankArg : (sorted.indexOf(car) + 1);
+    var twoPLite = !!(career.twoPlayer && player2Car);
+    var myRank = rankArg ? rankArg : (sorted ? (sorted.indexOf(car) + 1) : (car.lastRank || 1));
     var posTxt = myRank + " / " + allCars.length;
     if (hc.p !== posTxt) { hc.p = posTxt; if (pr.posVal) pr.posVal.textContent = posTxt; }
     var lapNum = Math.max(1, Math.min(TOTAL_LAPS, car.lap));
@@ -10208,24 +10260,26 @@
 
     if (doSlowHud || !hc.lbInit) {
       hc.lbInit = true;
-      var slots = pr.lbSlots;
-      if (slots && slots.length) {
-        var cnt = Math.min(slots.length, _sharedLbCnt);
-        for (var i = 0; i < slots.length; i++) {
-          var sl = slots[i];
-          if (i >= cnt) {
-            if (sl.shown) { sl.shown = false; sl.row.style.display = "none"; }
-            continue;
+      if (!twoPLite) {
+        var slots = pr.lbSlots;
+        if (slots && slots.length) {
+          var cnt = Math.min(slots.length, _sharedLbCnt);
+          for (var i = 0; i < slots.length; i++) {
+            var sl = slots[i];
+            if (i >= cnt) {
+              if (sl.shown) { sl.shown = false; sl.row.style.display = "none"; }
+              continue;
+            }
+            if (!sl.shown) { sl.shown = true; sl.row.style.display = ""; }
+            var sd = _sharedLb[i];
+            var isMe = (sd.car === car);
+            if (sl.me !== isMe) { sl.me = isMe; sl.row.classList.toggle("me", isMe); }
+            if (sl.rankStr !== sd.rankStr) { sl.rankStr = sd.rankStr; sl.rankNode.nodeValue = sd.rankStr; }
+            if (sl.hex !== sd.hex) { sl.hex = sd.hex; sl.swatch.style.background = sd.hex; }
+            if (sl.name !== sd.name) { sl.name = sd.name; sl.nameNode.nodeValue = sd.name; }
+            if (sl.prTxt !== sd.prTxt) { sl.prTxt = sd.prTxt; sl.prSmall.textContent = sd.prTxt; }
+            if (sl.lapTxt !== sd.lapTxt) { sl.lapTxt = sd.lapTxt; sl.lapEl.textContent = sd.lapTxt; }
           }
-          if (!sl.shown) { sl.shown = true; sl.row.style.display = ""; }
-          var sd = _sharedLb[i];
-          var isMe = (sd.car === car);
-          if (sl.me !== isMe) { sl.me = isMe; sl.row.classList.toggle("me", isMe); }
-          if (sl.rankStr !== sd.rankStr) { sl.rankStr = sd.rankStr; sl.rankNode.nodeValue = sd.rankStr; }
-          if (sl.hex !== sd.hex) { sl.hex = sd.hex; sl.swatch.style.background = sd.hex; }
-          if (sl.name !== sd.name) { sl.name = sd.name; sl.nameNode.nodeValue = sd.name; }
-          if (sl.prTxt !== sd.prTxt) { sl.prTxt = sd.prTxt; sl.prSmall.textContent = sd.prTxt; }
-          if (sl.lapTxt !== sd.lapTxt) { sl.lapTxt = sd.lapTxt; sl.lapEl.textContent = sd.lapTxt; }
         }
       }
       drawMinimapForPane(pIdx, car);
@@ -10265,24 +10319,7 @@
     }
   }
 
-  function bakeSharedHudSnapshot(sorted, twoPOnly) {
-    if (twoPOnly && playerCar && player2Car) {
-      var p1 = playerCar, p2 = player2Car;
-      var p1Ahead = (p1.finished && p2.finished) ? (p1.finishTime <= p2.finishTime) : (p1.finished ? true : (p2.finished ? false : p1.progress >= p2.progress));
-      var pOrder = p1Ahead ? [p1, p2] : [p2, p1];
-      _sharedLbCnt = 2;
-      for (var k = 0; k < 2; k++) {
-        var cr2 = pOrder[k];
-        var s2 = _sharedLb[k];
-        s2.car = cr2;
-        s2.rankStr = (cr2.lastRank || (k + 1)) + ". ";
-        s2.hex = cr2.livery.hex;
-        s2.name = cr2.name;
-        s2.prTxt = "PR " + (cr2.pr || 100);
-        s2.lapTxt = "Кр " + Math.max(1, Math.min(TOTAL_LAPS, cr2.lap));
-      }
-      return;
-    }
+  function bakeSharedHudSnapshot(sorted) {
     var cnt = Math.min(_sharedLb.length, sorted.length);
     _sharedLbCnt = cnt;
     for (var i = 0; i < cnt; i++) {
@@ -10309,15 +10346,15 @@
 
   function updateHUD(sortedArg, rankArg) {
     var twoPLite = !!(career.twoPlayer && player2Car);
-    var sorted = sortedArg || (twoPLite ? allCars : sortCarsInPlace());
+    var sorted = twoPLite ? null : (sortedArg || sortCarsInPlace());
     var tmTxt = formatTime(raceTime);
     var slowInt = twoPLite ? 0.08 : 0.05;
     var doSlowHud = _hudUiAccum >= slowInt || (pRaceUi[0] && !pRaceUi[0].cache.lbInit);
     if (_hudUiAccum >= slowInt) _hudUiAccum = 0;
-    if (doSlowHud) bakeSharedHudSnapshot(sorted, twoPLite);
+    if (doSlowHud && !twoPLite) bakeSharedHudSnapshot(sorted);
     updatePlayerRaceHUD(0, playerCar, sorted, tmTxt, doSlowHud, rankArg || (playerCar ? playerCar.lastRank : 0));
     if (twoPLite) {
-      updatePlayerRaceHUD(1, player2Car, sorted, tmTxt, doSlowHud, player2Car.lastRank || 0);
+      updatePlayerRaceHUD(1, player2Car, null, tmTxt, doSlowHud, player2Car.lastRank || 0);
     }
   }
 
@@ -10328,27 +10365,32 @@
     if (!ctx || !cvs) return;
     ctx.clearRect(0, 0, cvs.width, cvs.height);
     var twoPLite = !!(career.twoPlayer && player2Car);
-    ctx.drawImage(twoPLite ? _miniBg : _miniShared, 0, 0);
-    for (var pi = 0; pi < 2; pi++) {
-      var pc = pi === 0 ? playerCar : player2Car;
-      if (!pc) continue;
-      var isFocus = pc === focusCar;
-      var mx = _miniOx + pc.x * _miniScale;
-      var mz = _miniOz + pc.z * _miniScale;
-      ctx.fillStyle = isFocus ? "#facc15" : pc.livery.hex;
-      ctx.beginPath();
-      ctx.arc(mx, mz, isFocus ? 5 : 4.2, 0, Math.PI * 2);
-      ctx.fill();
-      if (!isFocus) {
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
+    if (twoPLite) {
+      ctx.drawImage(_miniBg, 0, 0);
+      if (focusCar) {
+        var mx1 = _miniOx + focusCar.x * _miniScale;
+        var mz1 = _miniOz + focusCar.z * _miniScale;
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(mx1, mz1, 5, 0, Math.PI * 2);
+        ctx.fill();
       }
+      return;
+    }
+    ctx.drawImage(_miniShared, 0, 0);
+    if (playerCar) {
+      var mx = _miniOx + playerCar.x * _miniScale;
+      var mz = _miniOz + playerCar.z * _miniScale;
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(mx, mz, 5, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
   function drawMinimap() {
-    if (allCars.length) bakeSharedHudSnapshot(allCars, !!(career.twoPlayer && player2Car));
+    var twoPLite = !!(career.twoPlayer && player2Car);
+    if (!twoPLite && allCars.length) bakeSharedHudSnapshot(allCars);
     drawMinimapForPane(0, playerCar);
   }
 
