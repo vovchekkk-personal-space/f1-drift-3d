@@ -74,6 +74,7 @@
     text-align: left;
     pointer-events: none;
     will-change: transform, opacity;
+    contain: layout style;
   }
   .bot-bubble .b-head {
     display: flex;
@@ -212,6 +213,7 @@
     border-radius: 16px;
     pointer-events: none;
     transition: opacity 0.2s ease;
+    contain: layout style;
   }
   .hud.hidden {
     opacity: 0;
@@ -281,12 +283,14 @@
     gap: 8px;
     pointer-events: none;
     transition: opacity 0.2s ease;
+    contain: layout style;
   }
   .left-panel.hidden, .right-panel.hidden, .minimap-box.hidden {
     opacity: 0;
   }
   .telemetry-card {
     min-width: 245px;
+    contain: layout style;
     padding: 8px 14px;
     border-radius: 14px;
     background: rgba(8, 12, 24, 0.82);
@@ -379,9 +383,11 @@
     gap: 8px;
     pointer-events: none;
     transition: opacity 0.2s ease;
+    contain: layout style;
   }
   .board {
     min-width: 270px;
+    contain: layout style;
     padding: 8px 12px;
     border-radius: 14px;
     background: rgba(8, 12, 24, 0.84);
@@ -423,6 +429,7 @@
     border: 1px solid rgba(255, 255, 255, 0.16);
     pointer-events: none;
     transition: opacity 0.2s ease;
+    contain: layout style paint;
   }
   .minimap-box canvas {
     display: block;
@@ -1256,6 +1263,8 @@
     pointer-events: none;
     z-index: 12;
     overflow: hidden;
+    contain: layout style paint;
+    transform: translateZ(0);
   }
   #p2RaceUi {
     display: none;
@@ -2975,6 +2984,17 @@
   _miniBg.height = 160;
   var _mbgCtx = _miniBg.getContext("2d");
 
+  var _miniShared = document.createElement("canvas");
+  _miniShared.width = 210;
+  _miniShared.height = 160;
+  var _mShCtx = _miniShared.getContext("2d");
+  var _pitSlotCar = [null, null, null, null, null, null, null, null, null, null];
+  var _paneStageSize = [{ w: 1280, h: 720 }, { w: 1280, h: 720 }];
+  var _sharedLb = [];
+  for (var _slbi = 0; _slbi < 10; _slbi++) {
+    _sharedLb.push({ car: null, hex: "", name: "", prTxt: "", lapTxt: "" });
+  }
+
   var raceHud = document.getElementById("raceHud");
   var leftPanel = document.getElementById("leftPanel");
   var rightPanel = document.getElementById("rightPanel");
@@ -3666,6 +3686,33 @@
   var _baseGrassCol = [0, 0, 0];
   var _lightDir = [0.42 / 1.0385, 0.88 / 1.0385, 0.36 / 1.0385];
   var _lastCol = [-1, -1, -1];
+  var _identMat = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  var _scRoad = [0, 0, 0];
+  var _scPit = [0, 0, 0];
+  var _scPitEm = [0, 0, 0];
+  var _scPark = [0.14, 0.17, 0.22];
+  var _scParkEm = [0.01, 0.02, 0.03];
+  var _scBulbsEm = [0.55, 0.48, 0.2];
+  var _scSunEm = [0.55, 0.22, 0.02];
+  var _scVolcEm = [0.40, 0.12, 0.01];
+  var _scPlasmEm = [0.42, 0.18, 0.02];
+  var _scQuantEm = [0.42, 0.12, 0.65];
+  var _scQuantDimEm = [0.12, 0.05, 0.25];
+  var _scBeacEm = [0, 0, 0];
+  var _scRingEm = [0, 0, 0];
+  var _scRainC = [0.76, 0.90, 1.0];
+  var _scRainE = [0.22, 0.34, 0.45];
+  var _scWaterRoofC = [0.16, 0.78, 0.92];
+  var _scWaterRoofE = [0.06, 0.30, 0.38];
+  var _scWaterEnvC = [0.52, 0.92, 0.98];
+  var _scWaterEnvE = [0.18, 0.45, 0.55];
+  var _scExpFireC = [1.0, 0.42, 0.06];
+  var _scExpFireE = [0.95, 0.28, 0.02];
+  var _scExpCoreC = [1.0, 0.96, 0.65];
+  var _scExpCoreE = [1.0, 0.92, 0.45];
+  var _scExpRingC = [1.0, 0.65, 0.16];
+  var _scExpRingE = [0.85, 0.36, 0.04];
+  var _ptUploadCount = 0;
   var _lastEm = [-1, -1, -1];
   var _lastTex = null;
   var _lastAlpha = 1.0;
@@ -6031,7 +6078,11 @@
 
   function drawMeshMat(mesh, vp, m, col, em, useTex, alpha, envMode, drawCount) {
     if (!gl || !mesh) return;
-    mulMat4Into(_mvpBuf, vp, m);
+    if (m === _identMat) {
+      for (var vi = 0; vi < 16; vi++) _mvpBuf[vi] = vp[vi];
+    } else {
+      mulMat4Into(_mvpBuf, vp, m);
+    }
     if (lastMesh !== mesh) {
       if (mesh.vao && vaoExt) {
         vaoExt.bindVertexArrayOES(mesh.vao);
@@ -6082,6 +6133,10 @@
   function drawMesh(mesh, vp, x, y, z, rx, ry, rz, sx, sy, sz, col, em, useTex, alpha, envMode, drawCount) {
     fillModelMat(_mBuf, x, y, z, rx, ry, rz, sx, sy, sz);
     drawMeshMat(mesh, vp, _mBuf, col, em, useTex, alpha, envMode, drawCount);
+  }
+
+  function drawStaticMesh(mesh, vp, col, em, useTex, alpha, envMode, drawCount) {
+    drawMeshMat(mesh, vp, _identMat, col, em, useTex, alpha, envMode, drawCount);
   }
 
   var _whiteCol = [1.0, 1.0, 1.0];
@@ -6569,6 +6624,33 @@
     var lights = [];
     for (var li = 0; li < 5; li++) lights.push(g("l" + li));
     var pitTiresEl = g("pitTires");
+    var lbEl = g("leaderBoard");
+    var lbSlots = [];
+    if (lbEl) {
+      lbEl.innerHTML = "";
+      for (var rbi = 0; rbi < 10; rbi++) {
+        var rowEl = document.createElement("div");
+        rowEl.className = "board-row";
+        var leftSpan = document.createElement("span");
+        var rankTxt = document.createTextNode((rbi + 1) + ". ");
+        var swEl = document.createElement("i");
+        swEl.className = "swatch";
+        var nmNode = document.createTextNode("");
+        var spNode = document.createTextNode(" ");
+        var prSmall = document.createElement("small");
+        prSmall.className = "pr-tag";
+        leftSpan.appendChild(rankTxt);
+        leftSpan.appendChild(swEl);
+        leftSpan.appendChild(nmNode);
+        leftSpan.appendChild(spNode);
+        leftSpan.appendChild(prSmall);
+        var lapEl = document.createElement("span");
+        rowEl.appendChild(leftSpan);
+        rowEl.appendChild(lapEl);
+        lbEl.appendChild(rowEl);
+        lbSlots.push({ row: rowEl, swatch: swEl, nameNode: nmNode, prSmall: prSmall, lapEl: lapEl, me: false, hex: "", name: "", prTxt: "", lapTxt: "", shown: true });
+      }
+    }
     return {
       root: rootEl,
       isP2: !!isP2,
@@ -6604,7 +6686,8 @@
       sponsorTitle: g("sponsorTitle"),
       sponsorDesc: g("sponsorDesc"),
       rightPanel: g("rightPanel"),
-      leaderBoard: g("leaderBoard"),
+      leaderBoard: lbEl,
+      lbSlots: lbSlots,
       alertChip: g("alertChip"),
       minimapBox: g("minimapBox"),
       minimap: mm,
@@ -6618,7 +6701,7 @@
       introBanner: g("introBanner"),
       introTitle: g("introTitle"),
       introSub: g("introSub"),
-      cache: { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lb: "", dr: "", pr: "" }
+      cache: { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lbInit: false, dr: "", pr: "" }
     };
   }
 
@@ -6661,6 +6744,26 @@
     return "https://vovchekkk-personal-space.github.io/f1-drift-3d/?pad=" + encodeURIComponent(padRoomId);
   }
 
+  function syncPaneStageSize() {
+    var winW = window.innerWidth || 1280;
+    var winH = window.innerHeight || 720;
+    var twoPRace = !!(career.twoPlayer && padConnected && uiScreen === "race");
+    if (!twoPRace) {
+      _paneStageSize[0].w = winW;
+      _paneStageSize[0].h = winH;
+      _paneStageSize[1].w = winW;
+      _paneStageSize[1].h = winH;
+      return;
+    }
+    var isH = career.splitLayout === "h";
+    var wVal = isH ? Math.round(winW * 1.92) : Math.round(winW * 0.5 * 1.85);
+    var hVal = isH ? Math.round(winH * 0.5 * 1.92) : Math.round(winH * 1.85);
+    _paneStageSize[0].w = wVal;
+    _paneStageSize[0].h = hVal;
+    _paneStageSize[1].w = wVal;
+    _paneStageSize[1].h = hVal;
+  }
+
   function updateSplitBodyClasses() {
     var active2P = !!(career.twoPlayer && padConnected);
     var inHub = (uiScreen === "main" || uiScreen === "garage");
@@ -6671,6 +6774,7 @@
     document.body.classList.toggle("in-race-2p", active2P && uiScreen === "race");
     var sd = document.getElementById("splitDivider");
     if (sd) sd.style.display = (active2P && (uiScreen === "race" || inHub)) ? "block" : "none";
+    syncPaneStageSize();
   }
 
   function syncRaceHudVisibility(showHud) {
@@ -8142,6 +8246,11 @@
 
     clearBubbles();
     allCars = player2Car ? [playerCar, player2Car].concat(bots) : [playerCar].concat(bots);
+    for (var psi = 0; psi < _pitSlotCar.length; psi++) _pitSlotCar[psi] = null;
+    for (var pci = 0; pci < allCars.length; pci++) {
+      var pBox = allCars[pci].pitBoxIdx;
+      if (pBox >= 0 && pBox < _pitSlotCar.length) _pitSlotCar[pBox] = allCars[pci];
+    }
     pickSponsor();
     introTimer = 0;
     curLightsLit = 0;
@@ -8168,7 +8277,7 @@
       if (prR.drivePill) prR.drivePill.textContent = drvLabel;
       var cForPane = ri2 === 1 ? player2Car : playerCar;
       if (prR.prPill && cForPane) prR.prPill.textContent = "PR " + (cForPane.pr || 100);
-      prR.cache.lb = "";
+      prR.cache.lbInit = false;
       prR.cache.c = "";
       prR.cache.tm = "";
       prR.cache.p = "";
@@ -9509,7 +9618,7 @@
     return m + ":" + (s.length < 4 ? "0" + s : s);
   }
 
-  function updatePlayerRaceHUD(pIdx, car, sorted, tmTxt, doSlowHud, rankArg) {
+  function updatePlayerRaceHUD(pIdx, car, sorted, tmTxt, cashTxt, doSlowHud, rankArg) {
     var pr = pRaceUi[pIdx];
     if (!pr || !car) return;
     var hc = pr.cache;
@@ -9549,17 +9658,29 @@
     var slPct = Math.round((car.slipstreamCharge || 0) * 100);
     if (hc.sl !== slPct) { hc.sl = slPct; if (pr.slipVal) pr.slipVal.textContent = slPct + "%"; if (pr.slipBar) pr.slipBar.style.width = slPct + "%"; }
 
-    var cTxt = "$" + (career.money + raceEarnedBonus);
-    if (hc.c !== cTxt) { hc.c = cTxt; if (pr.cashPill) pr.cashPill.textContent = cTxt; }
+    if (hc.c !== cashTxt) { hc.c = cashTxt; if (pr.cashPill) pr.cashPill.textContent = cashTxt; }
 
-    if (doSlowHud || hc.lb === "") {
-      var html = "";
-      for (var i = 0; i < sorted.length; i++) {
-        var cr = sorted[i];
-        var cls = (cr === car) ? " me" : "";
-        html += '<div class="board-row' + cls + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + ' <small class="pr-tag">PR ' + (cr.pr || 100) + '</small></span><span>Кр ' + Math.max(1, Math.min(TOTAL_LAPS, cr.lap)) + '</span></div>';
+    if (doSlowHud || !hc.lbInit) {
+      hc.lbInit = true;
+      var slots = pr.lbSlots;
+      if (slots && slots.length) {
+        var cnt = Math.min(slots.length, sorted.length);
+        for (var i = 0; i < slots.length; i++) {
+          var sl = slots[i];
+          if (i >= cnt) {
+            if (sl.shown) { sl.shown = false; sl.row.style.display = "none"; }
+            continue;
+          }
+          if (!sl.shown) { sl.shown = true; sl.row.style.display = ""; }
+          var sd = _sharedLb[i];
+          var isMe = (sd.car === car);
+          if (sl.me !== isMe) { sl.me = isMe; sl.row.classList.toggle("me", isMe); }
+          if (sl.hex !== sd.hex) { sl.hex = sd.hex; sl.swatch.style.background = sd.hex; }
+          if (sl.name !== sd.name) { sl.name = sd.name; sl.nameNode.nodeValue = sd.name; }
+          if (sl.prTxt !== sd.prTxt) { sl.prTxt = sd.prTxt; sl.prSmall.textContent = sd.prTxt; }
+          if (sl.lapTxt !== sd.lapTxt) { sl.lapTxt = sd.lapTxt; sl.lapEl.textContent = sd.lapTxt; }
+        }
       }
-      if (hc.lb !== html) { hc.lb = html; if (pr.leaderBoard) pr.leaderBoard.innerHTML = html; }
       drawMinimapForPane(pIdx, car);
 
       if (pr.pitNav && track.length > 0) {
@@ -9597,14 +9718,40 @@
     }
   }
 
+  function bakeSharedHudSnapshot(sorted) {
+    var cnt = Math.min(_sharedLb.length, sorted.length);
+    for (var i = 0; i < cnt; i++) {
+      var cr = sorted[i];
+      var s = _sharedLb[i];
+      s.car = cr;
+      s.hex = cr.livery.hex;
+      s.name = cr.name;
+      s.prTxt = "PR " + (cr.pr || 100);
+      s.lapTxt = "Кр " + Math.max(1, Math.min(TOTAL_LAPS, cr.lap));
+    }
+    _mShCtx.clearRect(0, 0, _miniShared.width, _miniShared.height);
+    _mShCtx.drawImage(_miniBg, 0, 0);
+    for (var ci = 0; ci < allCars.length; ci++) {
+      var bot = allCars[ci];
+      if (bot.isPlayer) continue;
+      _mShCtx.fillStyle = bot.livery.hex;
+      _mShCtx.beginPath();
+      _mShCtx.arc(_miniOx + bot.x * _miniScale, _miniOz + bot.z * _miniScale, 3.5, 0, Math.PI * 2);
+      _mShCtx.fill();
+    }
+  }
+
   function updateHUD(sortedArg, rankArg) {
     var sorted = sortedArg || sortCarsInPlace();
     var tmTxt = formatTime(raceTime);
-    var doSlowHud = _hudUiAccum >= 0.05 || (pRaceUi[0] && pRaceUi[0].cache.lb === "");
-    if (_hudUiAccum >= 0.05) _hudUiAccum = 0;
-    updatePlayerRaceHUD(0, playerCar, sorted, tmTxt, doSlowHud, rankArg);
+    var cashTxt = "$" + (career.money + raceEarnedBonus);
+    var slowInt = (career.twoPlayer && player2Car) ? 0.08 : 0.05;
+    var doSlowHud = _hudUiAccum >= slowInt || (pRaceUi[0] && !pRaceUi[0].cache.lbInit);
+    if (_hudUiAccum >= slowInt) _hudUiAccum = 0;
+    if (doSlowHud) bakeSharedHudSnapshot(sorted);
+    updatePlayerRaceHUD(0, playerCar, sorted, tmTxt, cashTxt, doSlowHud, rankArg);
     if (career.twoPlayer && player2Car) {
-      updatePlayerRaceHUD(1, player2Car, sorted, tmTxt, doSlowHud, 0);
+      updatePlayerRaceHUD(1, player2Car, sorted, tmTxt, cashTxt, doSlowHud, 0);
     }
   }
 
@@ -9614,17 +9761,18 @@
     var cvs = pr && pr.minimap ? pr.minimap : minimap;
     if (!ctx || !cvs) return;
     ctx.clearRect(0, 0, cvs.width, cvs.height);
-    ctx.drawImage(_miniBg, 0, 0);
-    for (var ci = 0; ci < allCars.length; ci++) {
-      var cr = allCars[ci];
-      var isFocus = cr === focusCar;
-      var mx = _miniOx + cr.x * _miniScale;
-      var mz = _miniOz + cr.z * _miniScale;
-      ctx.fillStyle = isFocus ? "#facc15" : cr.livery.hex;
+    ctx.drawImage(_miniShared, 0, 0);
+    for (var pi = 0; pi < 2; pi++) {
+      var pc = pi === 0 ? playerCar : player2Car;
+      if (!pc) continue;
+      var isFocus = pc === focusCar;
+      var mx = _miniOx + pc.x * _miniScale;
+      var mz = _miniOz + pc.z * _miniScale;
+      ctx.fillStyle = isFocus ? "#facc15" : pc.livery.hex;
       ctx.beginPath();
-      ctx.arc(mx, mz, isFocus ? 5 : (cr.isPlayer ? 4.2 : 3.5), 0, Math.PI * 2);
+      ctx.arc(mx, mz, isFocus ? 5 : 4.2, 0, Math.PI * 2);
       ctx.fill();
-      if (cr.isPlayer && !isFocus) {
+      if (!isFocus) {
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 1.4;
         ctx.stroke();
@@ -9633,6 +9781,7 @@
   }
 
   function drawMinimap() {
+    if (allCars.length) bakeSharedHudSnapshot(allCars);
     drawMinimapForPane(0, playerCar);
   }
 
@@ -10247,10 +10396,7 @@
             var bSeg = track[PIT_BOX_SEGS[cSlot]];
             var crdx = bSeg.x - _eyeArr[0], crdz = bSeg.z - _eyeArr[2];
             if (crdx * crdx + crdz * crdz > 14400 || crdx * fX + crdz * fZ < -18) continue;
-            var boxCar = null;
-            for (var kci = 0; kci < allCars.length; kci++) {
-              if (allCars[kci].pitBoxIdx === cSlot) { boxCar = allCars[kci]; break; }
-            }
+            var boxCar = _pitSlotCar[cSlot];
             var pa = boxCar ? boxCar.pitAnim : 0;
             var isMenuCheer = ((uiScreen === "main" || uiScreen === "garage") && pstV.screen === "main" && cSlot === getPlayerPitSlotByIdx(viewIdx) && pstV.crewCheer > 0);
             var shift = isMenuCheer ? Math.sin(tSec * 10) * 0.25 : pa * 1.15;
@@ -10279,68 +10425,50 @@
             drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, wRz, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false, 1.0, wo.envMode || 0);
           }
 
-          drawMesh(barriersMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-          drawMesh(curbRedMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbA, circR.curbAE, false);
-          drawMesh(curbWhiteMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, circR.curbB, null, false);
+          drawStaticMesh(barriersMesh, vp, _whiteCol, null, false);
+          drawStaticMesh(curbRedMesh, vp, circR.curbA, circR.curbAE, false);
+          drawStaticMesh(curbWhiteMesh, vp, circR.curbB, null, false);
           var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
           var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
-          drawMesh(roadMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim, circR.roadCol[1] * rainDim, circR.roadCol[2] * rainDim], null, true, 1.0, roadEnv);
+          _scRoad[0] = circR.roadCol[0] * rainDim; _scRoad[1] = circR.roadCol[1] * rainDim; _scRoad[2] = circR.roadCol[2] * rainDim;
+          drawStaticMesh(roadMesh, vp, _scRoad, null, true, 1.0, roadEnv);
           var pTCol = getPlayerTeamSwatchByIdx(viewIdx).col;
           var pGlow = 0.42 + 0.32 * Math.sin(tSec * 4.5);
-          drawMesh(pitMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [circR.roadCol[0] * rainDim * 0.94, circR.roadCol[1] * rainDim * 0.94, circR.roadCol[2] * rainDim * 0.94], null, true, 1.0, roadEnv);
-          if (pitStripMesh) drawMesh(pitStripMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, pTCol, [pTCol[0] * pGlow, pTCol[1] * pGlow, pTCol[2] * pGlow], false);
-          drawMesh(parkLotMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.14, 0.17, 0.22], [0.01, 0.02, 0.03], false);
+          _scPit[0] = _scRoad[0] * 0.94; _scPit[1] = _scRoad[1] * 0.94; _scPit[2] = _scRoad[2] * 0.94;
+          drawStaticMesh(pitMesh, vp, _scPit, null, true, 1.0, roadEnv);
+          if (pitStripMesh) {
+            _scPitEm[0] = pTCol[0] * pGlow; _scPitEm[1] = pTCol[1] * pGlow; _scPitEm[2] = pTCol[2] * pGlow;
+            drawStaticMesh(pitStripMesh, vp, pTCol, _scPitEm, false);
+          }
+          drawStaticMesh(parkLotMesh, vp, _scPark, _scParkEm, false);
 
           var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
           if (career.gfxQuality > 0) {
             drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
             drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-            drawMesh(standsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-            drawMesh(lightsBulbsMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.48, 0.2], false);
-            drawMesh(lightsPolesMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-            if (envSolidMesh) drawMesh(envSolidMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-            if (envShaderMesh) drawMesh(envShaderMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, shMode === 2 ? [0.55, 0.22, 0.02] : (shMode === 3 ? [0.40, 0.12, 0.01] : null), false, 1.0, shMode);
-            if (envGlowMesh) drawMesh(envGlowMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.glowEm, false);
-            if (envFarMesh) drawMesh(envFarMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
+            drawStaticMesh(standsMesh, vp, _whiteCol, null, false);
+            drawStaticMesh(lightsBulbsMesh, vp, _whiteCol, _scBulbsEm, false);
+            drawStaticMesh(lightsPolesMesh, vp, _whiteCol, null, false);
+            if (envSolidMesh) drawStaticMesh(envSolidMesh, vp, _whiteCol, null, false);
+            if (envShaderMesh) drawStaticMesh(envShaderMesh, vp, _whiteCol, shMode === 2 ? _scSunEm : (shMode === 3 ? _scVolcEm : null), false, 1.0, shMode);
+            if (envGlowMesh) drawStaticMesh(envGlowMesh, vp, _whiteCol, circR.glowEm, false);
+            if (envFarMesh) drawStaticMesh(envFarMesh, vp, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
           }
 
           if (gMode === "plasma") {
-            drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.42, 0.18, 0.02], false, 1.0, 2);
+            drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, _scPlasmEm, false, 1.0, 2);
           } else if (gMode === "void_hex") {
-            var isQuant = (circR.id === "quantum");
-            drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, isQuant ? [0.42, 0.12, 0.65] : [0.12, 0.05, 0.25], false, 1.0, 4);
+            drawMesh(baseGroundMesh, vp, 0, -2.5, 0, 0, 0, 0, 1, 1, 1, _whiteCol, circR.id === "quantum" ? _scQuantEm : _scQuantDimEm, false, 1.0, 4);
           } else if (gMode !== "void_stars") {
             _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
-            drawMesh(grassMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _ptCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
+            drawStaticMesh(grassMesh, vp, _ptCol, null, false, 1.0, gMode === "water_submerged" ? 1 : 0);
             var baseMode = gMode === "water_submerged" ? 1 : (circR.id === "volcano" ? 3 : 0);
-            drawMesh(baseGroundMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _baseGrassCol, null, false, 1.0, baseMode);
+            drawStaticMesh(baseGroundMesh, vp, _baseGrassCol, null, false, 1.0, baseMode);
           }
 
-          if (particles.length > 0 && dynPtMesh) {
-            var maxP = Math.floor(dynPtMesh.posArr.length / 18);
-            var pCount = Math.min(particles.length, maxP);
-            var pArr = dynPtMesh.posArr, cArr = dynPtMesh.colArr;
-            for (var pi = 0; pi < pCount; pi++) {
-              var pt = particles[pi];
-              var o = pi * 18;
-              var px = pt.x, py = pt.y, pz = pt.z, s = pt.size * 0.52;
-              var pr = Math.min(1, pt.r * 1.2), pg = Math.min(1, pt.g * 1.2), pb = Math.min(1, pt.b * 1.2);
-              pArr[o] = px; pArr[o + 1] = py + s; pArr[o + 2] = pz;
-              pArr[o + 3] = px + s; pArr[o + 4] = py; pArr[o + 5] = pz;
-              pArr[o + 6] = px; pArr[o + 7] = py; pArr[o + 8] = pz + s;
-              pArr[o + 9] = px - s; pArr[o + 10] = py; pArr[o + 11] = pz;
-              pArr[o + 12] = px; pArr[o + 13] = py; pArr[o + 14] = pz - s;
-              pArr[o + 15] = px; pArr[o + 16] = py - s; pArr[o + 17] = pz;
-              for (var cv = 0; cv < 18; cv += 3) { cArr[o + cv] = pr; cArr[o + cv + 1] = pg; cArr[o + cv + 2] = pb; }
-            }
-            if (vaoExt) vaoExt.bindVertexArrayOES(null);
-            lastMesh = null;
-            gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.posBuf);
-            gl.bufferSubData(gl.ARRAY_BUFFER, 0, pArr.subarray(0, pCount * 18));
-            gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.colBuf);
-            gl.bufferSubData(gl.ARRAY_BUFFER, 0, cArr.subarray(0, pCount * 18));
+          if (_ptUploadCount > 0 && dynPtMesh) {
             _ptEm[0] = 0.14; _ptEm[1] = 0.14; _ptEm[2] = 0.14;
-            drawMesh(dynPtMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, _ptEm, false, 1.0, _forceEnvMode, pCount * 24);
+            drawStaticMesh(dynPtMesh, vp, _whiteCol, _ptEm, false, 1.0, _forceEnvMode, _ptUploadCount);
           }
 
           var aCircId = circR.id;
@@ -10370,12 +10498,12 @@
               var fireScale = 1.4 + Math.sin(prog * Math.PI) * 5.2;
               var coreScale = Math.max(0.1, (1 - prog * 1.15) * 3.1);
               var fireAlpha = Math.max(0, 1 - prog);
-              drawMesh(spherePartMesh, vp, ex.x, ex.y + prog * 2.2, ex.z, 0, prog * 3, 0, fireScale, fireScale * 0.92, fireScale, [1.0, 0.42, 0.06], [0.95, 0.28, 0.02], false, fireAlpha * 0.85);
+              drawMesh(spherePartMesh, vp, ex.x, ex.y + prog * 2.2, ex.z, 0, prog * 3, 0, fireScale, fireScale * 0.92, fireScale, _scExpFireC, _scExpFireE, false, fireAlpha * 0.85);
               if (coreScale > 0.2) {
-                drawMesh(spherePartMesh, vp, ex.x, ex.y + 0.35 + prog * 1.1, ex.z, 0, -prog * 4, 0, coreScale, coreScale, coreScale, [1.0, 0.96, 0.65], [1.0, 0.92, 0.45], false, fireAlpha);
+                drawMesh(spherePartMesh, vp, ex.x, ex.y + 0.35 + prog * 1.1, ex.z, 0, -prog * 4, 0, coreScale, coreScale, coreScale, _scExpCoreC, _scExpCoreE, false, fireAlpha);
               }
               var ringScale = 1.5 + prog * 16.0;
-              drawMesh(highlightRingMesh, vp, ex.x, ex.y + 0.15, ex.z, 0, 0, 0, ringScale, 0.45, ringScale, [1.0, 0.65, 0.16], [0.85, 0.36, 0.04], false, fireAlpha * 0.72);
+              drawMesh(highlightRingMesh, vp, ex.x, ex.y + 0.15, ex.z, 0, 0, 0, ringScale, 0.45, ringScale, _scExpRingC, _scExpRingE, false, fireAlpha * 0.72);
             }
             gl.depthMask(true);
             gl.disable(gl.BLEND);
@@ -10385,8 +10513,8 @@
             gl.enable(gl.BLEND);
             gl.depthMask(false);
             gl.disable(gl.CULL_FACE);
-            drawMesh(waterRoofMesh, vp, 0, Math.sin(tSec * 1.1) * 0.25, 0, 0, 0, 0, 1, 1, 1, [0.16, 0.78, 0.92], [0.06, 0.30, 0.38], false, 0.36, 1);
-            if (envWaterMesh) drawMesh(envWaterMesh, vp, 0, 0, 0, 0, 0, 0, 1, 1, 1, [0.52, 0.92, 0.98], [0.18, 0.45, 0.55], false, 0.14, 1);
+            drawMesh(waterRoofMesh, vp, 0, Math.sin(tSec * 1.1) * 0.25, 0, 0, 0, 0, 1, 1, 1, _scWaterRoofC, _scWaterRoofE, false, 0.36, 1);
+            if (envWaterMesh) drawStaticMesh(envWaterMesh, vp, _scWaterEnvC, _scWaterEnvE, false, 0.14, 1);
             gl.enable(gl.CULL_FACE);
             gl.depthMask(true);
             gl.disable(gl.BLEND);
@@ -10397,12 +10525,14 @@
             var pbx = pbP.x + pbP.nx * (ROAD_HALF + 5.1), pbz = pbP.z + pbP.nz * (ROAD_HALF + 5.1);
             var bCol = getPlayerTeamSwatchByIdx(viewIdx).col;
             var bPulse = 0.55 + 0.35 * Math.sin(tSec * 5.0);
+            _scBeacEm[0] = bCol[0] * bPulse; _scBeacEm[1] = bCol[1] * bPulse; _scBeacEm[2] = bCol[2] * bPulse;
+            _scRingEm[0] = bCol[0] * 0.85; _scRingEm[1] = bCol[1] * 0.85; _scRingEm[2] = bCol[2] * 0.85;
             gl.enable(gl.BLEND);
             gl.depthMask(false);
             gl.disable(gl.CULL_FACE);
-            drawMesh(pitBeaconMesh, vp, pbx, 0, pbz, 0, Math.atan2(-pbP.tx, -pbP.tz), 0, 1, 1, 1, bCol, [bCol[0] * bPulse, bCol[1] * bPulse, bCol[2] * bPulse], false, 0.32);
+            drawMesh(pitBeaconMesh, vp, pbx, 0, pbz, 0, Math.atan2(-pbP.tx, -pbP.tz), 0, 1, 1, 1, bCol, _scBeacEm, false, 0.32);
             var ringS = 2.6 + 0.35 * Math.sin(tSec * 6.0);
-            drawMesh(highlightRingMesh, vp, pbx, 0.14, pbz, 0, tSec * 2.2, 0, ringS, 1.0, ringS, bCol, [bCol[0] * 0.85, bCol[1] * 0.85, bCol[2] * 0.85], false, 0.72);
+            drawMesh(highlightRingMesh, vp, pbx, 0.14, pbz, 0, tSec * 2.2, 0, ringS, 1.0, ringS, bCol, _scRingEm, false, 0.72);
             gl.enable(gl.CULL_FACE);
             gl.depthMask(true);
             gl.disable(gl.BLEND);
@@ -10412,19 +10542,44 @@
             gl.enable(gl.BLEND);
             gl.depthMask(false);
             var fallY = (tSec * 28) % 18;
-            drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY + 8, _eyeArr[2], 0, 0, 0, 1, 1, 1, [0.76, 0.90, 1.0], [0.22, 0.34, 0.45], false, 0.44);
-            drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY - 10, _eyeArr[2], 0, 0, 0, 1, 1, 1, [0.76, 0.90, 1.0], [0.22, 0.34, 0.45], false, 0.44);
+            drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY + 8, _eyeArr[2], 0, 0, 0, 1, 1, 1, _scRainC, _scRainE, false, 0.44);
+            drawMesh(rainMesh, vp, _eyeArr[0], _eyeArr[1] - fallY - 10, _eyeArr[2], 0, 0, 0, 1, 1, 1, _scRainC, _scRainE, false, 0.44);
             gl.depthMask(true);
             gl.disable(gl.BLEND);
           }
           if (doBubbles) {
-            var prB = pRaceUi[viewIdx];
-            var blW = (prB && prB.bubbleLayer && prB.bubbleLayer.clientWidth) || glCanvas.clientWidth || window.innerWidth;
-            var blH = (prB && prB.bubbleLayer && prB.bubbleLayer.clientHeight) || glCanvas.clientHeight || window.innerHeight;
-            projectBubbles(vp, blW, blH, viewIdx);
+            var ps = _paneStageSize[viewIdx] || _paneStageSize[0];
+            projectBubbles(vp, ps.w, ps.h, viewIdx);
           }
           gl.disable(gl.SCISSOR_TEST);
         };
+
+        _ptUploadCount = 0;
+        if (particles.length > 0 && dynPtMesh) {
+          var maxP = Math.floor(dynPtMesh.posArr.length / 18);
+          var pCount = Math.min(particles.length, maxP);
+          var pArr = dynPtMesh.posArr, cArr = dynPtMesh.colArr;
+          for (var pi = 0; pi < pCount; pi++) {
+            var pt = particles[pi];
+            var o = pi * 18;
+            var px = pt.x, py = pt.y, pz = pt.z, s = pt.size * 0.52;
+            var pr = Math.min(1, pt.r * 1.2), pg = Math.min(1, pt.g * 1.2), pb = Math.min(1, pt.b * 1.2);
+            pArr[o] = px; pArr[o + 1] = py + s; pArr[o + 2] = pz;
+            pArr[o + 3] = px + s; pArr[o + 4] = py; pArr[o + 5] = pz;
+            pArr[o + 6] = px; pArr[o + 7] = py; pArr[o + 8] = pz + s;
+            pArr[o + 9] = px - s; pArr[o + 10] = py; pArr[o + 11] = pz;
+            pArr[o + 12] = px; pArr[o + 13] = py; pArr[o + 14] = pz - s;
+            pArr[o + 15] = px; pArr[o + 16] = py - s; pArr[o + 17] = pz;
+            for (var cv = 0; cv < 18; cv += 3) { cArr[o + cv] = pr; cArr[o + cv + 1] = pg; cArr[o + cv + 2] = pb; }
+          }
+          if (vaoExt) vaoExt.bindVertexArrayOES(null);
+          lastMesh = null;
+          gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.posBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, pArr.subarray(0, pCount * 18));
+          gl.bindBuffer(gl.ARRAY_BUFFER, dynPtMesh.colBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, cArr.subarray(0, pCount * 18));
+          _ptUploadCount = pCount * 24;
+        }
 
         var twoPRnd = !!(career.twoPlayer && padConnected);
         var isSplitRender = !!(twoPRnd && player2Car && uiScreen === "race");
@@ -10479,14 +10634,16 @@
   }
 
   function resize() {
-    var maxW = [640, 960, 1280, 1920][career.gfxQuality] || 1280;
-    var dpr = career.gfxQuality >= 3 ? Math.min(1.5, window.devicePixelRatio || 1) : 1;
+    var twoRes = !!(career.twoPlayer && padConnected);
+    var maxW = twoRes ? ([640, 960, 1280, 1440][career.gfxQuality] || 1280) : ([640, 960, 1280, 1920][career.gfxQuality] || 1280);
+    var dpr = (!twoRes && career.gfxQuality >= 3) ? Math.min(1.5, window.devicePixelRatio || 1) : 1;
     var cw = Math.max(480, Math.min(maxW, Math.round(window.innerWidth * dpr)));
     var ch = Math.max(270, Math.round(cw * (window.innerHeight / Math.max(1, window.innerWidth))));
     var sw = Math.min(960, cw), sh = Math.max(270, Math.round(sw * (ch / Math.max(1, cw))));
     skyCanvas.width = sw; skyCanvas.height = sh;
     glCanvas.width = cw; glCanvas.height = ch;
     skyDirty = true;
+    syncPaneStageSize();
     if (gl) gl.viewport(0, 0, cw, ch);
   }
 
@@ -10751,6 +10908,10 @@
   }
   for (var b = 0; b < 9; b++) bots.push(createCar(BOT_DATA[b].name, false, BOT_DATA[b].liveryIdx, b, 0, initBotSlots[b], career.upgrades));
   allCars = [playerCar].concat(bots);
+  for (var ips = 0; ips < allCars.length; ips++) {
+    var ipb = allCars[ips].pitBoxIdx;
+    if (ipb >= 0 && ipb < _pitSlotCar.length) _pitSlotCar[ipb] = allCars[ips];
+  }
   resize();
   refreshMainUI();
   updateHUD();
