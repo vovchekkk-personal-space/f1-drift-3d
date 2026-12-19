@@ -2361,8 +2361,8 @@
           <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (HD)</span></button>
         </div>
         <button class="two-p-btn" id="btnTwoPlayer" type="button">
-          <span id="mTwoPLabel">👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)</span>
-          <span class="meta" id="mTwoPMeta">1 Игрок (Нажмите 8 / OK)</span>
+          <span id="mTwoPLabel">👥 2 ИГРОКА · ПУЛЬТ QR (OK)</span>
+          <span class="meta" id="mTwoPMeta">◀ Вертикально (◀ | ▶) ▶</span>
         </button>
       </div>
       <div class="main-preview" id="mPreviewBox">
@@ -9066,11 +9066,12 @@
       btnTwoPlayer.classList.toggle("focused", pStates[0].mainIdx === 4);
       btnTwoPlayer.classList.toggle("active-2p", twoP);
     }
+    var splitMetaTxt = career.splitLayout === "h" ? "◀ Горизонтально (▲ / ▼) ▶" : "◀ Вертикально (◀ | ▶) ▶";
     if (mTwoPLabel) {
-      mTwoPLabel.textContent = twoP ? "👥 2 ИГРОКА: ПОДКЛЮЧЁН ✓ (ОТКЛЮЧИТЬ)" : "👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)";
+      mTwoPLabel.textContent = twoP ? "👥 2 ИГРОКА: ВКЛ ✓ (OK Откл.)" : "👥 2 ИГРОКА · ПУЛЬТ QR (OK)";
     }
     if (mTwoPMeta) {
-      mTwoPMeta.textContent = twoP ? "Нажмите OK / 8 -> 1 Игрок" : "1 Игрок (Нажмите 8 / OK)";
+      mTwoPMeta.textContent = splitMetaTxt;
     }
     updateSplitBodyClasses();
   }
@@ -9436,6 +9437,12 @@
       var dl = edgeKey === "r" ? 1 : -1;
       if (st.mainIdx === 0 && pIdx === 0) stepMainWorld(dl);
       else if (st.mainIdx === 1) stepPlayerTeamColor(pIdx, dl);
+      else if (st.mainIdx === 4 && pIdx === 0) {
+        career.splitLayout = career.splitLayout === "h" ? "v" : "h";
+        saveCareer();
+        refreshMainUI();
+        playTone(540, 0.04, "triangle", 0.03);
+      }
     } else if (edgeKey === "ok") {
       if (st.mainIdx === 0) {
         if (pIdx === 0 && !isTrackOwned(mainWorldCursor)) {
@@ -9732,8 +9739,7 @@
         { idx: 4, label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
         { idx: 5, label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
         { idx: 6, label: "Настройки громкости (Микшер)", val: "ОТКРЫТЬ ▶", sub: true },
-        { idx: 7, label: "Разделение экрана (2P)", val: career.splitLayout === "h" ? "Горизонтально (▲ / ▼)" : "Вертикально (◀ | ▶)" },
-        { idx: 8, label: "Сохранение прогресса", val: "СБРОСИТЬ ВСЁ (ПАРОЛЬ)", action: true }
+        { idx: 7, label: "Сохранение прогресса", val: "СБРОСИТЬ ВСЁ (ПАРОЛЬ)", action: true }
       ];
     } else {
       colTitle = "🔊 ГРОМКОСТЬ ПО КАТЕГОРИЯМ (ЗВУКОВОЙ МИКШЕР)";
@@ -9758,7 +9764,7 @@
     listHtml += '</div>';
 
     settingsRows.innerHTML = listHtml;
-    var backIdx = settingsSub ? 8 : 9;
+    var backIdx = 8;
     sBtnBack.classList.toggle("focused", settingsIdx === backIdx);
     var rEls = settingsRows.querySelectorAll(".set-row");
     for (var j = 0; j < rEls.length; j++) {
@@ -9766,7 +9772,7 @@
         ensureAudio();
         settingsIdx = Number(this.getAttribute("data-si"));
         if (!settingsSub && settingsIdx === 6) openSoundSubmenu();
-        else if (!settingsSub && settingsIdx === 8) openResetPin();
+        else if (!settingsSub && settingsIdx === 7) openResetPin();
         else adjustSetting(1);
       });
     }
@@ -9781,7 +9787,6 @@
       else if (settingsIdx === 3) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
       else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
       else if (settingsIdx === 5) career.camMode = (career.camMode + delta + 3) % 3;
-      else if (settingsIdx === 7) { career.splitLayout = career.splitLayout === "h" ? "v" : "h"; updateSplitBodyClasses(); }
     } else {
       if (!career.soundMix) career.soundMix = { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 };
       if (settingsIdx === 0) career.soundVol = (career.soundVol + delta + 4) % 4;
@@ -12708,6 +12713,7 @@
   podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; pStates[0].garageRow = 2; showScreen("garage"); renderGarageUI(0); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
+  if (mTwoPMeta) mTwoPMeta.addEventListener("click", function (e) { e.stopPropagation(); ensureAudio(); pStates[0].mainIdx = 4; handlePlayerMainEdge(0, "r"); });
   if (btnTwoPlayer) btnTwoPlayer.addEventListener("click", function () { ensureAudio(); toggleTwoPlayerMode(); });
   if (qrBtnBack) qrBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
 
@@ -12805,23 +12811,23 @@
         }
         return;
       }
-      var sTot = settingsSub ? 9 : 10;
-      var sMaxOpt = settingsSub ? 8 : 9;
+      var sTot = 9;
+      var sMaxOpt = 8;
       if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + sTot - 1) % sTot; renderSettingsUI(); }
       else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % sTot; renderSettingsUI(); }
       else if (key === "ArrowLeft" || code === 37) {
         e.preventDefault();
-        if (!settingsSub && settingsIdx === 8) return;
+        if (!settingsSub && settingsIdx === 7) return;
         if ((settingsSub || settingsIdx !== 6) && settingsIdx < sMaxOpt) adjustSetting(-1);
       } else if (key === "ArrowRight" || code === 39) {
         e.preventDefault();
-        if (!settingsSub && settingsIdx === 8) return;
+        if (!settingsSub && settingsIdx === 7) return;
         if (!settingsSub && settingsIdx === 6) { ensureAudio(); openSoundSubmenu(); }
         else if (settingsIdx < sMaxOpt) adjustSetting(1);
       } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
         if (!settingsSub && settingsIdx === 6) openSoundSubmenu();
-        else if (!settingsSub && settingsIdx === 8) openResetPin();
+        else if (!settingsSub && settingsIdx === 7) openResetPin();
         else if (settingsIdx < sMaxOpt) adjustSetting(1);
         else sBtnBack.click();
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
