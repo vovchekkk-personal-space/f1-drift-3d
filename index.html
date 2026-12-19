@@ -1309,7 +1309,7 @@
   }
   .qr-grid {
     display: grid;
-    grid-template-columns: 270px 1fr;
+    grid-template-columns: 300px 1fr;
     gap: 20px;
     align-items: center;
   }
@@ -1318,14 +1318,14 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    padding: 12px;
+    padding: 14px;
     border-radius: 16px;
     background: #ffffff;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   }
   .qr-box canvas {
-    width: 240px;
-    height: 240px;
+    width: 270px;
+    height: 270px;
     image-rendering: pixelated;
     display: block;
   }
@@ -1793,7 +1793,7 @@
       </div>
       <div class="qr-grid">
         <div class="qr-box">
-          <canvas id="qrCanvas" width="240" height="240"></canvas>
+          <canvas id="qrCanvas" width="296" height="296"></canvas>
           <div class="qr-code-tag" id="qrRoomText">ROOM: ------</div>
         </div>
         <div class="qr-info">
@@ -2122,10 +2122,13 @@
       for (var fk = 0; fk < 15; fk++) {
         var fb = (fBits >> (14 - fk)) & 1;
         if (fk < 6) g[8][fk] = fb;
-        else if (fk < 8) g[8][fk + 1] = fb;
-        else g[8][sz - 15 + fk] = fb;
-        if (fk < 8) g[sz - 1 - fk][8] = fb;
-        else if (fk < 9) g[7][8] = fb;
+        else if (fk < 8) {
+          g[8][fk + 1] = fb;
+          if (fk === 7) g[8][sz - 8] = fb;
+        } else g[8][sz - 15 + fk] = fb;
+        if (fk < 7) g[sz - 1 - fk][8] = fb;
+        else if (fk === 7) g[8][8] = fb;
+        else if (fk === 8) g[7][8] = fb;
         else g[14 - fk][8] = fb;
       }
       var pen = 0;
