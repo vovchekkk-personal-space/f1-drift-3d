@@ -1163,51 +1163,102 @@
   .sp-lights-box.visible { display: flex; }
   .sp-lights-box .f1-light { width: 22px; height: 22px; }
 
-  body.two-player .main-screen {
-    background: linear-gradient(180deg, rgba(6, 10, 22, 0.72) 0%, rgba(6, 10, 22, 0.56) 100%);
-    padding: 0;
-    align-items: stretch;
-    justify-content: stretch;
+  .pane-stage {
+    width: 100%;
+    height: 100%;
+    display: flex;
   }
-  body.two-player .main-preview { display: none; }
-  body.two-player.split-v .main-screen { flex-direction: row; }
-  body.two-player.split-h .main-screen { flex-direction: column; }
-  body.two-player .main-col {
-    width: 50vw;
-    height: 100vh;
-    padding: 2vh 2.2vw 6.2vh 2.2vw;
-    justify-content: center;
+  .main-screen .pane-stage {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .garage-screen .pane-stage {
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .nav-btn.disabled,
+  .garage-track-box.disabled,
+  .part-buy.disabled {
+    opacity: 0.42;
+    filter: grayscale(0.6);
+    pointer-events: none;
+  }
+  .nav-btn.ready-on {
+    background: linear-gradient(90deg, rgba(22, 163, 74, 0.44), rgba(15, 23, 42, 0.94));
+    border-color: #4ade80;
+    box-shadow: 0 0 18px rgba(74, 222, 128, 0.32);
+  }
+  body.two-player .main-screen,
+  body.two-player .garage-screen {
+    padding: 0;
     overflow: hidden;
   }
+  body.two-player.split-v #mainScreen,
+  body.two-player.split-v #garageScreen {
+    left: 0; right: auto; top: 0; bottom: auto;
+    width: 50vw; height: 100vh;
+  }
+  body.two-player.split-v #p2MainScreen,
+  body.two-player.split-v #p2GarageScreen {
+    left: 50vw; right: auto; top: 0; bottom: auto;
+    width: 50vw; height: 100vh;
+  }
+  body.two-player.split-h #mainScreen,
+  body.two-player.split-h #garageScreen {
+    left: 0; right: auto; top: 0; bottom: auto;
+    width: 100vw; height: 50vh;
+  }
+  body.two-player.split-h #p2MainScreen,
+  body.two-player.split-h #p2GarageScreen {
+    left: 0; right: auto; top: 50vh; bottom: auto;
+    width: 100vw; height: 50vh;
+  }
+  body.two-player .main-screen {
+    background: linear-gradient(180deg, rgba(6, 10, 22, 0.72) 0%, rgba(6, 10, 22, 0.56) 100%);
+  }
+  body.two-player .pane-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+  }
+  body.two-player .main-screen .pane-stage {
+    padding: 3vh 3.5vw 8vh 3.5vw;
+  }
+  body.two-player .garage-screen .pane-stage {
+    padding: 2.5vh 3vw 6.5vh 3vw;
+  }
+  body.two-player.split-v .main-screen .pane-stage {
+    width: 148%;
+    height: 148%;
+    transform: scale(0.675676);
+  }
+  body.two-player.split-v .garage-screen .pane-stage {
+    width: 162%;
+    height: 162%;
+    transform: scale(0.617284);
+  }
+  body.two-player.split-v .main-col {
+    width: min(560px, 64%);
+  }
+  body.two-player.split-v .main-preview {
+    max-width: 280px;
+  }
+  body.two-player.split-h .main-screen .pane-stage,
+  body.two-player.split-h .garage-screen .pane-stage {
+    width: 200%;
+    height: 200%;
+    transform: scale(0.5);
+  }
+  body.two-player.split-h .main-screen .pane-stage {
+    padding: 2.2vh 3vw 4vh 3vw;
+  }
+  body.two-player.split-h .garage-screen .pane-stage {
+    padding: 2vh 3vw 3vh 3vw;
+  }
   body.two-player.split-h .main-col {
-    width: 100vw;
-    height: 50vh;
-    padding: 1vh 3vw 1vh 3vw;
-    gap: 4px;
-  }
-  body.two-player.split-h .main-logo { font-size: clamp(20px, 2.3vw, 30px); }
-  body.two-player.split-h .main-sub { display: none; }
-  body.two-player.split-h .stats-grid { gap: 5px; }
-  body.two-player.split-h .stat-tile { padding: 4px 8px; }
-  body.two-player.split-h .nav-btn,
-  body.two-player.split-h .two-p-btn { padding: 5px 12px; font-size: clamp(12px, 1.1vw, 15px); }
-  .p2-main-col {
-    display: none;
-    flex-direction: column;
-    justify-content: center;
-    gap: 14px;
-  }
-  body.two-player .p2-main-col {
-    display: flex;
-    width: 50vw;
-    height: 100vh;
-    padding: 3vh 2.2vw 6.2vh 2.2vw;
-  }
-  body.two-player.split-h .p2-main-col {
-    width: 100vw;
-    height: 50vh;
-    padding: 1.5vh 3vw 4.5vh 3vw;
-    gap: 6px;
+    width: min(620px, 46%);
   }
   .split-pane-hud {
     display: none;
@@ -1791,75 +1842,72 @@
   </div>
 
   <div class="screen main-screen active" id="mainScreen">
-    <div class="main-col">
-      <div class="main-badge">ЧЕМПИОНАТ МИРА · СЕЗОН F1</div>
-      <div class="main-logo">ФОРМУЛА 1 ДРИФТ 3D</div>
-      <div class="main-sub">Проходи трассы с наклонными бэнкингами, тарань и взрывай соперников на высоких скоростях, обслуживай болид у механиков и прокачивай 3D-машину деталь за деталью!</div>
-      <div class="stats-grid">
-        <div class="stat-tile"><span>БАЛАНС</span><strong id="mCash">$0</strong></div>
-        <div class="stat-tile"><span>РАНГ / PR</span><strong id="mRank">НОВИЧОК · PR 100</strong></div>
-        <div class="stat-tile"><span>ПОБЕД</span><strong id="mWins">0</strong></div>
-        <div class="stat-tile"><span>СЕРИЯ</span><strong id="mStreak">x1.0</strong></div>
+    <div class="pane-stage" id="p1MainStage">
+      <div class="main-col">
+        <div class="main-badge" id="mMainBadge">ЧЕМПИОНАТ МИРА · СЕЗОН F1</div>
+        <div class="main-logo">ФОРМУЛА 1 ДРИФТ 3D</div>
+        <div class="main-sub">Проходи трассы с наклонными бэнкингами, тарань и взрывай соперников на высоких скоростях, обслуживай болид у механиков и прокачивай 3D-машину деталь за деталью!</div>
+        <div class="stats-grid">
+          <div class="stat-tile"><span>БАЛАНС</span><strong id="mCash">$0</strong></div>
+          <div class="stat-tile"><span>РАНГ / PR</span><strong id="mRank">НОВИЧОК · PR 100</strong></div>
+          <div class="stat-tile"><span>ПОБЕД</span><strong id="mWins">0</strong></div>
+          <div class="stat-tile"><span>СЕРИЯ</span><strong id="mStreak">x1.0</strong></div>
+        </div>
+        <div class="menu-nav" id="mainNav">
+          <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
+          <button class="nav-btn" data-a="teamcol" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="mTeamMeta">◀ Scuderia Rosso ▶</span></button>
+          <button class="nav-btn" data-a="garage" type="button"><span>АВТОСАЛОН И ТЮНИНГ</span><span class="meta" id="mGarageMeta">5 болидов · PR 100</span></button>
+          <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
+        </div>
+        <button class="two-p-btn" id="btnTwoPlayer" type="button">
+          <span id="mTwoPLabel">👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)</span>
+          <span class="meta" id="mTwoPMeta">1 Игрок (Нажмите 8 / OK)</span>
+        </button>
       </div>
-      <div class="menu-nav" id="mainNav">
-        <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
-        <button class="nav-btn" data-a="teamcol" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="mTeamMeta">◀ Scuderia Rosso ▶</span></button>
-        <button class="nav-btn" data-a="garage" type="button"><span>АВТОСАЛОН И ТЮНИНГ</span><span class="meta" id="mGarageMeta">5 болидов · PR 100</span></button>
-        <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
+      <div class="main-preview" id="mPreviewBox">
+        <h4 id="mPreviewTitle">1. Автодром Солнца</h4>
+        <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Кругов: 3</p>
       </div>
-      <button class="two-p-btn" id="btnTwoPlayer" type="button">
-        <span id="mTwoPLabel">👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)</span>
-        <span class="meta" id="mTwoPMeta">1 Игрок (Нажмите 8 / OK)</span>
-      </button>
-    </div>
-    <div class="p2-main-col" id="p2MainCol">
-      <div class="main-badge" style="border-color:rgba(56,189,248,0.55);color:#bae6fd">ИГРОК 2 · 📱 ПУЛЬТ ПОДКЛЮЧЁН</div>
-      <div class="menu-nav" id="p2Nav">
-        <button class="nav-btn focused" data-p2a="team" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="p2TeamMeta">◀ #6 Cobalt Bull ▶</span></button>
-        <button class="nav-btn" data-p2a="car" type="button"><span>ВЫБОР БОЛИДА</span><span class="meta" id="p2CarMeta">◀ APEX F1 EVO (1/1) ▶</span></button>
-      </div>
-    </div>
-    <div class="main-preview" id="mPreviewBox">
-      <h4 id="mPreviewTitle">1. Автодром Солнца</h4>
-      <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Кругов: 3</p>
     </div>
   </div>
 
   <div class="screen garage-screen" id="garageScreen">
-    <div class="garage-top">
-      <div class="garage-track-box" id="garageTrackBox">
-        <span id="gTrackName">◀ Трасса 1 ▶</span>
-        <span id="gTrackDiff" style="color:#facc15">★☆☆☆☆</span>
-      </div>
-      <div class="garage-specs" id="gSpecsBox">
-        <span class="drive-badge" id="gDriveBadge">FWD</span>
-        <span id="gSpecStats">Скорость 100% · Сцепление 100%</span>
-      </div>
-      <div class="pill cash" id="gCashPill" style="font-size:18px;padding:8px 18px">$0</div>
-    </div>
-
-    <div class="garage-bottom">
-      <div class="garage-modes" id="gModeRow">
-        <button class="g-mode-btn selected" id="gModeUpgrade" type="button">⚙ ТЮНИНГ ДЕТАЛЕЙ</button>
-        <button class="g-mode-btn" id="gModePaint" type="button">🎨 ПОКРАСКА ЧАСТЕЙ</button>
-        <button class="g-mode-btn" id="gModeShop" type="button">🏎 МАГАЗИН БОЛИДОВ</button>
-      </div>
-      <div class="part-card active" id="gPartCard">
-        <div style="flex:1">
-          <div class="part-dots" id="gPartDots"></div>
-          <h3 id="gPartTitle" style="color:#38bdf8;font-size:clamp(16px,1.45vw,21px)">1/9 · Переднее крыло [Ур. 0/5]</h3>
-          <span id="gPartDesc" style="color:#cbd5e1;font-size:clamp(12px,1.08vw,15px)">Прижим на входе и острый руль</span>
+    <div class="pane-stage" id="p1GarageStage">
+      <div class="garage-top">
+        <div class="garage-track-box" id="garageTrackBox">
+          <span id="gTrackName">◀ Трасса 1 ▶</span>
+          <span id="gTrackDiff" style="color:#facc15">★☆☆☆☆</span>
         </div>
-        <button class="part-buy" id="gPartBuy" type="button">ПРОКАЧАТЬ ($110)</button>
+        <div class="garage-specs" id="gSpecsBox">
+          <span class="drive-badge" id="gDriveBadge">FWD</span>
+          <span id="gSpecStats">Скорость 100% · Сцепление 100%</span>
+        </div>
+        <div class="pill cash" id="gCashPill" style="font-size:18px;padding:8px 18px">$0</div>
       </div>
-      <div class="paint-strip" id="gPaintStrip">
-        <span id="gPaintLabel" style="font-weight:800;font-size:clamp(12px,1.1vw,15px);color:#e2e8f0">Цвет узла:</span>
-        <div class="swatch-list" id="gSwatchList"></div>
-        <span class="paint-buy-pill" id="gPaintPrice">$45</span>
-      </div>
-      <div class="garage-actions">
-        <button class="cta" id="gBtnRace" type="button">НА СТАРТ ГРАН-ПРИ</button>
-        <button class="cta secondary" id="gBtnBack" type="button">НАЗАД В МЕНЮ</button>
+
+      <div class="garage-bottom">
+        <div class="garage-modes" id="gModeRow">
+          <button class="g-mode-btn selected" id="gModeUpgrade" type="button">⚙ ТЮНИНГ ДЕТАЛЕЙ</button>
+          <button class="g-mode-btn" id="gModePaint" type="button">🎨 ПОКРАСКА ЧАСТЕЙ</button>
+          <button class="g-mode-btn" id="gModeShop" type="button">🏎 МАГАЗИН БОЛИДОВ</button>
+        </div>
+        <div class="part-card active" id="gPartCard">
+          <div style="flex:1">
+            <div class="part-dots" id="gPartDots"></div>
+            <h3 id="gPartTitle" style="color:#38bdf8;font-size:clamp(16px,1.45vw,21px)">1/9 · Переднее крыло [Ур. 0/5]</h3>
+            <span id="gPartDesc" style="color:#cbd5e1;font-size:clamp(12px,1.08vw,15px)">Прижим на входе и острый руль</span>
+          </div>
+          <button class="part-buy" id="gPartBuy" type="button">ПРОКАЧАТЬ ($110)</button>
+        </div>
+        <div class="paint-strip" id="gPaintStrip">
+          <span id="gPaintLabel" style="font-weight:800;font-size:clamp(12px,1.1vw,15px);color:#e2e8f0">Цвет узла:</span>
+          <div class="swatch-list" id="gSwatchList"></div>
+          <span class="paint-buy-pill" id="gPaintPrice">$45</span>
+        </div>
+        <div class="garage-actions">
+          <button class="cta" id="gBtnRace" type="button">НА СТАРТ ГРАН-ПРИ</button>
+          <button class="cta secondary" id="gBtnBack" type="button">НАЗАД В МЕНЮ</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2769,10 +2817,6 @@
   var qrBtnBack = document.getElementById("qrBtnBack");
   var btnTwoPlayer = document.getElementById("btnTwoPlayer");
   var mTwoPLabel = document.getElementById("mTwoPLabel");
-  var p2MainCol = document.getElementById("p2MainCol");
-  var p2TeamMeta = document.getElementById("p2TeamMeta");
-  var p2CarMeta = document.getElementById("p2CarMeta");
-  var p2MainBtns = document.querySelectorAll("#p2Nav .nav-btn");
   var p1SpIntro = document.getElementById("p1SpIntro");
   var p1SpIntroTitle = document.getElementById("p1SpIntroTitle");
   var p1SpIntroSub = document.getElementById("p1SpIntroSub");
@@ -2968,6 +3012,7 @@
       splitLayout: "v",
       p2CarModel: 0,
       p2TeamColor: 5,
+      p2PartColors: { frontWing: 5, nose: 5, halo: 7, sidepods: 5, engineCover: 9, rearWing: 5, rims: 5 },
       p2Tire: 1,
       soundMix: { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 }
     };
@@ -3058,6 +3103,11 @@
       if (career.splitLayout !== "h") career.splitLayout = "v";
       if (typeof career.p2CarModel !== "number" || career.p2CarModel < 0 || career.p2CarModel >= CAR_MODELS.length || career.ownedCars.indexOf(career.p2CarModel) < 0) career.p2CarModel = 0;
       if (typeof career.p2TeamColor !== "number" || career.p2TeamColor < 0 || career.p2TeamColor >= PAINT_SWATCHES.length) career.p2TeamColor = 5;
+      if (!career.p2PartColors || typeof career.p2PartColors !== "object") career.p2PartColors = { frontWing: 5, nose: 5, halo: 7, sidepods: 5, engineCover: 9, rearWing: 5, rims: 5 };
+      var pKeysChk = ["frontWing", "nose", "halo", "sidepods", "engineCover", "rearWing", "rims"];
+      for (var pkc = 0; pkc < pKeysChk.length; pkc++) {
+        if (typeof career.p2PartColors[pKeysChk[pkc]] !== "number") career.p2PartColors[pKeysChk[pkc]] = pkc === 2 ? 7 : (pkc === 4 ? 9 : 5);
+      }
       if (typeof career.p2Tire !== "number" || career.p2Tire < 0 || career.p2Tire >= TIRE_KEYS.length) career.p2Tire = 1;
     }
   } catch (err) {}
@@ -4267,33 +4317,38 @@
     for (var ti = 0; ti < TIRE_KEYS.length; ti++) pWheelMeshes.push(buildMergedWheelCompound(TIRES[TIRE_KEYS[ti]].color, rimCol));
   }
 
-  function rebuildPlayer2CarMeshes(modelIdx) {
+  function rebuildPlayer2CarMeshes(previewKey, previewIdx, previewModelIdx) {
     if (!gl) return;
+    if (typeof previewKey === "number" && previewIdx === undefined && previewModelIdx === undefined) {
+      previewModelIdx = previewKey;
+      previewKey = null;
+    }
     disposeMesh(p2CarCore); disposeMesh(p2CarFw); disposeMesh(p2CarRw); disposeMesh(p2CarSide); disposeMesh(p2CarWreck);
     for (var i = 0; i < p2WheelMeshes.length; i++) disposeMesh(p2WheelMeshes[i]);
-    var p2Idx = Math.max(0, Math.min(PAINT_SWATCHES.length - 1, typeof career.p2TeamColor === "number" ? career.p2TeamColor : 5));
-    var p2Sw = PAINT_SWATCHES[p2Idx] || PAINT_SWATCHES[5];
-    var p2AccSw = PAINT_SWATCHES[(p2Idx + 4) % PAINT_SWATCHES.length] || PAINT_SWATCHES[0];
-    var p2Main = p2Sw.col;
-    var p2Accent = p2AccSw.col;
-    var p2Dark = [0.08, 0.14, 0.24];
-    var mUse = typeof modelIdx === "number" ? modelIdx : ((career.ownedCars && career.ownedCars.indexOf(career.p2CarModel) >= 0) ? career.p2CarModel : 0);
+    var pc2 = career.p2PartColors || { frontWing: 5, nose: 5, halo: 7, sidepods: 5, engineCover: 9, rearWing: 5, rims: 5 };
+    var sw = PAINT_SWATCHES;
+    var pickCol2 = function (key) {
+      var idx = (previewKey === key && typeof previewIdx === "number") ? previewIdx : (pc2[key] || 0);
+      return sw[idx % sw.length].col;
+    };
+    var mUse = (typeof previewModelIdx === "number") ? previewModelIdx : ((career.ownedCars && career.ownedCars.indexOf(career.p2CarModel) >= 0) ? career.p2CarModel : 0);
     var cm = buildCarPartMeshes({
-      frontWing: p2Main,
-      nose: p2Main,
-      halo: p2Dark,
-      sidepods: p2Main,
-      engineCover: p2Accent,
-      rearWing: p2Main,
-      accent: p2Accent
+      frontWing: pickCol2("frontWing"),
+      nose: pickCol2("nose"),
+      halo: pickCol2("halo"),
+      sidepods: pickCol2("sidepods"),
+      engineCover: pickCol2("engineCover"),
+      rearWing: pickCol2("rearWing"),
+      accent: pickCol2("engineCover")
     }, mUse);
     p2CarCore = cm.core;
     p2CarSide = cm.side;
     p2CarFw = cm.fw;
     p2CarRw = cm.rw;
     p2CarWreck = cm.wrk;
+    var rimCol2 = pickCol2("rims");
     p2WheelMeshes = [];
-    for (var ti = 0; ti < TIRE_KEYS.length; ti++) p2WheelMeshes.push(buildMergedWheelCompound(TIRES[TIRE_KEYS[ti]].color, p2Main));
+    for (var ti = 0; ti < TIRE_KEYS.length; ti++) p2WheelMeshes.push(buildMergedWheelCompound(TIRES[TIRE_KEYS[ti]].color, rimCol2));
   }
 
   function buildGarageMeshes() {
@@ -5914,7 +5969,6 @@
 
   var uiScreen = "main";
   var state = "menu";
-  var mainIdx = 0, garageRow = 2, garageMode = 0, partCursor = 0, paintCursor = 0, shopCursor = career.carModel || 0, gActionIdx = 0;
   var mainWorldCursor = career.trackIdx, previewWorldIdx = career.trackIdx;
   var settingsIdx = 0, settingsSub = false, pauseIdx = 0, podIdx = 0, returnFromSettings = "main", resetConfirm = false;
 
@@ -6154,13 +6208,96 @@
     return ups;
   }
 
-  var playerCar = null, player2Car = null, bots = [], allCars = [], podiumSorted = [], keys = {}, keys2 = {};
+  var playerCar = null, player2Car = null, player2MenuCar = null, bots = [], allCars = [], podiumSorted = [], keys = {}, keys2 = {};
   var overtakeCombo = 0, overtakeTimer = 0, raceEarnedBonus = 0, raceTakedowns = 0;
   var sponsorGoal = null, camShake = 0, slipstreamCharge = 0;
-  var studioYaw = 2.65, studioZoom = 4.8;
   var spectateIdx = 1, spectateTimer = 0;
-  var menuCrewCheer = 0, menuCamBlend = 0, menuSetBlend = 0, menuPitPos = -1;
   var introTimer = 0, INTRO_DUR = 4.65;
+
+  function makePlayerUIState(pIdx) {
+    return {
+      pIdx: pIdx,
+      screen: "main",
+      mainIdx: 0,
+      ready: false,
+      camBlend: 0,
+      setBlend: 0,
+      pitPos: -1,
+      crewCheer: 0,
+      garageRow: 2,
+      garageMode: 0,
+      partCursor: 0,
+      paintCursor: 0,
+      shopCursor: 0,
+      gActionIdx: 1,
+      studioYaw: 2.65,
+      studioZoom: 4.8
+    };
+  }
+  var pStates = [makePlayerUIState(0), makePlayerUIState(1)];
+
+  function buildPaneUiRefs(mRoot, gRoot, isP2) {
+    var q = function (root, sel) { return root ? root.querySelector(sel) : null; };
+    var pfx = isP2 ? "#p2_" : "#";
+    return {
+      mainRoot: mRoot,
+      garageRoot: gRoot,
+      mBadge: q(mRoot, pfx + "mMainBadge"),
+      mCash: q(mRoot, pfx + "mCash"),
+      mRank: q(mRoot, pfx + "mRank"),
+      mWins: q(mRoot, pfx + "mWins"),
+      mStreak: q(mRoot, pfx + "mStreak"),
+      mTrackMeta: q(mRoot, pfx + "mTrackMeta"),
+      mTeamMeta: q(mRoot, pfx + "mTeamMeta"),
+      mGarageMeta: q(mRoot, pfx + "mGarageMeta"),
+      mGfxMeta: q(mRoot, pfx + "mGfxMeta"),
+      mPreviewTitle: q(mRoot, pfx + "mPreviewTitle"),
+      mPreviewDesc: q(mRoot, pfx + "mPreviewDesc"),
+      mainBtns: mRoot ? mRoot.querySelectorAll(".menu-nav .nav-btn") : [],
+      garageTrackBox: q(gRoot, pfx + "garageTrackBox"),
+      gTrackName: q(gRoot, pfx + "gTrackName"),
+      gTrackDiff: q(gRoot, pfx + "gTrackDiff"),
+      gDriveBadge: q(gRoot, pfx + "gDriveBadge"),
+      gSpecStats: q(gRoot, pfx + "gSpecStats"),
+      gCashPill: q(gRoot, pfx + "gCashPill"),
+      gModeUpgrade: q(gRoot, pfx + "gModeUpgrade"),
+      gModePaint: q(gRoot, pfx + "gModePaint"),
+      gModeShop: q(gRoot, pfx + "gModeShop"),
+      gPartCard: q(gRoot, pfx + "gPartCard"),
+      gPartDots: q(gRoot, pfx + "gPartDots"),
+      gPartTitle: q(gRoot, pfx + "gPartTitle"),
+      gPartDesc: q(gRoot, pfx + "gPartDesc"),
+      gPartBuy: q(gRoot, pfx + "gPartBuy"),
+      gPaintStrip: q(gRoot, pfx + "gPaintStrip"),
+      gPaintLabel: q(gRoot, pfx + "gPaintLabel"),
+      gSwatchList: q(gRoot, pfx + "gSwatchList"),
+      gPaintPrice: q(gRoot, pfx + "gPaintPrice"),
+      gBtnRace: q(gRoot, pfx + "gBtnRace"),
+      gBtnBack: q(gRoot, pfx + "gBtnBack")
+    };
+  }
+
+  function clonePaneForP2(srcEl, newId) {
+    if (!srcEl) return null;
+    var cl = srcEl.cloneNode(true);
+    cl.id = newId;
+    cl.classList.remove("active");
+    var withId = cl.querySelectorAll("[id]");
+    for (var i = 0; i < withId.length; i++) {
+      withId[i].id = "p2_" + withId[i].id;
+    }
+    var rmBtn = cl.querySelector("#p2_btnTwoPlayer");
+    if (rmBtn && rmBtn.parentNode) rmBtn.parentNode.removeChild(rmBtn);
+    if (srcEl.parentNode) srcEl.parentNode.insertBefore(cl, srcEl.nextSibling);
+    return cl;
+  }
+
+  var p2MainScreen = clonePaneForP2(mainScreen, "p2MainScreen");
+  var p2GarageScreen = clonePaneForP2(garageScreen, "p2GarageScreen");
+  var pui = [
+    buildPaneUiRefs(mainScreen, garageScreen, false),
+    buildPaneUiRefs(p2MainScreen, p2GarageScreen, true)
+  ];
 
   var padRoomId = "";
   var padTransport = null;
@@ -6171,7 +6308,7 @@
   var padPrevState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
   var padTelAccum = 0;
   var p1AlertTimer = 0, p2AlertTimer = 0;
-  var p2MenuIdx = 0, curLightsLit = 0, curLightsGo = 0;
+  var curLightsLit = 0, curLightsGo = 0;
 
   function genPadRoomId() {
     var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -6191,13 +6328,14 @@
 
   function updateSplitBodyClasses() {
     var active2P = !!(career.twoPlayer && padConnected);
+    var inHub = (uiScreen === "main" || uiScreen === "garage");
     document.body.classList.toggle("two-player", active2P);
     document.body.classList.toggle("split-v", career.splitLayout !== "h");
     document.body.classList.toggle("split-h", career.splitLayout === "h");
-    document.body.classList.toggle("in-menu-2p", active2P && uiScreen === "main");
+    document.body.classList.toggle("in-menu-2p", active2P && inHub);
     document.body.classList.toggle("in-race-2p", active2P && uiScreen === "race");
     var sd = document.getElementById("splitDivider");
-    if (sd) sd.style.display = (active2P && (uiScreen === "race" || uiScreen === "main")) ? "block" : "none";
+    if (sd) sd.style.display = (active2P && (uiScreen === "race" || inHub)) ? "block" : "none";
   }
 
   function showCarAlert(car, text, color) {
@@ -6245,19 +6383,9 @@
   }
 
   function handleP2RemoteEdge(edgeKey, raw) {
-    if (uiScreen === "main") {
-      if (edgeKey === "u" || edgeKey === "d") {
-        p2MenuIdx = (p2MenuIdx + 1) % 2;
-        playTone(460, 0.04, "sine", 0.02);
-      } else if (edgeKey === "l" || edgeKey === "r") {
-        var d2 = edgeKey === "r" ? 1 : -1;
-        if (p2MenuIdx === 0) stepP2TeamColor(d2);
-        else stepP2Car(d2);
-      } else if (edgeKey === "ok") {
-        if (p2MenuIdx === 0) stepP2TeamColor(1);
-        else stepP2Car(1);
-      }
-      refreshMainUI();
+    if (uiScreen === "main" || uiScreen === "garage") {
+      if (pStates[1].screen === "garage") handlePlayerGarageEdge(1, edgeKey);
+      else handlePlayerMainEdge(1, edgeKey);
       sendPadTelemetry(true);
       return;
     }
@@ -6366,6 +6494,11 @@
           career.twoPlayer = true;
           if (padTransport) padTransport.send({ t: "ack" });
           if (firstConn) {
+            pStates[0].ready = false;
+            pStates[1] = makePlayerUIState(1);
+            pStates[1].pitPos = getP2PitSlot();
+            pStates[1].shopCursor = isCarOwned(career.p2CarModel) ? career.p2CarModel : 0;
+            if (gl) rebuildPlayer2CarMeshes();
             saveCareer();
             updateSplitBodyClasses();
             if (uiScreen === "qr") showScreen("main");
@@ -6379,6 +6512,13 @@
           padConnected = true;
           career.twoPlayer = true;
           if (firstIn && padTransport) padTransport.send({ t: "ack" });
+          if (firstIn) {
+            pStates[0].ready = false;
+            pStates[1] = makePlayerUIState(1);
+            pStates[1].pitPos = getP2PitSlot();
+            pStates[1].shopCursor = isCarOwned(career.p2CarModel) ? career.p2CarModel : 0;
+            if (gl) rebuildPlayer2CarMeshes();
+          }
           applyPadInput(msg);
           if (firstIn) {
             saveCareer();
@@ -6404,8 +6544,12 @@
     padPrevState = { u: 0, d: 0, l: 0, r: 0, ok: 0, bk: 0, nm: 0 };
     keys2 = {};
     career.twoPlayer = false;
+    pStates[0].ready = false;
+    pStates[1].ready = false;
+    pStates[1].screen = "main";
     saveCareer();
-    updateSplitBodyClasses();
+    if (uiScreen === "garage" && pStates[0].screen !== "garage") showScreen("main");
+    else showScreen(pStates[0].screen);
     refreshMainUI();
     playTone(360, 0.12, "triangle", 0.06, 220);
   }
@@ -6429,11 +6573,11 @@
     var tp = track[segIdx];
     var h = Math.atan2(-tp.tx, -tp.tz);
     var bodySw = PAINT_SWATCHES[career.partColors.sidepods % PAINT_SWATCHES.length];
-    var p2SwIdx = Math.max(0, Math.min(PAINT_SWATCHES.length - 1, typeof career.p2TeamColor === "number" ? career.p2TeamColor : 5));
-    var p2BodySw = PAINT_SWATCHES[p2SwIdx] || PAINT_SWATCHES[5];
-    var p2AccSw = PAINT_SWATCHES[(p2SwIdx + 4) % PAINT_SWATCHES.length] || PAINT_SWATCHES[0];
+    var p2pc = career.p2PartColors || { sidepods: 5, engineCover: 9 };
+    var p2BodySw = PAINT_SWATCHES[(p2pc.sidepods || 0) % PAINT_SWATCHES.length];
+    var p2AccSw = PAINT_SWATCHES[(p2pc.engineCover || 0) % PAINT_SWATCHES.length];
     var livObj = isP2
-      ? { name: "Игрок 2", body: p2BodySw.col, accent: p2AccSw.col, hex: p2BodySw.hex }
+      ? { name: "Игрок 2", body: p2BodySw.col, accent: p2AccSw.col, hex: getP2TeamSwatch().hex }
       : (isPlayer ? { name: "Твой болид", body: bodySw.col, accent: PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col, hex: bodySw.hex } : LIVERIES[liveryIdx % LIVERIES.length]);
     var carUps = ups || (isPlayer ? career.upgrades : { frontWing: 0, suspension: 0, chassis: 0, cockpit: 0, aero: 0, engine: 0, drivetrain: 0, tires: 0, rearWing: 0 });
     var mIdUse = (typeof modelOverride === "number") ? modelOverride : (isPlayer && !isP2 ? (career.carModel || 0) : (liveryIdx % CAR_MODELS.length));
@@ -6629,12 +6773,29 @@
     skyDirty = true;
   }
 
+  function syncHubVisibility() {
+    var twoP = !!(career.twoPlayer && padConnected);
+    var inHub = (uiScreen === "main" || uiScreen === "garage");
+    if (mainScreen) mainScreen.classList.toggle("active", inHub && pStates[0].screen === "main");
+    if (garageScreen) garageScreen.classList.toggle("active", inHub && pStates[0].screen === "garage");
+    if (p2MainScreen) p2MainScreen.classList.toggle("active", twoP && inHub && pStates[1].screen === "main");
+    if (p2GarageScreen) p2GarageScreen.classList.toggle("active", twoP && inHub && pStates[1].screen === "garage");
+    if (inHub) uiScreen = pStates[0].screen;
+    skyDirty = true;
+    updateSplitBodyClasses();
+  }
+
   function showScreen(scr) {
     uiScreen = scr;
     skyDirty = true;
+    var twoP = !!(career.twoPlayer && padConnected);
     if (scr === "main") {
+      pStates[0].screen = "main";
+      if (!twoP) pStates[1].screen = "main";
       mainWorldCursor = career.trackIdx;
       applyMenuWorldPreview(career.trackIdx);
+    } else if (scr === "garage") {
+      pStates[0].screen = "garage";
     }
     if (scr !== "race") {
       silenceRaceAudio();
@@ -6646,14 +6807,23 @@
       clearBubbles();
     }
     if (scr !== "settings") resetConfirm = false;
-    if (scr !== "garage" && gl) rebuildPlayerCarMeshes();
-    mainScreen.classList.toggle("active", scr === "main");
-    garageScreen.classList.toggle("active", scr === "garage");
+    if (scr !== "garage" && gl) {
+      rebuildPlayerCarMeshes();
+      if (twoP) rebuildPlayer2CarMeshes();
+    }
+    if (scr === "main" || scr === "garage") {
+      syncHubVisibility();
+    } else {
+      if (mainScreen) mainScreen.classList.remove("active");
+      if (garageScreen) garageScreen.classList.remove("active");
+      if (p2MainScreen) p2MainScreen.classList.remove("active");
+      if (p2GarageScreen) p2GarageScreen.classList.remove("active");
+      updateSplitBodyClasses();
+    }
     settingsScreen.classList.toggle("active", scr === "settings");
     pauseScreen.classList.toggle("active", scr === "pause");
     podiumScreen.classList.toggle("active", scr === "podium");
     if (qrScreen) qrScreen.classList.toggle("active", scr === "qr");
-    updateSplitBodyClasses();
     var inRace = (scr === "race");
     var showHud = inRace && state !== "intro" && !career.twoPlayer;
     raceHud.classList.toggle("hidden", !showHud);
@@ -6704,22 +6874,145 @@
     return owned[(idx + delta + owned.length) % owned.length];
   }
 
-  function stepP2TeamColor(delta) {
-    career.p2TeamColor = (getP2TeamIdx() + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
-    saveCareer();
-    if (gl && career.twoPlayer) rebuildPlayer2CarMeshes();
-    sendPadTelemetry(true);
-    refreshMainUI();
-    playTone(delta > 0 ? 590 : 510, 0.05, "triangle", 0.03);
+  function getPlayerPitSlotByIdx(pIdx) {
+    return pIdx === 1 ? getP2PitSlot() : getPlayerPitSlot();
   }
 
-  function stepP2Car(delta) {
-    career.p2CarModel = stepOwnedCar(career.p2CarModel || 0, delta);
+  function getPlayerTeamSwatchByIdx(pIdx) {
+    return pIdx === 1 ? getP2TeamSwatch() : getTeamSwatch();
+  }
+
+  function getPlayerTeamNameByIdx(pIdx) {
+    return pIdx === 1 ? getP2TeamName() : getTeamName();
+  }
+
+  function getPlayerCarModelByIdx(pIdx) {
+    var val = pIdx === 1 ? (career.p2CarModel || 0) : (career.carModel || 0);
+    return isCarOwned(val) ? val : 0;
+  }
+
+  function getPlayerPartColorsByIdx(pIdx) {
+    return pIdx === 1 ? career.p2PartColors : career.partColors;
+  }
+
+  function rebuildPlayerSlotCarMeshes(pIdx, previewKey, previewIdx, previewModelIdx) {
+    if (pIdx === 1) rebuildPlayer2CarMeshes(previewKey, previewIdx, previewModelIdx);
+    else rebuildPlayerCarMeshes(previewKey, previewIdx, previewModelIdx);
+  }
+
+  function stepPlayerTeamColor(pIdx, delta) {
+    if (pIdx === 1) {
+      career.p2TeamColor = (getP2TeamIdx() + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
+    } else {
+      career.teamColor = ((career.teamColor || 0) + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
+    }
     saveCareer();
-    if (gl && career.twoPlayer) rebuildPlayer2CarMeshes();
-    sendPadTelemetry(true);
+    var activeSlot = getPlayerPitSlotByIdx(pIdx);
+    if (pIdx === 0 && playerCar) playerCar.pitBoxIdx = activeSlot;
+    if (pIdx === 1 && player2MenuCar) player2MenuCar.pitBoxIdx = activeSlot;
+    if (gl && track.length > 0) {
+      var pb = track[PIT_BOX_SEGS[activeSlot]];
+      if (pb) {
+        var swSp = getPlayerTeamSwatchByIdx(pIdx).col;
+        spawnSmoke(pb.x + pb.nx * (ROAD_HALF + 5.1), 1.4, pb.z + pb.nz * (ROAD_HALF + 5.1), swSp, 16, 6.2, 4.2);
+      }
+    }
+    pStates[pIdx].crewCheer = 1.85;
     refreshMainUI();
-    playTone(delta > 0 ? 560 : 500, 0.05, "sine", 0.03);
+    playTone(delta > 0 ? 580 : 440, 0.06, "triangle", 0.04, delta > 0 ? 740 : 380);
+  }
+
+  function stepTeamColor(delta) {
+    stepPlayerTeamColor(0, delta);
+  }
+
+  function renderPlayerMainUI(pIdx) {
+    var r = pui[pIdx];
+    var st = pStates[pIdx];
+    if (!r || !r.mainRoot) return;
+    var twoP = !!(career.twoPlayer && padConnected);
+    var pPR = calcCarPR(career.upgrades, getPlayerCarModelByIdx(pIdx));
+    if (r.mBadge) {
+      r.mBadge.textContent = twoP ? (pIdx === 0 ? "ИГРОК 1 · ХОСТ" : "ИГРОК 2 · 📱 ПУЛЬТ") : "ЧЕМПИОНАТ МИРА · СЕЗОН F1";
+    }
+    if (r.mCash) r.mCash.textContent = "$" + career.money;
+    if (r.mRank) r.mRank.textContent = rankLabel() + " · PR " + pPR;
+    if (r.mWins) r.mWins.textContent = String(career.wins);
+    if (r.mStreak) r.mStreak.textContent = "x" + (1 + Math.min(1.0, career.winStreak * 0.25)).toFixed(1);
+
+    var wPickC = CIRCUITS[pIdx === 0 ? mainWorldCursor : career.trackIdx] || CIRCUITS[0];
+    if (r.mTrackMeta) {
+      if (pIdx === 0) {
+        var wPickOwned = isTrackOwned(mainWorldCursor);
+        var wPickCost = trackCost(mainWorldCursor);
+        var wPickBuyable = !wPickOwned && career.money >= wPickCost;
+        var wPickStatus = !wPickOwned
+          ? (wPickBuyable ? ("КУПИТЬ $" + wPickCost) : ("НУЖНО $" + wPickCost))
+          : (twoP ? (st.ready ? "✓ ГОТОВ (OK ОТМЕНИТЬ)" : (pStates[1].ready ? "P2 ЖДЁТ · ЖМИ OK!" : "ЖМИ OK · ГОТОВ")) : (mainWorldCursor === career.trackIdx ? "ВЫБРАНО ✓" : "КУПЛЕНО · OK"));
+        r.mTrackMeta.textContent = "◀ " + (mainWorldCursor + 1) + "/" + CIRCUITS.length + " · " + wPickC.name.replace(/^\d+\.\s*/, "") + " (" + wPickStatus + ") ▶";
+        r.mTrackMeta.style.color = st.ready ? "#4ade80" : (wPickOwned ? "#4ade80" : (wPickBuyable ? "#facc15" : "#fca5a5"));
+      } else {
+        var w2Status = st.ready ? "✓ ГОТОВ (OK ОТМЕНИТЬ)" : (pStates[0].ready ? "P1 ЖДЁТ · ЖМИ OK!" : "ЖМИ OK · ГОТОВ");
+        r.mTrackMeta.textContent = wPickC.name.replace(/^\d+\.\s*/, "") + " · " + w2Status;
+        r.mTrackMeta.style.color = st.ready ? "#4ade80" : (pStates[0].ready ? "#facc15" : "#bae6fd");
+      }
+    }
+    if (r.mTeamMeta) {
+      var swT = getPlayerTeamSwatchByIdx(pIdx);
+      r.mTeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + swT.hex + '"></i>#' + (getPlayerPitSlotByIdx(pIdx) + 1) + ' ' + getPlayerTeamNameByIdx(pIdx) + ' ▶';
+      r.mTeamMeta.style.color = swT.hex;
+    }
+    if (r.mGarageMeta) {
+      var eqM = getPlayerCarModelByIdx(pIdx);
+      r.mGarageMeta.textContent = (CAR_MODELS[eqM] || CAR_MODELS[0]).name + " · PR " + calcCarPR(career.upgrades, eqM);
+    }
+    if (r.mGfxMeta) {
+      r.mGfxMeta.textContent = pIdx === 1 ? "Отключено у P2" : ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
+    }
+    var showIdx = (pIdx === 0 && st.mainIdx === 0) ? mainWorldCursor : career.trackIdx;
+    var showC = CIRCUITS[showIdx] || CIRCUITS[0];
+    if (r.mPreviewTitle) r.mPreviewTitle.textContent = showC.name;
+    if (r.mPreviewDesc) {
+      r.mPreviewDesc.textContent = pIdx === 1
+        ? (showC.diff + " · Кругов: " + showC.laps + " · Трассу выбирает P1")
+        : (showC.diff + " · Кругов: " + showC.laps + " · " + (isTrackOwned(showIdx) ? (showIdx === career.trackIdx ? "Выбранный мир" : "Куплен · нажмите OK") : ("Цена: $" + trackCost(showIdx))));
+    }
+    for (var i = 0; i < r.mainBtns.length; i++) {
+      var btn = r.mainBtns[i];
+      btn.classList.toggle("focused", i === st.mainIdx);
+      btn.classList.toggle("disabled", pIdx === 1 && i === 3);
+      btn.classList.toggle("ready-on", twoP && i === 0 && !!st.ready);
+    }
+  }
+
+  function refreshMainUI() {
+    var twoP = !!(career.twoPlayer && padConnected);
+    career.twoPlayer = twoP;
+    if (!twoP) {
+      pStates[0].ready = false;
+      pStates[1].ready = false;
+      pStates[1].screen = "main";
+    }
+    if (pStates[0].mainIdx > 4) pStates[0].mainIdx = 0;
+    if (pStates[1].mainIdx === 3 || pStates[1].mainIdx > 2) pStates[1].mainIdx = Math.min(2, pStates[1].mainIdx);
+    renderPlayerMainUI(0);
+    renderPlayerMainUI(1);
+    var pPR1 = calcCarPR(career.upgrades, getPlayerCarModelByIdx(0));
+    cashPill.textContent = "$" + career.money;
+    trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
+    if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
+    if (prPill) prPill.textContent = "PR " + pPR1;
+    if (btnTwoPlayer) {
+      btnTwoPlayer.classList.toggle("focused", pStates[0].mainIdx === 4);
+      btnTwoPlayer.classList.toggle("active-2p", twoP);
+    }
+    if (mTwoPLabel) {
+      mTwoPLabel.textContent = twoP ? "👥 2 ИГРОКА: ПОДКЛЮЧЁН ✓ (ОТКЛЮЧИТЬ)" : "👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)";
+    }
+    if (mTwoPMeta) {
+      mTwoPMeta.textContent = twoP ? "Нажмите OK / 8 -> 1 Игрок" : "1 Игрок (Нажмите 8 / OK)";
+    }
+    updateSplitBodyClasses();
   }
 
   function sendPadTelemetry(force) {
@@ -6727,93 +7020,6 @@
     if (!force && padTelAccum < 0.2) return;
     padTelAccum = 0;
     padTransport.send({ t: "tel" });
-  }
-
-  function stepTeamColor(delta) {
-    career.teamColor = ((career.teamColor || 0) + delta + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
-    saveCareer();
-    var activeSlot = getPlayerPitSlot();
-    if (playerCar) playerCar.pitBoxIdx = activeSlot;
-    if (gl && track.length > 0) {
-      var pb = track[PIT_BOX_SEGS[activeSlot]];
-      if (pb) {
-        var swSp = getTeamSwatch().col;
-        spawnSmoke(pb.x + pb.nx * (ROAD_HALF + 5.1), 1.4, pb.z + pb.nz * (ROAD_HALF + 5.1), swSp, 16, 6.2, 4.2);
-      }
-    }
-    menuCrewCheer = 1.85;
-    refreshMainUI();
-    playTone(delta > 0 ? 580 : 440, 0.06, "triangle", 0.04, delta > 0 ? 740 : 380);
-  }
-
-  function refreshMainUI() {
-    var pPR = calcCarPR(career.upgrades);
-    mCash.textContent = "$" + career.money;
-    mRank.textContent = rankLabel() + " · PR " + pPR;
-    mWins.textContent = String(career.wins);
-    mStreak.textContent = "x" + (1 + Math.min(1.0, career.winStreak * 0.25)).toFixed(1);
-    var wPickC = CIRCUITS[mainWorldCursor] || CIRCUITS[0];
-    var wPickOwned = isTrackOwned(mainWorldCursor);
-    var wPickCost = trackCost(mainWorldCursor);
-    var wPickBuyable = !wPickOwned && career.money >= wPickCost;
-    var wPickStatus = mainWorldCursor === career.trackIdx
-      ? "ВЫБРАНО ✓"
-      : (wPickOwned ? "КУПЛЕНО · OK" : (wPickBuyable ? ("КУПИТЬ $" + wPickCost) : ("НУЖНО $" + wPickCost)));
-    mTrackMeta.textContent = "◀ " + (mainWorldCursor + 1) + "/" + CIRCUITS.length + " · " + wPickC.name.replace(/^\d+\.\s*/, "") + " (" + wPickStatus + ") ▶";
-    mTrackMeta.style.color = wPickOwned ? "#4ade80" : (wPickBuyable ? "#facc15" : "#fca5a5");
-    if (mTeamMeta) {
-      var swT = getTeamSwatch();
-      mTeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + swT.hex + '"></i>#' + (getPlayerPitSlot() + 1) + ' ' + getTeamName() + ' ▶';
-      mTeamMeta.style.color = swT.hex;
-    }
-    if (mGarageMeta) mGarageMeta.textContent = (CAR_MODELS[career.carModel || 0] || CAR_MODELS[0]).name + " · PR " + pPR;
-    mGfxMeta.textContent = ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
-    var showIdx = mainIdx === 0 ? mainWorldCursor : career.trackIdx;
-    var showC = CIRCUITS[showIdx] || CIRCUITS[0];
-    mPreviewTitle.textContent = showC.name;
-    mPreviewDesc.textContent = showC.diff + " · Кругов: " + showC.laps + " · " + (isTrackOwned(showIdx) ? (showIdx === career.trackIdx ? "Выбранный мир" : "Куплен · нажмите OK") : ("Цена: $" + trackCost(showIdx)));
-    cashPill.textContent = "$" + career.money;
-    trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
-    if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
-    if (prPill) prPill.textContent = "PR " + pPR;
-    var twoP = !!(career.twoPlayer && padConnected);
-    career.twoPlayer = twoP;
-    var ownedList = (career.ownedCars && career.ownedCars.length) ? career.ownedCars.slice().sort(function (a, b) { return a - b; }) : [0];
-    if (mainIdx > 4) mainIdx = 0;
-    for (var i = 0; i < mainBtns.length; i++) mainBtns[i].classList.toggle("focused", i === mainIdx);
-    if (btnTwoPlayer) {
-      btnTwoPlayer.classList.toggle("focused", mainIdx === 4);
-      btnTwoPlayer.classList.toggle("active-2p", twoP);
-    }
-    if (mTwoPLabel) {
-      mTwoPLabel.textContent = twoP ? "👥 2 ИГРОКА: ПОДКЛЮЧЁН ✓ (ОТКЛЮЧИТЬ)" : "👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)";
-    }
-    if (mTwoPMeta) {
-      if (twoP) {
-        mTwoPMeta.textContent = "Нажмите OK / 8 -> 1 Игрок";
-      } else {
-        mTwoPMeta.textContent = "1 Игрок (Нажмите 8 / OK)";
-      }
-    }
-    if (p2MainCol) {
-      var p2M = ownedList.indexOf(career.p2CarModel || 0) >= 0 ? (career.p2CarModel || 0) : ownedList[0];
-      career.p2CarModel = p2M;
-      var p2OwnPos = ownedList.indexOf(p2M);
-      var p2Sw = getP2TeamSwatch();
-      if (p2TeamMeta) {
-        p2TeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + p2Sw.hex + '"></i>#' + (getP2PitSlot() + 1) + ' ' + getP2TeamName() + ' ▶';
-        p2TeamMeta.style.color = p2Sw.hex;
-      }
-      if (p2CarMeta) {
-        p2CarMeta.textContent = ownedList.length > 1
-          ? ("◀ " + (CAR_MODELS[p2M] || CAR_MODELS[0]).name + " (" + (p2OwnPos + 1) + "/" + ownedList.length + ") ▶")
-          : ((CAR_MODELS[p2M] || CAR_MODELS[0]).name + " (1/1)");
-      }
-      for (var j2 = 0; j2 < p2MainBtns.length; j2++) {
-        p2MainBtns[j2].classList.toggle("focused", j2 === (p2MenuIdx % 2));
-      }
-    }
-    updateSplitBodyClasses();
   }
 
   function buyOrSelectMainWorld(idx) {
@@ -6826,7 +7032,6 @@
       playTone(580, 0.08, "triangle", 0.05);
       return true;
     }
-    var c = CIRCUITS[idx];
     var cost = trackCost(idx);
     if (career.money < cost) {
       playTone(140, 0.18, "sawtooth", 0.06);
@@ -6844,25 +7049,33 @@
     return true;
   }
 
-  function buyOrSelectCarModel(idx) {
+  function buyOrSelectCarModel(pIdx, idx) {
+    var st = pStates[pIdx];
     var mDef = CAR_MODELS[idx];
     if (!mDef) return;
-    if (career.carModel === idx) {
-      renderGarageUI();
+    var curEq = getPlayerCarModelByIdx(pIdx);
+    if (curEq === idx) {
+      renderGarageUI(pIdx);
       playTone(540, 0.06, "sine", 0.04);
       return;
     }
     if (isCarOwned(idx)) {
-      career.carModel = idx;
-      if (playerCar) playerCar.modelIdx = idx;
+      if (pIdx === 1) {
+        career.p2CarModel = idx;
+        if (player2MenuCar) player2MenuCar.modelIdx = idx;
+        if (player2Car) player2Car.modelIdx = idx;
+      } else {
+        career.carModel = idx;
+        if (playerCar) playerCar.modelIdx = idx;
+      }
       saveCareer();
-      renderGarageUI();
+      renderGarageUI(pIdx);
       playTone(620, 0.09, "triangle", 0.06, 840);
       return;
     }
-    if (career.money < mDef.cost) {
+    if (pIdx === 1 || career.money < mDef.cost) {
       playTone(140, 0.18, "sawtooth", 0.06);
-      renderGarageUI();
+      renderGarageUI(pIdx);
       return;
     }
     career.money -= mDef.cost;
@@ -6874,92 +7087,101 @@
     playTone(660, 0.16, "triangle", 0.08, 1020);
   }
 
-  function buildPartDots() {
+  function buildPartDots(pIdx) {
+    var st = pStates[pIdx];
+    var r = pui[pIdx];
+    var curEq = getPlayerCarModelByIdx(pIdx);
     var html = "";
-    if (garageMode === 2) {
+    if (st.garageMode === 2) {
       for (var i = 0; i < CAR_MODELS.length; i++) {
         var cm = CAR_MODELS[i];
-        var tag = (i + 1) + ". " + cm.code.toUpperCase() + (isCarOwned(i) ? (career.carModel === i ? " ✓" : "") : " 🔒");
-        html += '<span class="p-dot' + (i === shopCursor ? ' active' : '') + '" data-c="' + i + '">' + tag + '</span>';
+        var tag = (i + 1) + ". " + cm.code.toUpperCase() + (isCarOwned(i) ? (curEq === i ? " ✓" : "") : " 🔒");
+        html += '<span class="p-dot' + (i === st.shopCursor ? ' active' : '') + '" data-c="' + i + '">' + tag + '</span>';
       }
-      gPartDots.innerHTML = html;
-      var cds = gPartDots.querySelectorAll(".p-dot");
+      r.gPartDots.innerHTML = html;
+      var cds = r.gPartDots.querySelectorAll(".p-dot");
       for (var cj = 0; cj < cds.length; cj++) {
         cds[cj].addEventListener("click", function () {
           ensureAudio();
-          garageRow = 2;
-          shopCursor = Number(this.getAttribute("data-c"));
-          renderGarageUI();
+          st.garageRow = 2;
+          st.shopCursor = Number(this.getAttribute("data-c"));
+          renderGarageUI(pIdx);
         });
       }
       return;
     }
     for (var i = 0; i < PARTS.length; i++) {
-      html += '<span class="p-dot' + (i === partCursor ? ' active' : '') + '" data-d="' + i + '">' + (i + 1) + '</span>';
+      html += '<span class="p-dot' + (i === st.partCursor ? ' active' : '') + '" data-d="' + i + '">' + (i + 1) + '</span>';
     }
-    gPartDots.innerHTML = html;
-    var ds = gPartDots.querySelectorAll(".p-dot");
+    r.gPartDots.innerHTML = html;
+    var ds = r.gPartDots.querySelectorAll(".p-dot");
+    var pCols = getPlayerPartColorsByIdx(pIdx);
     for (var j = 0; j < ds.length; j++) {
       ds[j].addEventListener("click", function () {
         ensureAudio();
-        garageRow = 2;
-        partCursor = Number(this.getAttribute("data-d"));
-        paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0;
-        renderGarageUI();
+        st.garageRow = 2;
+        st.partCursor = Number(this.getAttribute("data-d"));
+        st.paintCursor = pCols[PARTS[st.partCursor].paintKey] || 0;
+        renderGarageUI(pIdx);
       });
     }
   }
 
-  function renderPaintSwatches() {
-    var pt = PARTS[partCursor];
-    var curColIdx = career.partColors[pt.paintKey] || 0;
-    gPaintLabel.textContent = pt.paintName + ":";
+  function renderPaintSwatches(pIdx) {
+    var st = pStates[pIdx];
+    var r = pui[pIdx];
+    var pt = PARTS[st.partCursor];
+    var pCols = getPlayerPartColorsByIdx(pIdx);
+    var curColIdx = pCols[pt.paintKey] || 0;
+    r.gPaintLabel.textContent = pt.paintName + ":";
     var html = "";
     for (var i = 0; i < PAINT_SWATCHES.length; i++) {
       var sw = PAINT_SWATCHES[i];
-      var cls = "c-swatch" + (i === curColIdx ? " current" : "") + (garageRow === 3 && i === paintCursor ? " focused" : "");
+      var cls = "c-swatch" + (i === curColIdx ? " current" : "") + (st.garageRow === 3 && i === st.paintCursor ? " focused" : "");
       html += '<button class="' + cls + '" data-sw="' + i + '" title="' + sw.name + ' ($' + PAINT_COST + ')" style="background:' + sw.hex + '" type="button"></button>';
     }
-    gSwatchList.innerHTML = html;
-    gPaintPrice.classList.remove("owned", "broke");
-    if (paintCursor === curColIdx) {
-      gPaintPrice.textContent = "ОКРАШЕНО";
-      gPaintPrice.classList.add("owned");
+    r.gSwatchList.innerHTML = html;
+    r.gPaintPrice.classList.remove("owned", "broke");
+    if (st.paintCursor === curColIdx) {
+      r.gPaintPrice.textContent = "ОКРАШЕНО";
+      r.gPaintPrice.classList.add("owned");
     } else if (career.money < PAINT_COST) {
-      gPaintPrice.textContent = "НУЖНО $" + PAINT_COST;
-      gPaintPrice.classList.add("broke");
+      r.gPaintPrice.textContent = "НУЖНО $" + PAINT_COST;
+      r.gPaintPrice.classList.add("broke");
     } else {
-      gPaintPrice.textContent = "OK · КРАСИТЬ $" + PAINT_COST;
+      r.gPaintPrice.textContent = "OK · КРАСИТЬ $" + PAINT_COST;
     }
-    var els = gSwatchList.querySelectorAll(".c-swatch");
+    var els = r.gSwatchList.querySelectorAll(".c-swatch");
     for (var j = 0; j < els.length; j++) {
       els[j].addEventListener("click", function () {
         ensureAudio();
-        paintCursor = Number(this.getAttribute("data-sw"));
-        garageMode = 1;
-        garageRow = 3;
-        applyPartPaint(paintCursor);
+        st.paintCursor = Number(this.getAttribute("data-sw"));
+        st.garageMode = 1;
+        st.garageRow = 3;
+        applyPartPaint(pIdx, st.paintCursor);
       });
     }
   }
 
-  function applyPartPaint(swIdx) {
-    var pt = PARTS[partCursor];
-    if (career.partColors[pt.paintKey] === swIdx) {
-      rebuildPlayerCarMeshes();
-      renderGarageUI();
+  function applyPartPaint(pIdx, swIdx) {
+    var st = pStates[pIdx];
+    var pt = PARTS[st.partCursor];
+    var pCols = getPlayerPartColorsByIdx(pIdx);
+    if (pCols[pt.paintKey] === swIdx) {
+      rebuildPlayerSlotCarMeshes(pIdx);
+      renderGarageUI(pIdx);
       playTone(540, 0.06, "sine", 0.04);
       return;
     }
     if (career.money < PAINT_COST) {
       playTone(140, 0.18, "sawtooth", 0.06);
-      renderGarageUI();
+      renderGarageUI(pIdx);
       return;
     }
     career.money -= PAINT_COST;
-    career.partColors[pt.paintKey] = swIdx;
+    pCols[pt.paintKey] = swIdx;
     saveCareer();
-    rebuildPlayerCarMeshes();
+    rebuildPlayerSlotCarMeshes(pIdx);
     renderGarageUI();
     playTone(620, 0.08, "triangle", 0.06, 860);
   }
@@ -6973,7 +7195,6 @@
       playTone(540, 0.08, "triangle", 0.05);
       return true;
     }
-    var circ = CIRCUITS[idx];
     var cost = trackCost(idx);
     if (career.money < cost) {
       playTone(140, 0.18, "sawtooth", 0.06);
@@ -6989,109 +7210,138 @@
     return true;
   }
 
-  function renderGarageUI() {
-    refreshMainUI();
-    gCashPill.textContent = "$" + career.money;
-    if (garageTrackCursor >= CIRCUITS.length) garageTrackCursor = 0;
-    var circ = CIRCUITS[garageTrackCursor];
-    var owned = isTrackOwned(garageTrackCursor);
-    var cost = trackCost(garageTrackCursor);
-    gTrackName.textContent = "◀ " + circ.name + (owned ? "" : " 🔒") + " ▶";
-    if (owned) {
-      gTrackDiff.textContent = circ.diff + (garageTrackCursor === career.trackIdx ? " · ВЫБРАНО" : " · OK ВЫБРАТЬ");
-      gTrackDiff.style.color = "#4ade80";
-    } else if (career.money < cost) {
-      gTrackDiff.textContent = "🔒 Нужно $" + cost;
-      gTrackDiff.style.color = "#facc15";
+  function renderPlayerGarageUI(pIdx) {
+    var st = pStates[pIdx];
+    var r = pui[pIdx];
+    if (!r || !r.garageRoot) return;
+    r.gCashPill.textContent = "$" + career.money;
+    if (pIdx === 1) {
+      var c2 = CIRCUITS[career.trackIdx] || CIRCUITS[0];
+      r.gTrackName.textContent = c2.name;
+      r.gTrackDiff.textContent = "Выбирает Игрок 1";
+      r.gTrackDiff.style.color = "#94a3b8";
+      r.garageTrackBox.classList.add("disabled");
+      r.garageTrackBox.classList.remove("active");
     } else {
-      gTrackDiff.textContent = "🔓 ЖМИ OK КУПИТЬ ТРАССУ ($" + cost + ")!";
-      gTrackDiff.style.color = "#38bdf8";
+      if (garageTrackCursor >= CIRCUITS.length) garageTrackCursor = 0;
+      var circ = CIRCUITS[garageTrackCursor];
+      var owned = isTrackOwned(garageTrackCursor);
+      var cost = trackCost(garageTrackCursor);
+      r.gTrackName.textContent = "◀ " + circ.name + (owned ? "" : " 🔒") + " ▶";
+      if (owned) {
+        r.gTrackDiff.textContent = circ.diff + (garageTrackCursor === career.trackIdx ? " · ВЫБРАНО" : " · OK ВЫБРАТЬ");
+        r.gTrackDiff.style.color = "#4ade80";
+      } else if (career.money < cost) {
+        r.gTrackDiff.textContent = "🔒 Нужно $" + cost;
+        r.gTrackDiff.style.color = "#facc15";
+      } else {
+        r.gTrackDiff.textContent = "🔓 ЖМИ OK КУПИТЬ ТРАССУ ($" + cost + ")!";
+        r.gTrackDiff.style.color = "#38bdf8";
+      }
+      r.garageTrackBox.classList.remove("disabled");
+      r.garageTrackBox.classList.toggle("active", st.garageRow === 0);
     }
-    garageTrackBox.classList.toggle("active", garageRow === 0);
 
     var awdOn = career.upgrades.drivetrain >= 1;
-    gDriveBadge.textContent = awdOn ? "AWD 4x4" : "FWD";
-    gDriveBadge.classList.toggle("awd", awdOn);
-    var activeModel = CAR_MODELS[(garageMode === 2 ? shopCursor : career.carModel) || 0] || CAR_MODELS[0];
+    r.gDriveBadge.textContent = awdOn ? "AWD 4x4" : "FWD";
+    r.gDriveBadge.classList.toggle("awd", awdOn);
+    var curEq = getPlayerCarModelByIdx(pIdx);
+    var activeModel = CAR_MODELS[(st.garageMode === 2 ? st.shopCursor : curEq) || 0] || CAR_MODELS[0];
     var spdPct = Math.round((100 + career.upgrades.engine * 6 + career.upgrades.drivetrain * 3) * activeModel.spd);
     var grpPct = Math.round((100 + career.upgrades.suspension * 6 + career.upgrades.aero * 4 + (awdOn ? 10 : 0)) * activeModel.grp);
-    gSpecStats.textContent = activeModel.name + " · PR " + calcCarPR(career.upgrades, activeModel.id) + " · Скор. " + spdPct + "% · Сцепл. " + grpPct + "%";
+    r.gSpecStats.textContent = activeModel.name + " · PR " + calcCarPR(career.upgrades, activeModel.id) + " · Скор. " + spdPct + "% · Сцепл. " + grpPct + "%";
 
-    gModeUpgrade.classList.toggle("selected", garageMode === 0);
-    gModePaint.classList.toggle("selected", garageMode === 1);
-    if (gModeShop) gModeShop.classList.toggle("selected", garageMode === 2);
-    gModeUpgrade.classList.toggle("focused", garageRow === 1 && garageMode === 0);
-    gModePaint.classList.toggle("focused", garageRow === 1 && garageMode === 1);
-    if (gModeShop) gModeShop.classList.toggle("focused", garageRow === 1 && garageMode === 2);
+    r.gModeUpgrade.classList.toggle("selected", st.garageMode === 0);
+    r.gModePaint.classList.toggle("selected", st.garageMode === 1);
+    if (r.gModeShop) r.gModeShop.classList.toggle("selected", st.garageMode === 2);
+    r.gModeUpgrade.classList.toggle("focused", st.garageRow === 1 && st.garageMode === 0);
+    r.gModePaint.classList.toggle("focused", st.garageRow === 1 && st.garageMode === 1);
+    if (r.gModeShop) r.gModeShop.classList.toggle("focused", st.garageRow === 1 && st.garageMode === 2);
 
-    gPartCard.classList.toggle("active", garageRow === 2);
+    r.gPartCard.classList.toggle("active", st.garageRow === 2);
 
-    var pt = PARTS[partCursor];
-    if (garageMode === 2) {
-      var cmDef = CAR_MODELS[shopCursor % CAR_MODELS.length] || CAR_MODELS[0];
-      var cmOwned = isCarOwned(shopCursor);
-      gPartTitle.textContent = (shopCursor + 1) + "/" + CAR_MODELS.length + " · " + cmDef.name + " [" + cmDef.cls + "]";
+    var pt = PARTS[st.partCursor];
+    if (st.garageMode === 2) {
+      var cmDef = CAR_MODELS[st.shopCursor % CAR_MODELS.length] || CAR_MODELS[0];
+      var cmOwned = isCarOwned(st.shopCursor);
+      r.gPartTitle.textContent = (st.shopCursor + 1) + "/" + CAR_MODELS.length + " · " + cmDef.name + " [" + cmDef.cls + "]";
       var bonusTxt = cmDef.id === 0
         ? cmDef.desc
         : ("Скор +" + Math.round((cmDef.spd - 1) * 100) + "% · Разгон +" + Math.round((cmDef.acc - 1) * 100) + "% · Держак +" + Math.round((cmDef.grp - 1) * 100) + "% · ERS +" + Math.round((cmDef.ers - 1) * 100) + "% · Броня +" + Math.round((cmDef.tough - 1) * 100) + "% · +" + cmDef.prBonus + " PR");
-      gPartDesc.textContent = bonusTxt;
-      gPartBuy.style.display = "block";
-      gPartBuy.classList.remove("maxed", "broke");
-      if (career.carModel === shopCursor) {
-        gPartBuy.textContent = "ВЫБРАН ✓"; gPartBuy.classList.add("maxed");
+      r.gPartDesc.textContent = bonusTxt;
+      r.gPartBuy.style.display = "block";
+      r.gPartBuy.classList.remove("maxed", "broke");
+      if (curEq === st.shopCursor) {
+        r.gPartBuy.textContent = "ВЫБРАН ✓"; r.gPartBuy.classList.add("maxed");
       } else if (cmOwned) {
-        gPartBuy.textContent = "ВЫБРАТЬ БОЛИД";
+        r.gPartBuy.textContent = "ВЫБРАТЬ БОЛИД";
+      } else if (pIdx === 1) {
+        r.gPartBuy.textContent = "ОТКРЫВАЕТ P1 ($" + cmDef.cost + ")"; r.gPartBuy.classList.add("broke");
       } else if (career.money < cmDef.cost) {
-        gPartBuy.textContent = "НУЖНО $" + cmDef.cost; gPartBuy.classList.add("broke");
+        r.gPartBuy.textContent = "НУЖНО $" + cmDef.cost; r.gPartBuy.classList.add("broke");
       } else {
-        gPartBuy.textContent = "КУПИТЬ $" + cmDef.cost;
+        r.gPartBuy.textContent = "КУПИТЬ $" + cmDef.cost;
       }
-      buildPartDots();
-      gPaintStrip.classList.remove("visible", "active");
-      rebuildPlayerCarMeshes(null, null, shopCursor);
+      buildPartDots(pIdx);
+      r.gPaintStrip.classList.remove("visible", "active");
+      rebuildPlayerSlotCarMeshes(pIdx, null, null, st.shopCursor);
     } else {
       var lv = career.upgrades[pt.id];
-      var pCost = partCost(partCursor);
+      var pCost = partCost(st.partCursor);
       var lvLabel = (pt.id === "drivetrain") ? (lv === 0 ? "FWD" : "AWD Ур." + lv + "/" + MAX_PART_LV) : ("Ур. " + lv + "/" + MAX_PART_LV);
-      gPartTitle.textContent = (partCursor + 1) + "/" + PARTS.length + " · " + pt.name + " [" + lvLabel + "]";
-      gPartDesc.textContent = garageMode === 1 ? ("Покраска ($" + PAINT_COST + "): " + pt.paintName + " (" + PAINT_SWATCHES[paintCursor % PAINT_SWATCHES.length].name + ")") : (pt.desc + " · Бонус: +" + (lv * 8) + "%");
-      gPartBuy.style.display = garageMode === 0 ? "block" : "none";
-      gPartBuy.classList.remove("maxed", "broke");
+      r.gPartTitle.textContent = (st.partCursor + 1) + "/" + PARTS.length + " · " + pt.name + " [" + lvLabel + "]";
+      r.gPartDesc.textContent = st.garageMode === 1 ? ("Покраска ($" + PAINT_COST + "): " + pt.paintName + " (" + PAINT_SWATCHES[st.paintCursor % PAINT_SWATCHES.length].name + ")") : (pt.desc + " · Бонус: +" + (lv * 8) + "%");
+      r.gPartBuy.style.display = st.garageMode === 0 ? "block" : "none";
+      r.gPartBuy.classList.remove("maxed", "broke");
       if (lv >= MAX_PART_LV) {
-        gPartBuy.textContent = "МАКС. УРОВЕНЬ"; gPartBuy.classList.add("maxed");
+        r.gPartBuy.textContent = "МАКС. УРОВЕНЬ"; r.gPartBuy.classList.add("maxed");
       } else if (career.money < pCost) {
-        gPartBuy.textContent = "НУЖНО $" + pCost; gPartBuy.classList.add("broke");
+        r.gPartBuy.textContent = "НУЖНО $" + pCost; r.gPartBuy.classList.add("broke");
       } else {
-        gPartBuy.textContent = pt.id === "drivetrain" && lv === 0 ? ("КУПИТЬ AWD ($" + pCost + ")") : ("ПРОКАЧАТЬ ($" + pCost + ")");
+        r.gPartBuy.textContent = pt.id === "drivetrain" && lv === 0 ? ("КУПИТЬ AWD ($" + pCost + ")") : ("ПРОКАЧАТЬ ($" + pCost + ")");
       }
-      buildPartDots();
+      buildPartDots(pIdx);
 
-      gPaintStrip.classList.toggle("visible", garageMode === 1);
-      gPaintStrip.classList.toggle("active", garageMode === 1 && garageRow === 3);
-      if (garageMode === 1 && garageRow === 3) {
-        rebuildPlayerCarMeshes(pt.paintKey, paintCursor);
+      r.gPaintStrip.classList.toggle("visible", st.garageMode === 1);
+      r.gPaintStrip.classList.toggle("active", st.garageMode === 1 && st.garageRow === 3);
+      if (st.garageMode === 1 && st.garageRow === 3) {
+        rebuildPlayerSlotCarMeshes(pIdx, pt.paintKey, st.paintCursor);
       } else {
-        rebuildPlayerCarMeshes();
+        rebuildPlayerSlotCarMeshes(pIdx);
       }
-      if (garageMode === 1) renderPaintSwatches();
+      if (st.garageMode === 1) renderPaintSwatches(pIdx);
     }
 
-    var ctaRow = garageMode === 1 ? 4 : 3;
-    gBtnRace.classList.toggle("focused", garageRow === ctaRow && gActionIdx === 0);
-    gBtnBack.classList.toggle("focused", garageRow === ctaRow && gActionIdx === 1);
+    var ctaRow = st.garageMode === 1 ? 4 : 3;
+    r.gBtnRace.classList.toggle("focused", st.garageRow === ctaRow && st.gActionIdx === 0);
+    r.gBtnBack.classList.toggle("focused", st.garageRow === ctaRow && st.gActionIdx === 1);
 
-    playerCar.tireIdx = career.tire;
-    playerCar.tire = TIRE_KEYS[career.tire];
-    playerCar.fwLost = false;
-    playerCar.rwLost = false;
-    playerCar.sideLost = false;
-    playerCar.wreckTimer = 0;
+    var carObj = pIdx === 1 ? (player2Car || player2MenuCar) : playerCar;
+    if (carObj) {
+      carObj.tireIdx = career.tire;
+      carObj.tire = TIRE_KEYS[career.tire];
+      carObj.fwLost = false;
+      carObj.rwLost = false;
+      carObj.sideLost = false;
+      carObj.wreckTimer = 0;
+    }
   }
 
-  function buySelectedPart() {
-    var pt = PARTS[partCursor];
+  function renderGarageUI(onlyIdx) {
+    refreshMainUI();
+    if (typeof onlyIdx === "number") {
+      renderPlayerGarageUI(onlyIdx);
+    } else {
+      renderPlayerGarageUI(0);
+      if (career.twoPlayer && padConnected) renderPlayerGarageUI(1);
+    }
+  }
+
+  function buySelectedPart(pIdx) {
+    var st = pStates[pIdx];
+    var pt = PARTS[st.partCursor];
     var lv = career.upgrades[pt.id];
-    var cost = partCost(partCursor);
+    var cost = partCost(st.partCursor);
     if (lv >= MAX_PART_LV) { playTone(220, 0.1, "sine", 0.04); return; }
     if (career.money < cost) { playTone(140, 0.18, "sawtooth", 0.06); return; }
     career.money -= cost;
@@ -7099,6 +7349,163 @@
     saveCareer();
     renderGarageUI();
     playTone(587, 0.12, "triangle", 0.06, 988);
+  }
+
+  function handlePlayerMainEdge(pIdx, edgeKey) {
+    var st = pStates[pIdx];
+    var twoP = !!(career.twoPlayer && padConnected);
+    if (edgeKey === "u") {
+      if (pIdx === 1) {
+        st.mainIdx = st.mainIdx === 0 ? 2 : (st.mainIdx - 1);
+      } else {
+        st.mainIdx = (st.mainIdx + 4) % 5;
+        if (st.mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
+      }
+      refreshMainUI();
+      playTone(460, 0.04, "sine", 0.02);
+    } else if (edgeKey === "d") {
+      if (pIdx === 1) {
+        st.mainIdx = (st.mainIdx + 1) % 3;
+      } else {
+        st.mainIdx = (st.mainIdx + 1) % 5;
+        if (st.mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
+      }
+      refreshMainUI();
+      playTone(460, 0.04, "sine", 0.02);
+    } else if (edgeKey === "l" || edgeKey === "r") {
+      var dl = edgeKey === "r" ? 1 : -1;
+      if (st.mainIdx === 0 && pIdx === 0) stepMainWorld(dl);
+      else if (st.mainIdx === 1) stepPlayerTeamColor(pIdx, dl);
+    } else if (edgeKey === "ok") {
+      if (st.mainIdx === 0) {
+        if (pIdx === 0 && !isTrackOwned(mainWorldCursor)) {
+          buyOrSelectMainWorld(mainWorldCursor);
+          return;
+        }
+        if (!twoP) {
+          career.trackIdx = mainWorldCursor;
+          saveCareer();
+          startRace(false);
+          return;
+        }
+        st.ready = !st.ready;
+        playTone(st.ready ? 740 : 420, 0.08, "triangle", 0.05);
+        if (pStates[0].ready && pStates[1].ready) {
+          pStates[0].ready = false;
+          pStates[1].ready = false;
+          career.trackIdx = mainWorldCursor;
+          saveCareer();
+          startRace(false);
+          return;
+        }
+        refreshMainUI();
+      } else if (st.mainIdx === 1) {
+        stepPlayerTeamColor(pIdx, 1);
+      } else if (st.mainIdx === 2) {
+        if (pIdx === 0) garageTrackCursor = career.trackIdx;
+        st.garageRow = 2;
+        st.shopCursor = getPlayerCarModelByIdx(pIdx);
+        st.paintCursor = getPlayerPartColorsByIdx(pIdx)[PARTS[st.partCursor].paintKey] || 0;
+        st.screen = "garage";
+        syncHubVisibility();
+        renderGarageUI(pIdx);
+        playTone(620, 0.07, "triangle", 0.05);
+      } else if (st.mainIdx === 3 && pIdx === 0) {
+        returnFromSettings = "main"; settingsIdx = 0; settingsSub = false; resetConfirm = false; showScreen("settings"); renderSettingsUI();
+      } else if (st.mainIdx === 4 && pIdx === 0) {
+        toggleTwoPlayerMode();
+      }
+    }
+  }
+
+  function exitPlayerGarage(pIdx, setReady) {
+    var st = pStates[pIdx];
+    var twoP = !!(career.twoPlayer && padConnected);
+    rebuildPlayerSlotCarMeshes(pIdx);
+    st.screen = "main";
+    if (setReady) {
+      if (!twoP) {
+        if (isTrackOwned(garageTrackCursor)) {
+          career.trackIdx = garageTrackCursor;
+          saveCareer();
+          startRace(false);
+          return;
+        }
+        if (buyOrSelectTrack()) { startRace(false); return; }
+        st.screen = "garage";
+        st.garageRow = 0;
+        syncHubVisibility();
+        renderGarageUI(pIdx);
+        return;
+      }
+      st.mainIdx = 0;
+      st.ready = true;
+      if (pStates[0].ready && pStates[1].ready) {
+        pStates[0].ready = false;
+        pStates[1].ready = false;
+        career.trackIdx = mainWorldCursor;
+        saveCareer();
+        startRace(false);
+        return;
+      }
+    }
+    syncHubVisibility();
+    refreshMainUI();
+  }
+
+  function handlePlayerGarageEdge(pIdx, edgeKey) {
+    var st = pStates[pIdx];
+    var pCols = getPlayerPartColorsByIdx(pIdx);
+    var ctaR = st.garageMode === 1 ? 4 : 3;
+    var minRow = pIdx === 0 ? 0 : 1;
+    if (edgeKey === "u") {
+      st.garageRow = Math.max(minRow, st.garageRow - 1);
+      renderGarageUI(pIdx);
+    } else if (edgeKey === "d") {
+      st.garageRow = Math.min(ctaR, st.garageRow + 1);
+      renderGarageUI(pIdx);
+    } else if (edgeKey === "l" || edgeKey === "r") {
+      var dl = edgeKey === "r" ? 1 : -1;
+      if (st.garageRow === 0 && pIdx === 0) {
+        garageTrackCursor = (garageTrackCursor + dl + CIRCUITS.length) % CIRCUITS.length;
+      } else if (st.garageRow === 1) {
+        st.garageMode = (st.garageMode + dl + 3) % 3;
+        if (st.garageMode === 2) st.shopCursor = getPlayerCarModelByIdx(pIdx);
+      } else if (st.garageRow === 2) {
+        if (st.garageMode === 2) {
+          st.shopCursor = (st.shopCursor + dl + CAR_MODELS.length) % CAR_MODELS.length;
+        } else {
+          st.partCursor = (st.partCursor + dl + PARTS.length) % PARTS.length;
+          st.paintCursor = pCols[PARTS[st.partCursor].paintKey] || 0;
+        }
+      } else if (st.garageMode === 1 && st.garageRow === 3) {
+        st.paintCursor = (st.paintCursor + dl + PAINT_SWATCHES.length) % PAINT_SWATCHES.length;
+      } else {
+        st.gActionIdx = edgeKey === "r" ? 1 : 0;
+      }
+      renderGarageUI(pIdx);
+      playTone(edgeKey === "r" ? 520 : 480, 0.05, "sine", 0.03);
+    } else if (edgeKey === "ok") {
+      if (st.garageRow === 0 && pIdx === 0) {
+        buyOrSelectTrack();
+      } else if (st.garageRow === 1) {
+        st.garageMode = (st.garageMode + 1) % 3;
+        if (st.garageMode === 2) st.shopCursor = getPlayerCarModelByIdx(pIdx);
+        renderGarageUI(pIdx);
+      } else if (st.garageRow === 2) {
+        if (st.garageMode === 2) buyOrSelectCarModel(pIdx, st.shopCursor);
+        else if (st.garageMode === 0) buySelectedPart(pIdx);
+        else { st.garageRow = 3; st.paintCursor = pCols[PARTS[st.partCursor].paintKey] || 0; renderGarageUI(pIdx); }
+      } else if (st.garageMode === 1 && st.garageRow === 3) {
+        applyPartPaint(pIdx, st.paintCursor);
+      } else if (st.gActionIdx === 0) {
+        exitPlayerGarage(pIdx, true);
+      } else {
+        exitPlayerGarage(pIdx, false);
+      }
+    } else if (edgeKey === "bk") {
+      exitPlayerGarage(pIdx, false);
+    }
   }
 
   function resetCareerProgress() {
@@ -7109,12 +7516,10 @@
     resetConfirm = false;
     state = "menu";
     returnFromSettings = "main";
-    mainIdx = 0;
-    p2MenuIdx = 0;
+    pStates[0] = makePlayerUIState(0);
+    pStates[1] = makePlayerUIState(1);
     mainWorldCursor = 0;
     garageTrackCursor = 0;
-    garageMode = 0;
-    shopCursor = 0;
     if (gl) { rebuildPlayerCarMeshes(); rebuildPlayer2CarMeshes(); }
     resize();
     showScreen("main");
@@ -7330,6 +7735,10 @@
     introTimer = 0;
     curLightsLit = 0;
     curLightsGo = 0;
+    pStates[0].ready = false;
+    pStates[1].ready = false;
+    pStates[0].screen = "main";
+    pStates[1].screen = "main";
     state = "intro";
     showScreen("race");
     pitBanner.classList.remove("visible");
@@ -8397,17 +8806,19 @@
       if (alertTimer <= 0) alertChip.classList.remove("visible");
     }
     if (crowdBoostTimer > 0) crowdBoostTimer = Math.max(0, crowdBoostTimer - dt);
-    if (menuCrewCheer > 0) menuCrewCheer = Math.max(0, menuCrewCheer - dt);
-    var curMainAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
-    var wantTeamCam = uiScreen === "main" && ((curMainAct === "teamcol") || (menuCrewCheer > 0.15 && curMainAct !== "garage"));
-    var wantSetCam = (uiScreen === "settings") || (uiScreen === "main" && curMainAct === "settings");
-    menuCamBlend += ((wantTeamCam ? 1 : 0) - menuCamBlend) * Math.min(1, dt * 4.5);
-    menuSetBlend += ((wantSetCam ? 1 : 0) - menuSetBlend) * Math.min(1, dt * 4.5);
-    var targetPitPos = getPlayerPitSlot();
-    if (menuPitPos < 0 || (!wantTeamCam && menuCamBlend < 0.02)) {
-      menuPitPos = targetPitPos;
-    } else {
-      menuPitPos += (targetPitPos - menuPitPos) * Math.min(1, dt * 6.5);
+    for (var psI = 0; psI < 2; psI++) {
+      var pst = pStates[psI];
+      if (pst.crewCheer > 0) pst.crewCheer = Math.max(0, pst.crewCheer - dt);
+      var wantTeam = pst.screen === "main" && (uiScreen === "main" || uiScreen === "garage") && (pst.mainIdx === 1 || (pst.crewCheer > 0.15 && pst.mainIdx !== 2));
+      var wantSet = (psI === 0) && ((uiScreen === "settings") || (pst.screen === "main" && pst.mainIdx === 3));
+      pst.camBlend += ((wantTeam ? 1 : 0) - pst.camBlend) * Math.min(1, dt * 4.5);
+      pst.setBlend += ((wantSet ? 1 : 0) - pst.setBlend) * Math.min(1, dt * 4.5);
+      var targetPit = getPlayerPitSlotByIdx(psI);
+      if (pst.pitPos < 0 || (!wantTeam && pst.camBlend < 0.02)) {
+        pst.pitPos = targetPit;
+      } else {
+        pst.pitPos += (targetPit - pst.pitPos) * Math.min(1, dt * 6.5);
+      }
     }
     if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.6);
 
@@ -8812,9 +9223,11 @@
     var sw = skyCanvas.width, sh = skyCanvas.height;
     var circ = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
     var gMode = circ.groundMode || "grass";
-    var fullH = (uiScreen !== "garage" && (gMode === "void_stars" || gMode === "water_submerged")) ? sh : sh * 0.68;
+    var twoPSky = !!(career.twoPlayer && padConnected);
+    var soloGarageSky = (!twoPSky && uiScreen === "garage");
+    var fullH = (!soloGarageSky && (gMode === "void_stars" || gMode === "water_submerged")) ? sh : sh * 0.68;
     var skyGrd = skyCtx.createLinearGradient(0, 0, 0, fullH);
-    if (uiScreen === "garage") {
+    if (soloGarageSky) {
       skyGrd.addColorStop(0, "#090d1a"); skyGrd.addColorStop(1, "#162036");
       _fogColBuf[0] = 0.09; _fogColBuf[1] = 0.13; _fogColBuf[2] = 0.21;
     } else if (weatherState === "rain" && circ.id !== "space" && circ.id !== "ocean" && circ.id !== "sun" && circ.id !== "quantum") {
@@ -8829,7 +9242,7 @@
     }
     skyCtx.fillStyle = skyGrd;
     skyCtx.fillRect(0, 0, sw, sh);
-    if (uiScreen === "garage") return;
+    if (soloGarageSky) return;
 
     var hor = sh * 0.56;
     if (circ.stars) {
@@ -9058,20 +9471,32 @@
       skyCtx.beginPath(); skyCtx.arc(sw * 0.76, hor + 8, 118, Math.PI, Math.PI * 2); skyCtx.stroke();
     }
 
-    if (career.twoPlayer && (uiScreen === "race" || uiScreen === "main")) {
+    if (twoPSky && (uiScreen === "race" || uiScreen === "main" || uiScreen === "garage")) {
       if (!renderSkyCached._copy) renderSkyCached._copy = document.createElement("canvas");
       var sc2 = renderSkyCached._copy;
       sc2.width = sw; sc2.height = sh;
       sc2.getContext("2d").drawImage(skyCanvas, 0, 0);
       skyCtx.clearRect(0, 0, sw, sh);
+      var gar0 = (uiScreen !== "race") && (pStates[0].screen === "garage" || (pStates[0].screen === "main" && pStates[0].mainIdx === 2));
+      var gar1 = (uiScreen !== "race") && (pStates[1].screen === "garage" || (pStates[1].screen === "main" && pStates[1].mainIdx === 2));
+      var drawHalfSky = function (dx, dy, dw, dh, isGar) {
+        if (isGar) {
+          var gGrd = skyCtx.createLinearGradient(0, dy, 0, dy + dh);
+          gGrd.addColorStop(0, "#090d1a"); gGrd.addColorStop(1, "#162036");
+          skyCtx.fillStyle = gGrd;
+          skyCtx.fillRect(dx, dy, dw, dh);
+        } else {
+          skyCtx.drawImage(sc2, dx, dy, dw, dh);
+        }
+      };
       if (career.splitLayout === "h") {
         var hh = Math.floor(sh * 0.5);
-        skyCtx.drawImage(sc2, 0, 0, sw, hh);
-        skyCtx.drawImage(sc2, 0, hh, sw, sh - hh);
+        drawHalfSky(0, 0, sw, hh, gar0);
+        drawHalfSky(0, hh, sw, sh - hh, gar1);
       } else {
         var hw = Math.floor(sw * 0.5);
-        skyCtx.drawImage(sc2, 0, 0, hw, sh);
-        skyCtx.drawImage(sc2, hw, 0, sw - hw, sh);
+        drawHalfSky(0, 0, hw, sh, gar0);
+        drawHalfSky(hw, 0, sw - hw, sh, gar1);
       }
     }
   }
@@ -9100,7 +9525,8 @@
       gl.uniform3fv(uLightDirLoc, _lightDir);
       var circR = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
       var gMode = circR.groundMode || "grass";
-      if (uiScreen === "garage") {
+      var twoPRnd = !!(career.twoPlayer && padConnected);
+      if (uiScreen === "garage" || twoPRnd && (uiScreen === "main" || uiScreen === "garage")) {
         setWorldOverlayBg("none");
       } else if (gMode === "water_submerged") {
         setWorldOverlayBg("radial-gradient(ellipse at 50% 25%, rgba(56,189,248,0.06) 0%, rgba(8,145,178,0.18) 65%, rgba(2,44,58,0.38) 100%)");
@@ -9113,25 +9539,12 @@
       } else {
         setWorldOverlayBg("none");
       }
-      var curMainRenderAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
-      var isGaragePreview = (uiScreen === "main" && curMainRenderAct === "garage");
-      var showGarageStage = (uiScreen === "garage" || isGaragePreview);
-      var fogBase0 = state === "intro" ? 420 : (showGarageStage ? 30 : (gMode === "void_stars" ? 460 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155)))));
-      var fogBase1 = state === "intro" ? 1050 : (showGarageStage ? 95 : (gMode === "void_stars" ? 1080 : ((uiScreen === "main" || uiScreen === "settings") ? 680 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480))))));
-      _fogRangeBuf[0] = fogBase0;
-      _fogRangeBuf[1] = fogBase1;
-      gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
-      if (lightningFlash > 0 && circR.id === "britain" && !showGarageStage) {
-        var lf = Math.min(0.65, lightningFlash);
-        _ptCol[0] = _fogColBuf[0] + lf; _ptCol[1] = _fogColBuf[1] + lf; _ptCol[2] = _fogColBuf[2] + lf * 1.1;
-        gl.uniform3fv(uFogColLoc, _ptCol);
-      } else {
-        gl.uniform3fv(uFogColLoc, _fogColBuf);
-      }
       var fovDeg = 60;
 
-      if (showGarageStage) {
-        if (isGaragePreview) {
+      var drawGarageViewport = function (vx, vy, vw, vh, vpIdx, isPreview) {
+        var stG = pStates[vpIdx];
+        var gFov = 48;
+        if (isPreview) {
           var orbPrev = tSec * 0.42;
           var rSideX = Math.cos(orbPrev), rSideZ = -Math.sin(orbPrev);
           _eyeArr[0] = Math.sin(orbPrev) * 6.2 - rSideX * 2.05;
@@ -9140,8 +9553,8 @@
           _tgtArr[0] = -rSideX * 2.05;
           _tgtArr[1] = 0.52;
           _tgtArr[2] = -rSideZ * 2.05;
-          fovDeg = 46;
-        } else if (garageMode === 2) {
+          gFov = 46;
+        } else if (stG.garageMode === 2) {
           var orbShop = tSec * 0.42;
           _eyeArr[0] = Math.sin(orbShop) * 5.85;
           _eyeArr[1] = 2.02;
@@ -9149,46 +9562,56 @@
           _tgtArr[0] = 0;
           _tgtArr[1] = 0.06;
           _tgtArr[2] = 0;
-          fovDeg = 46;
+          gFov = 46;
         } else {
-          var ptFocus = PARTS[partCursor];
-          studioYaw += (ptFocus.camAngle - studioYaw) * 0.14;
-          studioZoom += (ptFocus.camDist - studioZoom) * 0.14;
-          var orbAng = studioYaw + Math.sin(tSec * 0.45) * 0.08;
-          _eyeArr[0] = Math.sin(orbAng) * studioZoom;
+          var ptFocus = PARTS[stG.partCursor];
+          stG.studioYaw += (ptFocus.camAngle - stG.studioYaw) * 0.14;
+          stG.studioZoom += (ptFocus.camDist - stG.studioZoom) * 0.14;
+          var orbAng = stG.studioYaw + Math.sin(tSec * 0.45) * 0.08;
+          _eyeArr[0] = Math.sin(orbAng) * stG.studioZoom;
           _eyeArr[1] = 2.48;
-          _eyeArr[2] = Math.cos(orbAng) * studioZoom;
+          _eyeArr[2] = Math.cos(orbAng) * stG.studioZoom;
           _tgtArr[0] = ptFocus.lx;
           _tgtArr[1] = 0.14 + ptFocus.ly - 0.85;
           _tgtArr[2] = ptFocus.lz;
-          fovDeg = 48;
+          gFov = 48;
         }
-
-        perspectiveMatInto(_projBuf, fovDeg * Math.PI / 180, w / h, 0.25, 120);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.viewport(vx, vy, vw, vh);
+        gl.scissor(vx, vy, vw, vh);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        _fogRangeBuf[0] = 30; _fogRangeBuf[1] = 95;
+        gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
+        _ptCol[0] = 0.09; _ptCol[1] = 0.13; _ptCol[2] = 0.21;
+        gl.uniform3fv(uFogColLoc, _ptCol);
+        var gAsp = vw / Math.max(1, vh);
+        if (gAsp < 1.25) gFov += Math.min(20, (1.25 - gAsp) * 42);
+        perspectiveMatInto(_projBuf, gFov * Math.PI / 180, gAsp, 0.25, 120);
         lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
         mulMat4Into(_vpBuf, _projBuf, _viewBuf);
         var vpG = _vpBuf;
 
         drawMesh(garageEnvMesh, vpG, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-        drawMesh(garageTurnMesh, vpG, 0, 0, 0, 0, tSec * (isGaragePreview ? 0.28 : 0.15), 0, 1, 1, 1, _whiteCol, null, false);
+        drawMesh(garageTurnMesh, vpG, 0, 0, 0, 0, tSec * (isPreview ? 0.28 : 0.15), 0, 1, 1, 1, _whiteCol, null, false);
         drawMesh(garageLightsMesh, vpG, 0, 0, 0, 0, 0, 0, 1, 1, 1, _whiteCol, [0.55, 0.72, 0.92], false);
 
-        playerCar.steer = Math.sin(tSec * 1.4) * 0.35;
-        playerCar.frontSteerVis = playerCar.steer * 0.52;
-        playerCar.rearSteerVis = career.upgrades.suspension > 0 ? -playerCar.steer * 0.12 : 0;
-        playerCar.driftAngle = 0;
-        playerCar.spinYaw = 0;
-        playerCar.ersActive = false;
-        fillModelMat(_garageCarMat, 0, 0.14, 0, 0, isGaragePreview ? tSec * 0.24 : 0, 0, 1, 1, 1);
-        drawF1Car(vpG, playerCar, _garageCarMat);
+        var carVis = vpIdx === 1 ? (player2Car || player2MenuCar || playerCar) : playerCar;
+        carVis.steer = Math.sin(tSec * 1.4) * 0.35;
+        carVis.frontSteerVis = carVis.steer * 0.52;
+        carVis.rearSteerVis = career.upgrades.suspension > 0 ? -carVis.steer * 0.12 : 0;
+        carVis.driftAngle = 0;
+        carVis.spinYaw = 0;
+        carVis.ersActive = false;
+        fillModelMat(_garageCarMat, 0, 0.14, 0, 0, isPreview ? tSec * 0.24 : 0, 0, 1, 1, 1);
+        drawF1Car(vpG, carVis, _garageCarMat);
 
-        if (!isGaragePreview && garageMode !== 2) {
-          var ptHl = PARTS[partCursor];
+        if (!isPreview && stG.garageMode !== 2) {
+          var ptHl = PARTS[stG.partCursor];
           var pulseS = 0.65 + 0.14 * Math.sin(tSec * 6);
           drawMesh(highlightRingMesh, vpG, ptHl.lx, 0.14 + ptHl.ly + 0.06, ptHl.lz, 0, tSec * 2, 0, pulseS, 1.0, pulseS, [0.98, 0.84, 0.18], [0.45, 0.35, 0.05], false);
         }
-        return;
-      }
+        gl.disable(gl.SCISSOR_TEST);
+      };
 
       var setupMenuCam = function (pitSlotIn, camBlendVal, setBlendVal, aspect) {
         var tLen = track.length || 1;
@@ -9305,8 +9728,8 @@
         }
       };
 
-      if (uiScreen === "main" || uiScreen === "settings") {
-        fovDeg = setupMenuCam(menuPitPos < 0 ? getPlayerPitSlot() : menuPitPos, menuCamBlend, menuSetBlend, w / Math.max(1, h));
+      if (uiScreen === "main" || uiScreen === "settings" || uiScreen === "garage") {
+        fovDeg = setupMenuCam(pStates[0].pitPos < 0 ? getPlayerPitSlot() : pStates[0].pitPos, pStates[0].camBlend, pStates[0].setBlend, w / Math.max(1, h));
       } else if (uiScreen === "podium") {
         var ft = track[FINISH_IDX];
         var sway = Math.sin(podiumTimer * 0.45) * 2.4;
@@ -9349,12 +9772,26 @@
         return fovUse;
       };
 
-      var renderSceneView = function (vx, vy, vw, vh, camFov, doBubbles) {
+      var renderSceneView = function (vx, vy, vw, vh, camFov, doBubbles, vpPIdx) {
+        var viewIdx = typeof vpPIdx === "number" ? vpPIdx : 0;
+        var pstV = pStates[viewIdx];
+        var fogW0 = state === "intro" ? 420 : (gMode === "void_stars" ? 460 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155))));
+        var fogW1 = state === "intro" ? 1050 : (gMode === "void_stars" ? 1080 : ((uiScreen === "main" || uiScreen === "garage" || uiScreen === "settings") ? 680 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480)))));
+        _fogRangeBuf[0] = fogW0;
+        _fogRangeBuf[1] = fogW1;
+        gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
+        if (lightningFlash > 0 && circR.id === "britain") {
+          var lf = Math.min(0.65, lightningFlash);
+          _ptCol[0] = _fogColBuf[0] + lf; _ptCol[1] = _fogColBuf[1] + lf; _ptCol[2] = _fogColBuf[2] + lf * 1.1;
+          gl.uniform3fv(uFogColLoc, _ptCol);
+        } else {
+          gl.uniform3fv(uFogColLoc, _fogColBuf);
+        }
         gl.enable(gl.SCISSOR_TEST);
         gl.viewport(vx, vy, vw, vh);
         gl.scissor(vx, vy, vw, vh);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        perspectiveMatInto(_projBuf, camFov * Math.PI / 180, vw / Math.max(1, vh), 0.3, (state === "intro" || uiScreen === "main" || uiScreen === "settings") ? 1350 : 680);
+        perspectiveMatInto(_projBuf, camFov * Math.PI / 180, vw / Math.max(1, vh), 0.3, (state === "intro" || uiScreen === "main" || uiScreen === "garage" || uiScreen === "settings") ? 1350 : 680);
           lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
           mulMat4Into(_vpBuf, _projBuf, _viewBuf);
           var vp = _vpBuf;
@@ -9378,7 +9815,7 @@
               fillModelMat(_mBuf, rxW, po[1], rzW, 0, fRyP, 0, 1, 1, 1);
               drawF1Car(vp, podiumSorted[pdi], _mBuf);
             }
-          } else if (uiScreen !== "main" && uiScreen !== "settings") {
+          } else if (uiScreen !== "main" && uiScreen !== "garage" && uiScreen !== "settings") {
             for (var ci = 0; ci < allCars.length; ci++) {
               var carObj = allCars[ci];
               var cdx = carObj.x - _eyeArr[0], cdz = carObj.z - _eyeArr[2];
@@ -9396,7 +9833,7 @@
               if (allCars[kci].pitBoxIdx === cSlot) { boxCar = allCars[kci]; break; }
             }
             var pa = boxCar ? boxCar.pitAnim : 0;
-            var isMenuCheer = (uiScreen === "main" && cSlot === getPlayerPitSlot() && menuCrewCheer > 0);
+            var isMenuCheer = ((uiScreen === "main" || uiScreen === "garage") && pstV.screen === "main" && cSlot === getPlayerPitSlotByIdx(viewIdx) && pstV.crewCheer > 0);
             var shift = isMenuCheer ? Math.sin(tSec * 10) * 0.25 : pa * 1.15;
             var bobY = isMenuCheer ? Math.abs(Math.sin(tSec * 16)) * 0.42 : (pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03);
             drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
@@ -9536,10 +9973,10 @@
             gl.disable(gl.BLEND);
           }
 
-          if (pitBeaconMesh && (uiScreen === "race" || (uiScreen === "main" && menuCamBlend > 0.08))) {
-            var pbP = track[PIT_BOX_SEGS[getPlayerPitSlot()]];
+          if (pitBeaconMesh && (uiScreen === "race" || ((uiScreen === "main" || uiScreen === "garage") && pstV.screen === "main" && pstV.camBlend > 0.08))) {
+            var pbP = track[PIT_BOX_SEGS[getPlayerPitSlotByIdx(viewIdx)]];
             var pbx = pbP.x + pbP.nx * (ROAD_HALF + 5.1), pbz = pbP.z + pbP.nz * (ROAD_HALF + 5.1);
-            var bCol = getTeamSwatch().col;
+            var bCol = getPlayerTeamSwatchByIdx(viewIdx).col;
             var bPulse = 0.55 + 0.35 * Math.sin(tSec * 5.0);
             gl.enable(gl.BLEND);
             gl.depthMask(false);
@@ -9565,39 +10002,52 @@
           gl.disable(gl.SCISSOR_TEST);
         };
 
-        var isSplitRender = !!(career.twoPlayer && player2Car && uiScreen === "race");
-        var isSplitMenu = !!(career.twoPlayer && uiScreen === "main");
+        var twoPRend = !!(career.twoPlayer && padConnected);
+        var isSplitRender = !!(twoPRnd && player2Car && uiScreen === "race");
+        var isSplitMenu = !!(twoPRnd && (uiScreen === "main" || uiScreen === "garage"));
         if (isSplitRender || isSplitMenu) {
           var vSplit = career.splitLayout !== "h";
           var halfW = Math.floor(w * 0.5), halfH = Math.floor(h * 0.5);
-          var asp1 = vSplit ? halfW / Math.max(1, h) : w / Math.max(1, h - halfH);
-          var asp2 = vSplit ? (w - halfW) / Math.max(1, h) : w / Math.max(1, halfH);
+          var vx1 = 0, vy1 = vSplit ? 0 : halfH, vw1 = vSplit ? halfW : w, vh1 = vSplit ? h : (h - halfH);
+          var vx2 = vSplit ? halfW : 0, vy2 = 0, vw2 = vSplit ? (w - halfW) : w, vh2 = vSplit ? h : halfH;
+          var asp1 = vw1 / Math.max(1, vh1);
+          var asp2 = vw2 / Math.max(1, vh2);
           if (isSplitMenu) {
-            var curP1Act = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
-            var p1CamBlend = curP1Act === "teamcol" ? 1 : menuCamBlend;
-            var fM1 = setupMenuCam(menuPitPos < 0 ? getPlayerPitSlot() : menuPitPos, p1CamBlend, menuSetBlend, asp1);
-            renderSceneView(0, vSplit ? 0 : halfH, vSplit ? halfW : w, vSplit ? h : (h - halfH), fM1, false);
-            var p2CamBlend = (p2MenuIdx % 2 === 0) ? 1 : 0.45;
-            var fM2 = setupMenuCam(getP2PitSlot(), p2CamBlend, 0, asp2);
-            renderSceneView(vSplit ? halfW : 0, 0, vSplit ? (w - halfW) : w, vSplit ? h : halfH, fM2, false);
+            var st0 = pStates[0], st1 = pStates[1];
+            if (st0.screen === "garage" || (st0.screen === "main" && st0.mainIdx === 2)) {
+              drawGarageViewport(vx1, vy1, vw1, vh1, 0, st0.screen === "main");
+            } else {
+              var fM1 = setupMenuCam(st0.pitPos < 0 ? getPlayerPitSlot() : st0.pitPos, st0.camBlend, st0.setBlend, asp1);
+              renderSceneView(vx1, vy1, vw1, vh1, fM1, false, 0);
+            }
+            if (st1.screen === "garage" || (st1.screen === "main" && st1.mainIdx === 2)) {
+              drawGarageViewport(vx2, vy2, vw2, vh2, 1, st1.screen === "main");
+            } else {
+              var fM2 = setupMenuCam(st1.pitPos < 0 ? getP2PitSlot() : st1.pitPos, st1.camBlend, 0, asp2);
+              renderSceneView(vx2, vy2, vw2, vh2, fM2, false, 1);
+            }
           } else if (state === "intro") {
             var fI1 = setupIntroCam(playerCar, asp1);
-            renderSceneView(0, vSplit ? 0 : halfH, vSplit ? halfW : w, vSplit ? h : (h - halfH), fI1, false);
+            renderSceneView(vx1, vy1, vw1, vh1, fI1, false, 0);
             var fI2 = setupIntroCam(player2Car, asp2);
-            renderSceneView(vSplit ? halfW : 0, 0, vSplit ? (w - halfW) : w, vSplit ? h : halfH, fI2, false);
+            renderSceneView(vx2, vy2, vw2, vh2, fI2, false, 1);
           } else {
             var c1Car = playerCar.finished && !player2Car.finished ? player2Car : ((state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar);
             var f1 = setupDriveCam(c1Car, keys, playerCar.camShake || camShake, asp1);
-            renderSceneView(0, vSplit ? 0 : halfH, vSplit ? halfW : w, vSplit ? h : (h - halfH), f1, false);
+            renderSceneView(vx1, vy1, vw1, vh1, f1, false, 0);
             var c2Car = player2Car.finished && !playerCar.finished ? playerCar : ((state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : player2Car);
             var f2 = setupDriveCam(c2Car, keys2, player2Car.camShake || 0, asp2);
-            renderSceneView(vSplit ? halfW : 0, 0, vSplit ? (w - halfW) : w, vSplit ? h : halfH, f2, false);
+            renderSceneView(vx2, vy2, vw2, vh2, f2, false, 1);
           }
         } else {
-          var camCar = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
-          if (uiScreen === "race" && state !== "intro") fovDeg = setupDriveCam(camCar, keys, camShake, w / Math.max(1, h));
-          if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
-          renderSceneView(0, 0, w, h, fovDeg, uiScreen === "race" && !career.twoPlayer);
+          if (uiScreen === "garage" || (uiScreen === "main" && pStates[0].mainIdx === 2)) {
+            drawGarageViewport(0, 0, w, h, 0, uiScreen === "main");
+          } else {
+            var camCar = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
+            if (uiScreen === "race" && state !== "intro") fovDeg = setupDriveCam(camCar, keys, camShake, w / Math.max(1, h));
+            if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
+            renderSceneView(0, 0, w, h, fovDeg, uiScreen === "race" && !twoPRnd, 0);
+          }
         }
     }
   }
@@ -9632,24 +10082,37 @@
   }
   var lastTs = 0;
 
-  for (var mb = 0; mb < mainBtns.length; mb++) {
-    mainBtns[mb].addEventListener("click", function () {
-      ensureAudio();
-      var act = this.getAttribute("data-a");
-      if (act === "race") {
-        if (isTrackOwned(mainWorldCursor)) {
-          career.trackIdx = mainWorldCursor;
-          saveCareer();
-          startRace(false);
-        } else {
-          buyOrSelectMainWorld(mainWorldCursor);
-        }
-      }
-      else if (act === "teamcol") { stepTeamColor(1); }
-      else if (act === "garage") { garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); }
-      else { returnFromSettings = "main"; settingsIdx = 0; settingsSub = false; resetConfirm = false; showScreen("settings"); renderSettingsUI(); }
-    });
+  function bindPlayerPaneHandlers(pIdx) {
+    var r = pui[pIdx];
+    var st = pStates[pIdx];
+    for (var mb = 0; mb < r.mainBtns.length; mb++) {
+      (function (idx) {
+        r.mainBtns[idx].addEventListener("click", function () {
+          ensureAudio();
+          if (pIdx === 1 && idx === 3) return;
+          st.mainIdx = idx;
+          handlePlayerMainEdge(pIdx, "ok");
+        });
+      })(mb);
+    }
+    if (r.garageTrackBox) {
+      r.garageTrackBox.addEventListener("click", function () {
+        ensureAudio();
+        if (pIdx === 1) return;
+        st.garageRow = 0;
+        buyOrSelectTrack();
+      });
+    }
+    if (r.gModeUpgrade) r.gModeUpgrade.addEventListener("click", function () { ensureAudio(); st.garageMode = 0; st.garageRow = 2; renderGarageUI(pIdx); });
+    if (r.gModePaint) r.gModePaint.addEventListener("click", function () { ensureAudio(); st.garageMode = 1; st.garageRow = 3; st.paintCursor = getPlayerPartColorsByIdx(pIdx)[PARTS[st.partCursor].paintKey] || 0; renderGarageUI(pIdx); });
+    if (r.gModeShop) r.gModeShop.addEventListener("click", function () { ensureAudio(); st.garageMode = 2; st.garageRow = 2; st.shopCursor = getPlayerCarModelByIdx(pIdx); renderGarageUI(pIdx); });
+    if (r.gPartBuy) r.gPartBuy.addEventListener("click", function () { ensureAudio(); if (st.garageMode === 2) buyOrSelectCarModel(pIdx, st.shopCursor); else buySelectedPart(pIdx); });
+    if (r.gBtnRace) r.gBtnRace.addEventListener("click", function () { ensureAudio(); exitPlayerGarage(pIdx, true); });
+    if (r.gBtnBack) r.gBtnBack.addEventListener("click", function () { ensureAudio(); exitPlayerGarage(pIdx, false); });
   }
+  bindPlayerPaneHandlers(0);
+  bindPlayerPaneHandlers(1);
+
   for (var pb = 0; pb < pauseBtns.length; pb++) {
     pauseBtns[pb].addEventListener("click", function () {
       ensureAudio();
@@ -9670,26 +10133,11 @@
     });
   }
 
-  garageTrackBox.addEventListener("click", function () { ensureAudio(); garageRow = 0; buyOrSelectTrack(); });
-  gModeUpgrade.addEventListener("click", function () { ensureAudio(); garageMode = 0; garageRow = 2; renderGarageUI(); });
-  gModePaint.addEventListener("click", function () { ensureAudio(); garageMode = 1; garageRow = 3; paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0; renderGarageUI(); });
-  if (gModeShop) gModeShop.addEventListener("click", function () { ensureAudio(); garageMode = 2; garageRow = 2; shopCursor = career.carModel || 0; renderGarageUI(); });
-  gPartBuy.addEventListener("click", function () { ensureAudio(); if (garageMode === 2) buyOrSelectCarModel(shopCursor); else buySelectedPart(); });
-  gBtnRace.addEventListener("click", function () { ensureAudio(); rebuildPlayerCarMeshes(); if (isTrackOwned(garageTrackCursor)) { career.trackIdx = garageTrackCursor; saveCareer(); startRace(false); } else { if (buyOrSelectTrack()) startRace(false); else { garageRow = 0; renderGarageUI(); } } });
-  gBtnBack.addEventListener("click", function () { ensureAudio(); rebuildPlayerCarMeshes(); showScreen("main"); refreshMainUI(); });
   sBtnBack.addEventListener("click", function () { ensureAudio(); if (settingsSub) { closeSoundSubmenu(); return; } showScreen(returnFromSettings); if (returnFromSettings === "main") refreshMainUI(); });
   podNextBtn.addEventListener("click", function () { ensureAudio(); startRace(false); });
-  podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); });
+  podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; pStates[0].garageRow = 2; showScreen("garage"); renderGarageUI(0); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
-  for (var p2b = 0; p2b < p2MainBtns.length; p2b++) {
-    p2MainBtns[p2b].addEventListener("click", function () {
-      ensureAudio();
-      var a2 = this.getAttribute("data-p2a");
-      if (a2 === "team") { p2MenuIdx = 0; stepP2TeamColor(1); }
-      else { p2MenuIdx = 1; stepP2Car(1); }
-    });
-  }
   if (btnTwoPlayer) btnTwoPlayer.addEventListener("click", function () { ensureAudio(); toggleTwoPlayerMode(); });
   if (qrBtnBack) qrBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
 
@@ -9709,8 +10157,7 @@
       return;
     }
 
-    if (uiScreen === "main") {
-      var curAct = mainBtns[mainIdx] ? mainBtns[mainIdx].getAttribute("data-a") : "";
+    if (uiScreen === "main" || uiScreen === "garage") {
       var twoPMain = !!(career.twoPlayer && padConnected);
       if (key === "8" || code === 56 || code === 104) {
         e.preventDefault(); ensureAudio(); toggleTwoPlayerMode(); return;
@@ -9721,102 +10168,19 @@
         if (key === "j" || key === "J") { e.preventDefault(); ensureAudio(); handleP2RemoteEdge("l"); return; }
         if (key === "l" || key === "L") { e.preventDefault(); ensureAudio(); handleP2RemoteEdge("r"); return; }
         if (key === "u" || key === "U") { e.preventDefault(); ensureAudio(); handleP2RemoteEdge("ok"); return; }
+        if (key === "o" || key === "O") { e.preventDefault(); ensureAudio(); handleP2RemoteEdge("bk"); return; }
       }
-      if (key === "ArrowUp" || code === 38) {
-        e.preventDefault();
-        mainIdx = (mainIdx + 4) % 5;
-        if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
-        refreshMainUI();
-      } else if (key === "ArrowDown" || code === 40) {
-        e.preventDefault();
-        mainIdx = (mainIdx + 1) % 5;
-        if (mainIdx !== 0) { mainWorldCursor = career.trackIdx; applyMenuWorldPreview(career.trackIdx); }
-        refreshMainUI();
-      } else if (key === "ArrowLeft" || code === 37) {
-        if (mainIdx === 0) { e.preventDefault(); stepMainWorld(-1); }
-        else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(-1); }
-      } else if (key === "ArrowRight" || code === 39) {
-        if (mainIdx === 0) { e.preventDefault(); stepMainWorld(1); }
-        else if (curAct === "teamcol") { e.preventDefault(); stepTeamColor(1); }
-      } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) {
+      var p1Edge = "";
+      if (key === "ArrowUp" || code === 38) p1Edge = "u";
+      else if (key === "ArrowDown" || code === 40) p1Edge = "d";
+      else if (key === "ArrowLeft" || code === 37) p1Edge = "l";
+      else if (key === "ArrowRight" || code === 39) p1Edge = "r";
+      else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415) p1Edge = "ok";
+      else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) p1Edge = "bk";
+      if (p1Edge) {
         e.preventDefault(); ensureAudio();
-        if (mainIdx === 4 && btnTwoPlayer) btnTwoPlayer.click();
-        else if (mainBtns[mainIdx]) mainBtns[mainIdx].click();
-      }
-      return;
-    }
-
-    if (uiScreen === "garage") {
-      var ctaR = garageMode === 1 ? 4 : 3;
-      if (key === "ArrowUp" || code === 38) {
-        e.preventDefault();
-        garageRow = Math.max(0, garageRow - 1);
-        renderGarageUI();
-      } else if (key === "ArrowDown" || code === 40) {
-        e.preventDefault();
-        garageRow = Math.min(ctaR, garageRow + 1);
-        renderGarageUI();
-      } else if (key === "ArrowLeft" || code === 37) {
-        e.preventDefault();
-        if (garageRow === 0) {
-          garageTrackCursor = (garageTrackCursor + CIRCUITS.length - 1) % CIRCUITS.length;
-        } else if (garageRow === 1) {
-          garageMode = (garageMode + 2) % 3;
-          if (garageMode === 2) shopCursor = career.carModel || 0;
-        } else if (garageRow === 2) {
-          if (garageMode === 2) {
-            shopCursor = (shopCursor + CAR_MODELS.length - 1) % CAR_MODELS.length;
-          } else {
-            partCursor = (partCursor + PARTS.length - 1) % PARTS.length;
-            paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0;
-          }
-        } else if (garageMode === 1 && garageRow === 3) {
-          paintCursor = (paintCursor + PAINT_SWATCHES.length - 1) % PAINT_SWATCHES.length;
-        } else {
-          gActionIdx = 0;
-        }
-        renderGarageUI(); playTone(480, 0.05, "sine", 0.03);
-      } else if (key === "ArrowRight" || code === 39) {
-        e.preventDefault();
-        if (garageRow === 0) {
-          garageTrackCursor = (garageTrackCursor + 1) % CIRCUITS.length;
-        } else if (garageRow === 1) {
-          garageMode = (garageMode + 1) % 3;
-          if (garageMode === 2) shopCursor = career.carModel || 0;
-        } else if (garageRow === 2) {
-          if (garageMode === 2) {
-            shopCursor = (shopCursor + 1) % CAR_MODELS.length;
-          } else {
-            partCursor = (partCursor + 1) % PARTS.length;
-            paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0;
-          }
-        } else if (garageMode === 1 && garageRow === 3) {
-          paintCursor = (paintCursor + 1) % PAINT_SWATCHES.length;
-        } else {
-          gActionIdx = 1;
-        }
-        renderGarageUI(); playTone(520, 0.05, "sine", 0.03);
-      } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
-        e.preventDefault(); ensureAudio();
-        if (garageRow === 0) {
-          buyOrSelectTrack();
-        } else if (garageRow === 1) {
-          garageMode = (garageMode + 1) % 3;
-          if (garageMode === 2) shopCursor = career.carModel || 0;
-          renderGarageUI();
-        } else if (garageRow === 2) {
-          if (garageMode === 2) buyOrSelectCarModel(shopCursor);
-          else if (garageMode === 0) buySelectedPart();
-          else { garageRow = 3; paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0; renderGarageUI(); }
-        } else if (garageMode === 1 && garageRow === 3) {
-          applyPartPaint(paintCursor);
-        } else if (gActionIdx === 0) {
-          gBtnRace.click();
-        } else {
-          rebuildPlayerCarMeshes(); showScreen("main"); refreshMainUI();
-        }
-      } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
-        e.preventDefault(); rebuildPlayerCarMeshes(); showScreen("main"); refreshMainUI();
+        if (pStates[0].screen === "garage") handlePlayerGarageEdge(0, p1Edge);
+        else if (p1Edge !== "bk") handlePlayerMainEdge(0, p1Edge);
       }
       return;
     }
@@ -9953,6 +10317,7 @@
   initGL();
   var initPitSlot = getPlayerPitSlot();
   playerCar = createCar("ТЫ", true, career.livery, 9, career.tire, initPitSlot, career.upgrades);
+  player2MenuCar = createCar("ИГРОК 2", true, getP2TeamIdx(), 8, career.tire, getP2PitSlot(), career.upgrades, getPlayerCarModelByIdx(1), true);
   bots = [];
   var initBotSlots = [];
   for (var ibi = 0; ibi < PIT_BOX_SEGS.length; ibi++) {
