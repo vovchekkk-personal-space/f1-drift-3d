@@ -751,9 +751,10 @@
     border-radius: 14px;
     background: rgba(15, 23, 42, 0.9);
     border: 1px solid rgba(56, 189, 248, 0.35);
-    font-size: clamp(12px, 1.05vw, 15px);
+    font-size: clamp(11px, 0.98vw, 14px);
     font-weight: 800;
     color: #e2e8f0;
+    white-space: nowrap;
   }
   .drive-badge {
     padding: 3px 10px;
@@ -782,7 +783,7 @@
     gap: 12px;
   }
   .g-mode-btn {
-    padding: 9px 22px;
+    padding: 9px 18px;
     border-radius: 999px;
     background: rgba(15, 23, 42, 0.9);
     border: 2px solid rgba(148, 163, 184, 0.32);
@@ -1209,7 +1210,7 @@
       <div class="menu-nav" id="mainNav">
         <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
         <button class="nav-btn" data-a="teamcol" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="mTeamMeta">◀ Scuderia Rosso ▶</span></button>
-        <button class="nav-btn" data-a="garage" type="button"><span>3D-ТЮНИНГ БОЛИДА</span><span class="meta" id="mGarageMeta">Улучшить детали · PR 100</span></button>
+        <button class="nav-btn" data-a="garage" type="button"><span>АВТОСАЛОН И ТЮНИНГ</span><span class="meta" id="mGarageMeta">5 болидов · PR 100</span></button>
         <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
       </div>
     </div>
@@ -1236,6 +1237,7 @@
       <div class="garage-modes" id="gModeRow">
         <button class="g-mode-btn selected" id="gModeUpgrade" type="button">⚙ ТЮНИНГ ДЕТАЛЕЙ</button>
         <button class="g-mode-btn" id="gModePaint" type="button">🎨 ПОКРАСКА ЧАСТЕЙ</button>
+        <button class="g-mode-btn" id="gModeShop" type="button">🏎 МАГАЗИН БОЛИДОВ</button>
       </div>
       <div class="part-card active" id="gPartCard">
         <div style="flex:1">
@@ -1391,6 +1393,7 @@
   var gCashPill = document.getElementById("gCashPill");
   var gModeUpgrade = document.getElementById("gModeUpgrade");
   var gModePaint = document.getElementById("gModePaint");
+  var gModeShop = document.getElementById("gModeShop");
   var gPartCard = document.getElementById("gPartCard");
   var gPartDots = document.getElementById("gPartDots");
   var gPartTitle = document.getElementById("gPartTitle");
@@ -1464,6 +1467,14 @@
 
   var MAX_PART_LV = 7;
 
+  var CAR_MODELS = [
+    { id: 0, code: "f1", name: "APEX F1 EVO", cls: "Формула-1 · 2026", cost: 0, spd: 1.00, acc: 1.00, grp: 1.00, ers: 1.00, tough: 1.00, prBonus: 0, desc: "Облегчённый граунд-эффект F1, острый руль и баланс" },
+    { id: 1, code: "gt3", name: "VENOM GT3 CARBON", cls: "Суперкар GT3 · V10", cost: 25000, spd: 1.06, acc: 1.05, grp: 1.04, ers: 1.05, tough: 1.25, prBonus: 28, desc: "Широкое купе с закрытой кабиной, LED-оптикой и усиленной броней" },
+    { id: 2, code: "lmp", name: "VALKYRIE LMP-H", cls: "Прототип Ле-Мана", cost: 75000, spd: 1.12, acc: 1.10, grp: 1.12, ers: 1.10, tough: 1.15, prBonus: 62, desc: "Гоночный гиперкар выносливости с плавником и арками колёс" },
+    { id: 3, code: "jet", name: "PHOENIX X-JET", cls: "Реактивный Тримаран", cost: 200000, spd: 1.18, acc: 1.16, grp: 1.14, ers: 1.22, tough: 1.20, prBonus: 105, desc: "Стреловидный прототип с V-хвостом и плазменными форсажами" },
+    { id: 4, code: "hyper", name: "CHRONOS HYPERION", cls: "Апекс Гипер-F1 · ИМБА", cost: 500000, spd: 1.25, acc: 1.22, grp: 1.20, ers: 1.30, tough: 1.35, prBonus: 165, desc: "Триплановое переднее крыло, X-антикрыло и титановые кожухи" }
+  ];
+
   var CIRCUITS = [
     { id: "sunny", name: "1. Автодром Солнца", diff: "★☆☆☆☆ · Учебный автодром", reqWins: 0, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0e2954", skyBot: "#60a5fa", fogCol: [0.32, 0.72, 0.96], grassCol: [0.11, 0.38, 0.16], roadCol: [0.17, 0.19, 0.23], curbA: [0.88, 0.16, 0.18], curbAE: null, curbB: [0.94, 0.96, 0.98], glowEm: [0.2, 0.5, 0.2] },
     { id: "dunes", name: "2. Зандворт Дюны-Pro", diff: "★★☆☆☆ · Песчаный берег", reqWins: 1, laps: 3, night: false, stars: false, groundMode: "grass", skyTop: "#0284c7", skyBot: "#bae6fd", fogCol: [0.54, 0.83, 0.97], grassCol: [0.76, 0.64, 0.36], roadCol: [0.20, 0.21, 0.24], curbA: [0.96, 0.48, 0.12], curbAE: null, curbB: [0.96, 0.96, 0.98], glowEm: [0.3, 0.3, 0.1] },
@@ -1502,6 +1513,8 @@
       partColors: { frontWing: 0, nose: 0, halo: 9, sidepods: 0, engineCover: 2, rearWing: 0, rims: 2 },
       tire: 1,
       livery: 0,
+      carModel: 0,
+      ownedCars: [0],
       teamColor: 0,
       weatherStart: 0,
       gasMode: 0,
@@ -1514,9 +1527,11 @@
     };
   }
 
-  function calcCarPR(ups) {
+  function calcCarPR(ups, mIdx) {
     if (!ups) return 100;
-    return 100 +
+    var mid = (typeof mIdx === "number") ? mIdx : (career.carModel || 0);
+    var mDef = CAR_MODELS[mid % CAR_MODELS.length] || CAR_MODELS[0];
+    return 100 + mDef.prBonus +
       (ups.engine || 0) * 18 +
       (ups.drivetrain || 0) * 17 +
       (ups.aero || 0) * 15 +
@@ -1573,6 +1588,8 @@
           }
         } else if (k === "ownedTracks" && Array.isArray(savedCareer.ownedTracks)) {
           career.ownedTracks = savedCareer.ownedTracks.slice();
+        } else if (k === "ownedCars" && Array.isArray(savedCareer.ownedCars)) {
+          career.ownedCars = savedCareer.ownedCars.slice();
         } else if (Object.prototype.hasOwnProperty.call(career, k)) {
           career[k] = savedCareer[k];
         }
@@ -1587,12 +1604,19 @@
       for (var uli = 1; uli <= Math.min(4, career.unlockedTrack || 0); uli++) {
         if (career.ownedTracks.indexOf(uli) < 0) career.ownedTracks.push(uli);
       }
+      if (!Array.isArray(career.ownedCars) || career.ownedCars.length === 0) career.ownedCars = [0];
+      if (career.ownedCars.indexOf(0) < 0) career.ownedCars.push(0);
+      if (typeof career.carModel !== "number" || career.carModel < 0 || career.carModel >= CAR_MODELS.length || career.ownedCars.indexOf(career.carModel) < 0) career.carModel = 0;
       if (career.trackIdx >= CIRCUITS.length || career.ownedTracks.indexOf(career.trackIdx) < 0) career.trackIdx = 0;
     }
   } catch (err) {}
 
   function isTrackOwned(idx) {
     return career.ownedTracks.indexOf(idx) >= 0;
+  }
+
+  function isCarOwned(idx) {
+    return career.ownedCars.indexOf(idx) >= 0;
   }
 
   function saveCareer() {
@@ -2390,30 +2414,32 @@
     return createMesh(p, n, u, idx, null, false);
   }
 
-  function makeF1LoftNose(pal) {
-    var noseC = pal.nose || pal.body;
-    var accC = pal.accent || pal.frontWing || noseC;
-    var rings = [
-      { z: -2.28, y: 0.22, rx: 0.08, ry: 0.05, col: accC },
-      { z: -1.80, y: 0.28, rx: 0.19, ry: 0.12, col: noseC },
-      { z: -1.15, y: 0.34, rx: 0.28, ry: 0.18, col: noseC },
-      { z: -0.50, y: 0.37, rx: 0.35, ry: 0.21, col: noseC },
-      { z: 0.25, y: 0.38, rx: 0.36, ry: 0.22, col: noseC },
-      { z: 1.05, y: 0.36, rx: 0.28, ry: 0.19, col: pal.engineCover || noseC },
-      { z: 1.72, y: 0.32, rx: 0.14, ry: 0.12, col: [0.12, 0.14, 0.18] }
-    ];
-    var segs = 12, p = [], idx = [], c = [];
+  function makeLoftRings(rings, segs, xOff) {
+    var sCnt = segs || 12;
+    var xo = xOff || 0;
+    var p = [], idx = [], c = [];
     for (var r = 0; r < rings.length; r++) {
       var rg = rings[r];
-      for (var s = 0; s <= segs; s++) {
-        var a = (s / segs) * Math.PI * 2;
-        p.push(Math.cos(a) * rg.rx, rg.y + Math.sin(a) * rg.ry, rg.z);
-        c.push(rg.col[0], rg.col[1], rg.col[2]);
+      var colR = rg.col || [1, 1, 1];
+      var sq = rg.sq || 1.0;
+      var bot = rg.bot !== undefined ? rg.bot : 1.0;
+      for (var s = 0; s <= sCnt; s++) {
+        var a = (s / sCnt) * Math.PI * 2;
+        var cx = Math.cos(a), sy = Math.sin(a);
+        if (sq !== 1.0) {
+          cx = (cx >= 0 ? 1 : -1) * Math.pow(Math.abs(cx), sq);
+          sy = (sy >= 0 ? 1 : -1) * Math.pow(Math.abs(sy), sq);
+        }
+        var dx = cx * rg.rx + xo;
+        var dy = sy * rg.ry;
+        if (dy < 0) dy *= bot;
+        p.push(dx, rg.y + dy, rg.z);
+        c.push(colR[0], colR[1], colR[2]);
       }
     }
-    var st = segs + 1;
+    var st = sCnt + 1;
     for (var ri = 0; ri < rings.length - 1; ri++) {
-      for (var si = 0; si < segs; si++) {
+      for (var si = 0; si < sCnt; si++) {
         var a0 = ri * st + si, b0 = (ri + 1) * st + si;
         idx.push(a0, b0 + 1, b0, a0, a0 + 1, b0 + 1);
       }
@@ -2436,63 +2462,317 @@
   }
 
   function buildMergedWheelCompound(tireCol, rimCol) {
-    var rc = rimCol || [0.72, 0.78, 0.86];
+    var rc = rimCol || [0.76, 0.82, 0.90];
     var parts = [
-      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 1.0, sy: 1.0, sz: 1.0, col: [0.08, 0.09, 0.11] },
-      { mesh: wheelMesh, x: 0.03, y: 0, z: 0, sx: 0.98, sy: 0.78, sz: 0.78, col: tireCol },
-      { mesh: wheelMesh, x: -0.03, y: 0, z: 0, sx: 0.98, sy: 0.78, sz: 0.78, col: tireCol },
-      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 1.02, sy: 0.62, sz: 0.62, col: [0.16, 0.18, 0.23] },
-      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 1.08, sy: 0.19, sz: 0.19, col: rc }
+      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 0.95, sy: 1.00, sz: 1.00, col: [0.07, 0.08, 0.10] },
+      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 0.97, sy: 0.83, sz: 0.83, col: tireCol },
+      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 0.985, sy: 0.74, sz: 0.74, col: [0.09, 0.10, 0.13] },
+      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 1.00, sy: 0.60, sz: 0.60, col: [0.04, 0.05, 0.07] },
+      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 1.015, sy: 0.45, sz: 0.45, col: [0.42, 0.47, 0.54] },
+      { mesh: wheelMesh, x: 0, y: 0, z: 0, sx: 1.13, sy: 0.16, sz: 0.16, col: rc }
     ];
-    for (var sp = 0; sp < 5; sp++) {
-      var ang = (sp / 5) * Math.PI * 2;
-      parts.push({ mesh: cubeMesh, x: 0.51, y: Math.cos(ang) * 0.18, z: Math.sin(ang) * 0.18, rx: -ang, sx: 0.05, sy: 0.34, sz: 0.08, col: rc });
-      parts.push({ mesh: cubeMesh, x: -0.51, y: Math.cos(ang) * 0.18, z: Math.sin(ang) * 0.18, rx: -ang, sx: 0.05, sy: 0.34, sz: 0.08, col: rc });
+    for (var sd = -1; sd <= 1; sd += 2) {
+      parts.push({ mesh: cubeMesh, x: sd * 0.515, y: 0.12, z: -0.10, rx: 0.55, sx: 0.035, sy: 0.13, sz: 0.10, col: [0.92, 0.15, 0.15] });
+      for (var sp = 0; sp < 8; sp++) {
+        var ang = (sp / 8) * Math.PI * 2;
+        parts.push({ mesh: cubeMesh, x: sd * 0.525, y: Math.cos(ang) * 0.165, z: Math.sin(ang) * 0.165, rx: -ang, sx: 0.045, sy: 0.25, sz: 0.044, col: rc });
+        parts.push({ mesh: cubeMesh, x: sd * 0.518, y: Math.cos(ang + 0.39) * 0.295, z: Math.sin(ang + 0.39) * 0.295, rx: -(ang + 0.39), sx: 0.035, sy: 0.035, sz: 0.12, col: rc });
+      }
     }
     return mergeMeshes(parts);
   }
 
-  function buildCarPartMeshes(pal) {
-    var noseMesh = makeF1LoftNose(pal);
+  function buildCarPartMeshes(pal, modelIdx) {
+    var mId = (typeof modelIdx === "number") ? (modelIdx % CAR_MODELS.length) : 0;
+    var noseC = pal.nose || pal.body;
     var sideC = pal.sidepods || pal.body;
     var engC = pal.engineCover || pal.body;
     var haloC = pal.halo || [0.14, 0.16, 0.2];
     var fwC = pal.frontWing || pal.body;
     var rwC = pal.rearWing || pal.body;
     var accC = pal.accent || pal.engineCover || pal.body;
-    var core = mergeMeshes([
-      { mesh: noseMesh, x: 0, y: 0, z: 0, sx: 1, sy: 1, sz: 1, col: [1, 1, 1] },
-      { mesh: cubeMesh, x: 0, y: 0.58, z: 0.55, rx: 0.12, sx: 0.36, sy: 0.34, sz: 1.25, col: engC },
-      { mesh: cubeMesh, x: 0, y: 0.78, z: 0.72, sx: 0.07, sy: 0.32, sz: 0.92, col: engC },
-      { mesh: cubeMesh, x: 0, y: 0.74, z: -0.1, sx: 0.22, sy: 0.16, sz: 0.26, col: [0.06, 0.08, 0.1] },
-      { mesh: cubeMesh, x: 0, y: 0.60, z: -0.35, rx: -0.15, sx: 0.44, sy: 0.06, sz: 0.55, col: haloC },
-      { mesh: cubeMesh, x: 0, y: 0.52, z: -0.62, rx: 0.55, sx: 0.06, sy: 0.26, sz: 0.06, col: haloC },
-      { mesh: spherePartMesh, x: 0, y: 0.58, z: -0.15, sx: 0.36, sy: 0.34, sz: 0.38, col: accC },
-      { mesh: cubeMesh, x: 0, y: 0.60, z: -0.3, sx: 0.26, sy: 0.09, sz: 0.12, col: [0.04, 0.05, 0.08] },
-      { mesh: cubeMesh, x: -0.52, y: 0.34, z: -1.28, sx: 0.72, sy: 0.06, sz: 0.12, col: [0.16, 0.18, 0.22] },
-      { mesh: cubeMesh, x: 0.52, y: 0.34, z: -1.28, sx: 0.72, sy: 0.06, sz: 0.12, col: [0.16, 0.18, 0.22] }
-    ]);
-    disposeMesh(noseMesh);
+    var carbC = [0.10, 0.11, 0.14];
+    var glassC = [0.06, 0.13, 0.24];
+    var tempDisps = [];
+    var addLoft = function (arr, rings, xOff, col) {
+      var lm = makeLoftRings(rings, 12, xOff || 0);
+      tempDisps.push(lm);
+      arr.push({ mesh: lm, x: 0, y: 0, z: 0, sx: 1, sy: 1, sz: 1, col: col || [1, 1, 1] });
+    };
+    var coreParts = [], sideParts = [], fwParts = [], rwParts = [];
 
-    var side = mergeMeshes([
-      { mesh: cubeMesh, x: -0.60, y: 0.30, z: 0.25, sx: 0.56, sy: 0.30, sz: 1.65, col: sideC },
-      { mesh: cubeMesh, x: 0.60, y: 0.30, z: 0.25, sx: 0.56, sy: 0.30, sz: 1.65, col: sideC },
-      { mesh: cubeMesh, x: -0.60, y: 0.32, z: -0.58, sx: 0.42, sy: 0.22, sz: 0.08, col: [0.05, 0.06, 0.08] },
-      { mesh: cubeMesh, x: 0.60, y: 0.32, z: -0.58, sx: 0.42, sy: 0.22, sz: 0.08, col: [0.05, 0.06, 0.08] }
-    ]);
+    var addSuspension = function (arr) {
+      for (var sd = -1; sd <= 1; sd += 2) {
+        arr.push({ mesh: cubeMesh, x: sd * 0.56, y: 0.36, z: -1.32, ry: sd * 0.22, sx: 0.72, sy: 0.035, sz: 0.07, col: carbC });
+        arr.push({ mesh: cubeMesh, x: sd * 0.56, y: 0.28, z: -1.24, ry: -sd * 0.18, sx: 0.72, sy: 0.035, sz: 0.07, col: carbC });
+        arr.push({ mesh: cubeMesh, x: sd * 0.58, y: 0.38, z: 1.25, ry: -sd * 0.20, sx: 0.70, sy: 0.04, sz: 0.08, col: carbC });
+        arr.push({ mesh: cubeMesh, x: sd * 0.58, y: 0.28, z: 1.32, ry: sd * 0.16, sx: 0.70, sy: 0.04, sz: 0.08, col: carbC });
+      }
+    };
+    var addDiffuser = function (arr, w, zPos) {
+      arr.push({ mesh: cubeMesh, x: 0, y: 0.14, z: 0.1, sx: w, sy: 0.045, sz: 3.55, col: carbC });
+      for (var df = -1.5; df <= 1.51; df += 1.0) {
+        arr.push({ mesh: cubeMesh, x: df * (w * 0.28), y: 0.22, z: zPos, rx: -0.25, sx: 0.04, sy: 0.18, sz: 0.44, col: carbC });
+      }
+    };
 
-    var fw = mergeMeshes([
-      { mesh: cubeMesh, x: 0, y: 0.20, z: -2.28, sx: 2.02, sy: 0.08, sz: 0.48, col: fwC },
-      { mesh: cubeMesh, x: 0, y: 0.26, z: -2.38, sx: 1.94, sy: 0.06, sz: 0.22, col: accC },
-      { mesh: cubeMesh, x: -1.0, y: 0.32, z: -2.25, sx: 0.06, sy: 0.28, sz: 0.52, col: fwC },
-      { mesh: cubeMesh, x: 1.0, y: 0.32, z: -2.25, sx: 0.06, sy: 0.28, sz: 0.52, col: fwC }
-    ]);
+    if (mId === 1) {
+      addLoft(coreParts, [
+        { z: -2.26, y: 0.22, rx: 0.58, ry: 0.11, bot: 0.25, sq: 0.62, col: noseC },
+        { z: -1.72, y: 0.35, rx: 0.72, ry: 0.20, bot: 0.22, sq: 0.58, col: noseC },
+        { z: -0.98, y: 0.42, rx: 0.70, ry: 0.24, bot: 0.20, sq: 0.56, col: noseC },
+        { z: -0.45, y: 0.56, rx: 0.60, ry: 0.38, bot: 0.18, sq: 0.60, col: glassC },
+        { z: 0.18, y: 0.64, rx: 0.56, ry: 0.44, bot: 0.18, sq: 0.62, col: haloC },
+        { z: 0.88, y: 0.54, rx: 0.64, ry: 0.34, bot: 0.18, sq: 0.58, col: engC },
+        { z: 1.52, y: 0.42, rx: 0.70, ry: 0.24, bot: 0.20, sq: 0.58, col: engC },
+        { z: 1.96, y: 0.34, rx: 0.64, ry: 0.16, bot: 0.25, sq: 0.58, col: carbC }
+      ]);
+      addDiffuser(coreParts, 1.58, 1.84);
+      coreParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.80, z: -0.38, rx: -0.44, sx: 0.86, sy: 0.06, sz: 0.76, col: [0.10, 0.26, 0.46] },
+        { mesh: cubeMesh, x: 0, y: 0.98, z: 0.18, sx: 0.82, sy: 0.14, sz: 0.68, col: haloC },
+        { mesh: cubeMesh, x: 0, y: 0.84, z: 0.84, rx: 0.32, sx: 0.76, sy: 0.07, sz: 0.74, col: [0.08, 0.18, 0.34] },
+        { mesh: cubeMesh, x: 0, y: 1.07, z: 0.24, sx: 0.26, sy: 0.10, sz: 0.44, col: accC },
+        { mesh: cubeMesh, x: 0, y: 0.54, z: -1.42, rx: 0.10, sx: 0.54, sy: 0.04, sz: 0.52, col: carbC },
+        { mesh: cubeMesh, x: -0.60, y: 0.42, z: -2.00, rx: 0.22, sx: 0.30, sy: 0.07, sz: 0.14, col: [0.98, 0.99, 1.0] },
+        { mesh: cubeMesh, x: 0.60, y: 0.42, z: -2.00, rx: 0.22, sx: 0.30, sy: 0.07, sz: 0.14, col: [0.98, 0.99, 1.0] },
+        { mesh: cubeMesh, x: -0.58, y: 0.42, z: 1.94, sx: 0.36, sy: 0.06, sz: 0.05, col: [0.98, 0.14, 0.16] },
+        { mesh: cubeMesh, x: 0.58, y: 0.42, z: 1.94, sx: 0.36, sy: 0.06, sz: 0.05, col: [0.98, 0.14, 0.16] },
+        { mesh: cylMesh, x: -0.34, y: 0.24, z: 1.98, rx: Math.PI * 0.5, sx: 0.10, sy: 0.20, sz: 0.10, col: [0.76, 0.80, 0.86] },
+        { mesh: cylMesh, x: 0.34, y: 0.24, z: 1.98, rx: Math.PI * 0.5, sx: 0.10, sy: 0.20, sz: 0.10, col: [0.76, 0.80, 0.86] }
+      );
+      for (var gtS = -1; gtS <= 1; gtS += 2) {
+        addLoft(sideParts, [
+          { z: -1.78, y: 0.34, rx: 0.24, ry: 0.22, bot: 0.3, col: sideC },
+          { z: -1.16, y: 0.44, rx: 0.28, ry: 0.28, bot: 0.3, col: sideC },
+          { z: -0.25, y: 0.36, rx: 0.20, ry: 0.20, bot: 0.3, col: sideC },
+          { z: 0.85, y: 0.40, rx: 0.27, ry: 0.25, bot: 0.3, col: sideC },
+          { z: 1.65, y: 0.38, rx: 0.24, ry: 0.22, bot: 0.3, col: sideC }
+        ], gtS * 0.82);
+        sideParts.push({ mesh: cubeMesh, x: gtS * 0.90, y: 0.14, z: 0.0, sx: 0.22, sy: 0.05, sz: 2.30, col: carbC });
+        sideParts.push({ mesh: cubeMesh, x: gtS * 0.78, y: 0.40, z: 0.38, sx: 0.08, sy: 0.22, sz: 0.38, col: [0.05, 0.06, 0.08] });
+      }
+      fwParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.16, z: -2.28, sx: 1.98, sy: 0.055, sz: 0.48, col: carbC },
+        { mesh: cubeMesh, x: 0, y: 0.21, z: -2.38, sx: 1.92, sy: 0.05, sz: 0.20, col: fwC },
+        { mesh: cubeMesh, x: 0, y: 0.26, z: -2.26, sx: 0.92, sy: 0.15, sz: 0.10, col: [0.05, 0.06, 0.08] },
+        { mesh: cubeMesh, x: -0.98, y: 0.26, z: -2.18, rz: 0.18, sx: 0.14, sy: 0.14, sz: 0.38, col: accC },
+        { mesh: cubeMesh, x: 0.98, y: 0.26, z: -2.18, rz: -0.18, sx: 0.14, sy: 0.14, sz: 0.38, col: accC }
+      );
+      rwParts.push(
+        { mesh: cubeMesh, x: 0, y: 1.04, z: 1.84, rx: 0.08, sx: 1.90, sy: 0.055, sz: 0.38, col: rwC },
+        { mesh: cubeMesh, x: -0.95, y: 0.94, z: 1.84, sx: 0.05, sy: 0.40, sz: 0.46, col: rwC },
+        { mesh: cubeMesh, x: 0.95, y: 0.94, z: 1.84, sx: 0.05, sy: 0.40, sz: 0.46, col: rwC },
+        { mesh: cubeMesh, x: -0.34, y: 0.80, z: 1.78, rx: 0.30, sx: 0.055, sy: 0.48, sz: 0.14, col: carbC },
+        { mesh: cubeMesh, x: 0.34, y: 0.80, z: 1.78, rx: 0.30, sx: 0.055, sy: 0.48, sz: 0.14, col: carbC }
+      );
+    } else if (mId === 2) {
+      addLoft(coreParts, [
+        { z: -2.35, y: 0.20, rx: 0.28, ry: 0.10, bot: 0.3, col: noseC },
+        { z: -1.75, y: 0.30, rx: 0.44, ry: 0.16, bot: 0.3, col: noseC },
+        { z: -0.90, y: 0.44, rx: 0.48, ry: 0.28, bot: 0.25, col: haloC },
+        { z: -0.15, y: 0.56, rx: 0.46, ry: 0.36, bot: 0.22, col: glassC },
+        { z: 0.65, y: 0.46, rx: 0.42, ry: 0.28, bot: 0.22, col: engC },
+        { z: 1.55, y: 0.34, rx: 0.34, ry: 0.18, bot: 0.25, col: engC },
+        { z: 1.94, y: 0.30, rx: 0.24, ry: 0.14, bot: 0.3, col: carbC }
+      ]);
+      addDiffuser(coreParts, 1.62, 1.85);
+      coreParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.72, z: 0.86, rx: 0.20, sx: 0.05, sy: 0.26, sz: 1.48, col: carbC },
+        { mesh: cubeMesh, x: 0, y: 0.82, z: 0.82, rx: 0.20, sx: 0.055, sy: 0.07, sz: 1.42, col: accC },
+        { mesh: cubeMesh, x: 0, y: 0.88, z: 0.22, sx: 0.22, sy: 0.12, sz: 0.40, col: accC },
+        { mesh: spherePartMesh, x: 0, y: 0.70, z: -0.24, sx: 0.66, sy: 0.38, sz: 0.96, col: [0.09, 0.24, 0.42] },
+        { mesh: cubeMesh, x: -0.58, y: 0.36, z: 1.92, sx: 0.34, sy: 0.06, sz: 0.05, col: [0.98, 0.16, 0.18] },
+        { mesh: cubeMesh, x: 0.58, y: 0.36, z: 1.92, sx: 0.34, sy: 0.06, sz: 0.05, col: [0.98, 0.16, 0.18] }
+      );
+      for (var lmS = -1; lmS <= 1; lmS += 2) {
+        addLoft(sideParts, [
+          { z: -2.02, y: 0.28, rx: 0.22, ry: 0.16, bot: 0.35, col: sideC },
+          { z: -1.30, y: 0.42, rx: 0.30, ry: 0.26, bot: 0.3, col: sideC },
+          { z: -0.40, y: 0.32, rx: 0.22, ry: 0.18, bot: 0.3, col: sideC },
+          { z: 0.65, y: 0.36, rx: 0.30, ry: 0.22, bot: 0.3, col: sideC },
+          { z: 1.55, y: 0.38, rx: 0.28, ry: 0.24, bot: 0.3, col: sideC }
+        ], lmS * 0.68);
+        sideParts.push({ mesh: cubeMesh, x: lmS * 0.68, y: 0.64, z: -1.30, sx: 0.22, sy: 0.05, sz: 0.42, col: carbC });
+        sideParts.push({ mesh: cubeMesh, x: lmS * 0.68, y: 0.44, z: -1.96, rx: 0.15, sx: 0.26, sy: 0.05, sz: 0.12, col: [0.96, 0.99, 1.0] });
+      }
+      fwParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.18, z: -2.30, sx: 1.98, sy: 0.055, sz: 0.50, col: fwC },
+        { mesh: cubeMesh, x: 0, y: 0.24, z: -2.42, sx: 1.88, sy: 0.05, sz: 0.20, col: accC },
+        { mesh: cubeMesh, x: -0.98, y: 0.30, z: -2.25, sx: 0.055, sy: 0.24, sz: 0.48, col: fwC },
+        { mesh: cubeMesh, x: 0.98, y: 0.30, z: -2.25, sx: 0.055, sy: 0.24, sz: 0.48, col: fwC }
+      );
+      rwParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.96, z: 1.80, sx: 1.94, sy: 0.06, sz: 0.36, col: rwC },
+        { mesh: cubeMesh, x: 0, y: 0.80, z: 1.82, sx: 1.62, sy: 0.05, sz: 0.24, col: accC },
+        { mesh: cubeMesh, x: -0.96, y: 0.72, z: 1.78, sx: 0.055, sy: 0.62, sz: 0.52, col: rwC },
+        { mesh: cubeMesh, x: 0.96, y: 0.72, z: 1.78, sx: 0.055, sy: 0.62, sz: 0.52, col: rwC }
+      );
+    } else if (mId === 3) {
+      addLoft(coreParts, [
+        { z: -2.62, y: 0.26, rx: 0.04, ry: 0.04, col: accC },
+        { z: -2.02, y: 0.32, rx: 0.17, ry: 0.11, bot: 0.4, col: noseC },
+        { z: -1.10, y: 0.40, rx: 0.32, ry: 0.18, bot: 0.32, col: noseC },
+        { z: -0.25, y: 0.44, rx: 0.36, ry: 0.24, bot: 0.26, col: haloC },
+        { z: 0.85, y: 0.42, rx: 0.32, ry: 0.22, bot: 0.26, col: engC },
+        { z: 1.88, y: 0.36, rx: 0.22, ry: 0.16, bot: 0.35, col: carbC }
+      ]);
+      addLoft(coreParts, [
+        { z: -1.25, y: 0.44, rx: 0.10, ry: 0.06, bot: 0.1, col: [0.14, 0.58, 0.88] },
+        { z: -0.58, y: 0.62, rx: 0.26, ry: 0.19, bot: 0.1, col: [0.14, 0.58, 0.88] },
+        { z: 0.10, y: 0.62, rx: 0.24, ry: 0.18, bot: 0.1, col: [0.10, 0.44, 0.72] },
+        { z: 0.74, y: 0.50, rx: 0.14, ry: 0.09, bot: 0.1, col: carbC }
+      ]);
+      addSuspension(coreParts);
+      addDiffuser(coreParts, 1.38, 1.82);
+      coreParts.push(
+        { mesh: cylMesh, x: -0.24, y: 0.38, z: 1.92, rx: Math.PI * 0.5, sx: 0.22, sy: 0.30, sz: 0.22, col: [0.24, 0.90, 1.0] },
+        { mesh: cylMesh, x: 0.24, y: 0.38, z: 1.92, rx: Math.PI * 0.5, sx: 0.22, sy: 0.30, sz: 0.22, col: [0.24, 0.90, 1.0] }
+      );
+      for (var jtS = -1; jtS <= 1; jtS += 2) {
+        sideParts.push(
+          { mesh: cubeMesh, x: jtS * 0.58, y: 0.29, z: 0.18, ry: -jtS * 0.32, sx: 0.70, sy: 0.09, sz: 1.72, col: sideC },
+          { mesh: cylMesh, x: jtS * 0.72, y: 0.34, z: 0.28, rx: Math.PI * 0.5, sx: 0.26, sy: 1.46, sz: 0.26, col: carbC },
+          { mesh: cylMesh, x: jtS * 0.72, y: 0.34, z: -0.46, rx: Math.PI * 0.5, sx: 0.24, sy: 0.07, sz: 0.24, col: [0.22, 0.90, 1.0] },
+          { mesh: cylMesh, x: jtS * 0.72, y: 0.34, z: 1.02, rx: Math.PI * 0.5, sx: 0.22, sy: 0.07, sz: 0.22, col: [0.22, 0.90, 1.0] },
+          { mesh: cubeMesh, x: jtS * 0.94, y: 0.36, z: 0.52, rx: -0.22, sx: 0.04, sy: 0.24, sz: 0.62, col: accC }
+        );
+      }
+      fwParts.push(
+        { mesh: cubeMesh, x: -0.58, y: 0.22, z: -2.22, ry: 0.44, sx: 1.16, sy: 0.05, sz: 0.36, col: fwC },
+        { mesh: cubeMesh, x: 0.58, y: 0.22, z: -2.22, ry: -0.44, sx: 1.16, sy: 0.05, sz: 0.36, col: fwC },
+        { mesh: cubeMesh, x: -0.46, y: 0.28, z: -2.36, ry: 0.44, sx: 0.90, sy: 0.04, sz: 0.14, col: [0.22, 0.90, 1.0] },
+        { mesh: cubeMesh, x: 0.46, y: 0.28, z: -2.36, ry: -0.44, sx: 0.90, sy: 0.04, sz: 0.14, col: [0.22, 0.90, 1.0] }
+      );
+      rwParts.push(
+        { mesh: cubeMesh, x: -0.56, y: 0.78, z: 1.66, rz: 0.56, sx: 0.055, sy: 0.80, sz: 0.54, col: rwC },
+        { mesh: cubeMesh, x: 0.56, y: 0.78, z: 1.66, rz: -0.56, sx: 0.055, sy: 0.80, sz: 0.54, col: rwC },
+        { mesh: cubeMesh, x: 0, y: 1.04, z: 1.76, sx: 1.54, sy: 0.06, sz: 0.32, col: rwC },
+        { mesh: cubeMesh, x: 0, y: 0.96, z: 1.80, sx: 1.24, sy: 0.045, sz: 0.20, col: accC }
+      );
+    } else if (mId === 4) {
+      addLoft(coreParts, [
+        { z: -2.44, y: 0.20, rx: 0.09, ry: 0.05, col: [0.24, 0.94, 1.0] },
+        { z: -1.84, y: 0.28, rx: 0.22, ry: 0.13, bot: 0.35, col: noseC },
+        { z: -1.05, y: 0.36, rx: 0.34, ry: 0.19, bot: 0.32, col: noseC },
+        { z: -0.20, y: 0.42, rx: 0.38, ry: 0.24, bot: 0.28, col: haloC },
+        { z: 0.65, y: 0.42, rx: 0.32, ry: 0.24, bot: 0.28, col: engC },
+        { z: 1.52, y: 0.34, rx: 0.20, ry: 0.16, bot: 0.35, col: engC },
+        { z: 1.86, y: 0.30, rx: 0.14, ry: 0.12, bot: 0.4, col: carbC }
+      ]);
+      addSuspension(coreParts);
+      addDiffuser(coreParts, 1.66, 1.82);
+      coreParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.60, z: 0.56, rx: 0.14, sx: 0.30, sy: 0.26, sz: 1.32, col: engC },
+        { mesh: cubeMesh, x: 0, y: 0.78, z: 0.84, rx: 0.22, sx: 0.045, sy: 0.24, sz: 1.02, col: carbC },
+        { mesh: cubeMesh, x: 0, y: 0.89, z: 0.78, rx: 0.22, sx: 0.05, sy: 0.05, sz: 0.96, col: [0.24, 0.94, 1.0] },
+        { mesh: cubeMesh, x: 0, y: 0.78, z: -0.10, sx: 0.24, sy: 0.16, sz: 0.28, col: [0.05, 0.06, 0.09] },
+        { mesh: cubeMesh, x: 0, y: 0.64, z: -0.36, rx: -0.14, sx: 0.46, sy: 0.055, sz: 0.58, col: haloC },
+        { mesh: cubeMesh, x: 0, y: 0.54, z: -0.64, rx: 0.56, sx: 0.055, sy: 0.26, sz: 0.06, col: haloC },
+        { mesh: spherePartMesh, x: 0, y: 0.59, z: -0.14, sx: 0.34, sy: 0.32, sz: 0.36, col: accC },
+        { mesh: cubeMesh, x: 0, y: 0.61, z: -0.30, sx: 0.24, sy: 0.08, sz: 0.12, col: [0.04, 0.05, 0.08] },
+        { mesh: cubeMesh, x: -0.78, y: 0.44, z: -0.96, sx: 0.26, sy: 0.06, sz: 0.34, col: carbC },
+        { mesh: cubeMesh, x: 0.78, y: 0.44, z: -0.96, sx: 0.26, sy: 0.06, sz: 0.34, col: carbC },
+        { mesh: cylMesh, x: -0.12, y: 0.36, z: 1.90, rx: Math.PI * 0.5, sx: 0.08, sy: 0.20, sz: 0.08, col: [0.24, 0.94, 1.0] },
+        { mesh: cylMesh, x: 0.12, y: 0.36, z: 1.90, rx: Math.PI * 0.5, sx: 0.08, sy: 0.20, sz: 0.08, col: [0.24, 0.94, 1.0] }
+      );
+      for (var hyS = -1; hyS <= 1; hyS += 2) {
+        addLoft(sideParts, [
+          { z: -0.62, y: 0.30, rx: 0.26, ry: 0.16, bot: 0.28, sq: 0.72, col: sideC },
+          { z: 0.05, y: 0.32, rx: 0.32, ry: 0.18, bot: 0.28, sq: 0.72, col: sideC },
+          { z: 0.75, y: 0.28, rx: 0.24, ry: 0.15, bot: 0.30, sq: 0.72, col: sideC },
+          { z: 1.38, y: 0.26, rx: 0.12, ry: 0.10, bot: 0.35, sq: 0.80, col: carbC }
+        ], hyS * 0.56);
+        sideParts.push(
+          { mesh: cubeMesh, x: hyS * 0.56, y: 0.32, z: -0.64, sx: 0.42, sy: 0.18, sz: 0.08, col: [0.05, 0.06, 0.08] },
+          { mesh: cubeMesh, x: hyS * 0.78, y: 0.14, z: 0.22, sx: 0.40, sy: 0.04, sz: 1.78, col: carbC },
+          { mesh: cubeMesh, x: hyS * 0.98, y: 0.15, z: 0.22, sx: 0.05, sy: 0.05, sz: 1.78, col: [0.24, 0.94, 1.0] },
+          { mesh: cubeMesh, x: hyS * 0.64, y: 0.60, z: -0.45, sx: 0.20, sy: 0.06, sz: 0.12, col: sideC }
+        );
+      }
+      fwParts.push(
+        { mesh: cubeMesh, x: -0.52, y: 0.19, z: -2.26, ry: 0.16, sx: 1.10, sy: 0.05, sz: 0.42, col: fwC },
+        { mesh: cubeMesh, x: 0.52, y: 0.19, z: -2.26, ry: -0.16, sx: 1.10, sy: 0.05, sz: 0.42, col: fwC },
+        { mesh: cubeMesh, x: -0.50, y: 0.24, z: -2.36, ry: 0.16, sx: 1.04, sy: 0.04, sz: 0.20, col: accC },
+        { mesh: cubeMesh, x: 0.50, y: 0.24, z: -2.36, ry: -0.16, sx: 1.04, sy: 0.04, sz: 0.20, col: accC },
+        { mesh: cubeMesh, x: 0, y: 0.29, z: -2.42, sx: 1.74, sy: 0.04, sz: 0.14, col: [0.24, 0.94, 1.0] },
+        { mesh: cubeMesh, x: -1.04, y: 0.34, z: -2.20, rz: -0.16, sx: 0.06, sy: 0.32, sz: 0.56, col: fwC },
+        { mesh: cubeMesh, x: 1.04, y: 0.34, z: -2.20, rz: 0.16, sx: 0.06, sy: 0.32, sz: 0.56, col: fwC }
+      );
+      rwParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.94, z: 1.72, sx: 1.66, sy: 0.065, sz: 0.32, col: rwC },
+        { mesh: cubeMesh, x: 0, y: 0.72, z: 1.76, sx: 1.38, sy: 0.05, sz: 0.22, col: accC },
+        { mesh: cubeMesh, x: -0.84, y: 0.84, z: 1.74, rz: -0.18, sx: 0.055, sy: 0.58, sz: 0.48, col: rwC },
+        { mesh: cubeMesh, x: 0.84, y: 0.84, z: 1.74, rz: 0.18, sx: 0.055, sy: 0.58, sz: 0.48, col: rwC },
+        { mesh: cubeMesh, x: -0.86, y: 1.04, z: 1.74, rz: -0.18, sx: 0.06, sy: 0.09, sz: 0.46, col: [0.24, 0.94, 1.0] },
+        { mesh: cubeMesh, x: 0.86, y: 1.04, z: 1.74, rz: 0.18, sx: 0.06, sy: 0.09, sz: 0.46, col: [0.24, 0.94, 1.0] }
+      );
+    } else {
+      addLoft(coreParts, [
+        { z: -2.38, y: 0.21, rx: 0.08, ry: 0.05, col: accC },
+        { z: -1.84, y: 0.28, rx: 0.20, ry: 0.12, bot: 0.38, col: noseC },
+        { z: -1.10, y: 0.35, rx: 0.30, ry: 0.18, bot: 0.35, col: noseC },
+        { z: -0.35, y: 0.38, rx: 0.37, ry: 0.22, bot: 0.30, col: noseC },
+        { z: 0.40, y: 0.39, rx: 0.36, ry: 0.22, bot: 0.30, col: engC },
+        { z: 1.15, y: 0.36, rx: 0.24, ry: 0.18, bot: 0.34, col: engC },
+        { z: 1.76, y: 0.32, rx: 0.14, ry: 0.12, bot: 0.4, col: carbC }
+      ]);
+      addSuspension(coreParts);
+      addDiffuser(coreParts, 1.54, 1.80);
+      coreParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.58, z: 0.54, rx: 0.14, sx: 0.32, sy: 0.26, sz: 1.24, col: engC },
+        { mesh: cubeMesh, x: 0, y: 0.72, z: 0.78, rx: 0.20, sx: 0.045, sy: 0.20, sz: 0.92, col: carbC },
+        { mesh: cubeMesh, x: 0, y: 0.80, z: 0.72, rx: 0.20, sx: 0.05, sy: 0.05, sz: 0.84, col: accC },
+        { mesh: cubeMesh, x: 0, y: 0.76, z: -0.10, sx: 0.24, sy: 0.16, sz: 0.28, col: [0.05, 0.06, 0.08] },
+        { mesh: cubeMesh, x: 0, y: 0.62, z: -0.36, rx: -0.14, sx: 0.44, sy: 0.055, sz: 0.56, col: haloC },
+        { mesh: cubeMesh, x: -0.22, y: 0.58, z: -0.20, ry: -0.35, sx: 0.055, sy: 0.055, sz: 0.46, col: haloC },
+        { mesh: cubeMesh, x: 0.22, y: 0.58, z: -0.20, ry: 0.35, sx: 0.055, sy: 0.055, sz: 0.46, col: haloC },
+        { mesh: cubeMesh, x: 0, y: 0.53, z: -0.62, rx: 0.56, sx: 0.055, sy: 0.26, sz: 0.06, col: haloC },
+        { mesh: spherePartMesh, x: 0, y: 0.59, z: -0.14, sx: 0.34, sy: 0.32, sz: 0.36, col: accC },
+        { mesh: cubeMesh, x: 0, y: 0.61, z: -0.30, sx: 0.24, sy: 0.08, sz: 0.12, col: [0.04, 0.05, 0.08] },
+        { mesh: cubeMesh, x: 0, y: 0.52, z: -1.35, sx: 0.06, sy: 0.10, sz: 0.18, col: carbC },
+        { mesh: cylMesh, x: 0, y: 0.36, z: 1.84, rx: Math.PI * 0.5, sx: 0.12, sy: 0.20, sz: 0.12, col: [0.64, 0.68, 0.76] }
+      );
+      for (var fS = -1; fS <= 1; fS += 2) {
+        addLoft(sideParts, [
+          { z: -0.62, y: 0.30, rx: 0.25, ry: 0.16, bot: 0.32, sq: 0.74, col: sideC },
+          { z: 0.02, y: 0.31, rx: 0.29, ry: 0.17, bot: 0.30, sq: 0.74, col: sideC },
+          { z: 0.68, y: 0.28, rx: 0.22, ry: 0.14, bot: 0.32, sq: 0.74, col: sideC },
+          { z: 1.28, y: 0.26, rx: 0.11, ry: 0.09, bot: 0.35, sq: 0.80, col: engC }
+        ], fS * 0.56);
+        sideParts.push(
+          { mesh: cubeMesh, x: fS * 0.56, y: 0.31, z: -0.63, sx: 0.38, sy: 0.18, sz: 0.08, col: [0.04, 0.05, 0.07] },
+          { mesh: cubeMesh, x: fS * 0.76, y: 0.14, z: 0.20, sx: 0.38, sy: 0.04, sz: 1.72, col: carbC },
+          { mesh: cubeMesh, x: fS * 0.58, y: 0.48, z: 0.05, sx: 0.24, sy: 0.03, sz: 0.44, col: accC },
+          { mesh: cubeMesh, x: fS * 0.62, y: 0.58, z: -0.44, sx: 0.18, sy: 0.06, sz: 0.11, col: sideC },
+          { mesh: cubeMesh, x: fS * 0.54, y: 0.50, z: -0.44, rx: 0.4, sx: 0.04, sy: 0.16, sz: 0.04, col: carbC }
+        );
+      }
+      fwParts.push(
+        { mesh: cubeMesh, x: -0.48, y: 0.19, z: -2.26, ry: 0.12, sx: 1.06, sy: 0.055, sz: 0.44, col: fwC },
+        { mesh: cubeMesh, x: 0.48, y: 0.19, z: -2.26, ry: -0.12, sx: 1.06, sy: 0.055, sz: 0.44, col: fwC },
+        { mesh: cubeMesh, x: -0.48, y: 0.25, z: -2.38, ry: 0.12, sx: 0.98, sy: 0.045, sz: 0.20, col: accC },
+        { mesh: cubeMesh, x: 0.48, y: 0.25, z: -2.38, ry: -0.12, sx: 0.98, sy: 0.045, sz: 0.20, col: accC },
+        { mesh: cubeMesh, x: -1.01, y: 0.32, z: -2.22, sx: 0.055, sy: 0.28, sz: 0.54, col: fwC },
+        { mesh: cubeMesh, x: 1.01, y: 0.32, z: -2.22, sx: 0.055, sy: 0.28, sz: 0.54, col: fwC }
+      );
+      rwParts.push(
+        { mesh: cubeMesh, x: 0, y: 0.92, z: 1.72, sx: 1.56, sy: 0.075, sz: 0.34, col: rwC },
+        { mesh: cubeMesh, x: 0, y: 0.72, z: 1.74, sx: 1.24, sy: 0.05, sz: 0.20, col: carbC },
+        { mesh: cubeMesh, x: -0.12, y: 0.78, z: 1.66, rx: 0.25, sx: 0.05, sy: 0.36, sz: 0.14, col: carbC },
+        { mesh: cubeMesh, x: 0.12, y: 0.78, z: 1.66, rx: 0.25, sx: 0.05, sy: 0.36, sz: 0.14, col: carbC },
+        { mesh: cubeMesh, x: -0.78, y: 0.83, z: 1.74, sx: 0.055, sy: 0.56, sz: 0.48, col: rwC },
+        { mesh: cubeMesh, x: 0.78, y: 0.83, z: 1.74, sx: 0.055, sy: 0.56, sz: 0.48, col: rwC },
+        { mesh: cubeMesh, x: -0.78, y: 1.05, z: 1.74, sx: 0.06, sy: 0.08, sz: 0.46, col: accC },
+        { mesh: cubeMesh, x: 0.78, y: 1.05, z: 1.74, sx: 0.06, sy: 0.08, sz: 0.46, col: accC }
+      );
+    }
 
-    var rw = mergeMeshes([
-      { mesh: cubeMesh, x: 0, y: 0.92, z: 1.72, sx: 1.54, sy: 0.08, sz: 0.36, col: rwC },
-      { mesh: cubeMesh, x: -0.78, y: 0.82, z: 1.74, sx: 0.06, sy: 0.55, sz: 0.46, col: rwC },
-      { mesh: cubeMesh, x: 0.78, y: 0.82, z: 1.74, sx: 0.06, sy: 0.55, sz: 0.46, col: rwC }
-    ]);
+    var core = mergeMeshes(coreParts);
+    var side = mergeMeshes(sideParts);
+    var fw = mergeMeshes(fwParts);
+    var rw = mergeMeshes(rwParts);
+    for (var td = 0; td < tempDisps.length; td++) disposeMesh(tempDisps[td]);
 
     var wrk = mergeMeshes([
       { mesh: cubeMesh, x: 0, y: 0.28, z: 0.1, sx: 0.68, sy: 0.32, sz: 3.1, col: [0.16, 0.16, 0.18] },
@@ -2503,7 +2783,7 @@
     return { core: core, side: side, fw: fw, rw: rw, wrk: wrk };
   }
 
-  function rebuildPlayerCarMeshes(previewKey, previewIdx) {
+  function rebuildPlayerCarMeshes(previewKey, previewIdx, previewModelIdx) {
     if (!gl) return;
     disposeMesh(pCarCore); disposeMesh(pCarFw); disposeMesh(pCarRw); disposeMesh(pCarSide); disposeMesh(pCarWreck);
     for (var i = 0; i < pWheelMeshes.length; i++) disposeMesh(pWheelMeshes[i]);
@@ -2522,7 +2802,8 @@
       rearWing: pickCol("rearWing"),
       accent: pickCol("engineCover")
     };
-    var cm = buildCarPartMeshes(pal);
+    var useModel = (typeof previewModelIdx === "number") ? previewModelIdx : (career.carModel || 0);
+    var cm = buildCarPartMeshes(pal, useModel);
     pCarCore = cm.core;
     pCarSide = cm.side;
     pCarFw = cm.fw;
@@ -2556,11 +2837,13 @@
       env.push({ mesh: cubeMesh, x: -9.8, y: 3.4, z: colZ, sx: 0.65, sy: 6.8, sz: 0.65, col: [0.22, 0.26, 0.34] });
       env.push({ mesh: cubeMesh, x: 9.8, y: 3.4, z: colZ, sx: 0.65, sy: 6.8, sz: 0.65, col: [0.22, 0.26, 0.34] });
     }
-    env.push({ mesh: cubeMesh, x: -7.8, y: 0.75, z: -4.8, sx: 1.1, sy: 1.5, sz: 3.2, col: [0.82, 0.14, 0.16] });
-    env.push({ mesh: cubeMesh, x: 7.8, y: 0.75, z: -4.8, sx: 1.1, sy: 1.5, sz: 3.2, col: [0.20, 0.24, 0.32] });
+    env.push({ mesh: cubeMesh, x: -8.6, y: 0.48, z: -5.2, sx: 0.9, sy: 0.96, sz: 2.6, col: [0.22, 0.25, 0.32] });
+    env.push({ mesh: cubeMesh, x: 8.6, y: 0.48, z: -5.2, sx: 0.9, sy: 0.96, sz: 2.6, col: [0.20, 0.24, 0.32] });
+    env.push({ mesh: cubeMesh, x: -8.8, y: 0.05, z: 1.85, sx: 0.55, sy: 0.08, sz: 3.6, col: [0.18, 0.22, 0.28] });
+    env.push({ mesh: cubeMesh, x: 8.8, y: 0.05, z: 1.85, sx: 0.55, sy: 0.08, sz: 3.6, col: [0.18, 0.22, 0.28] });
     for (var rk = 0; rk < 4; rk++) {
-      env.push({ mesh: wheelMesh, x: -8.6, y: 1.9, z: 0.5 + rk * 0.9, rx: 0, ry: Math.PI * 0.5, sx: 0.45, sy: 0.76, sz: 0.76, col: [0.09, 0.1, 0.12] });
-      env.push({ mesh: wheelMesh, x: 8.6, y: 1.9, z: 0.5 + rk * 0.9, rx: 0, ry: Math.PI * 0.5, sx: 0.45, sy: 0.76, sz: 0.76, col: [0.09, 0.1, 0.12] });
+      env.push({ mesh: wheelMesh, x: -8.8, y: 0.42, z: 0.5 + rk * 0.9, rx: 0, ry: Math.PI * 0.5, sx: 0.42, sy: 0.72, sz: 0.72, col: [0.09, 0.1, 0.12] });
+      env.push({ mesh: wheelMesh, x: 8.8, y: 0.42, z: 0.5 + rk * 0.9, rx: 0, ry: Math.PI * 0.5, sx: 0.42, sy: 0.72, sz: 0.72, col: [0.09, 0.1, 0.12] });
     }
     garageEnvMesh = mergeMeshes(env);
 
@@ -3987,7 +4270,7 @@
     for (var li = 0; li < LIVERIES.length; li++) {
       var liv = LIVERIES[li];
       var pal = { frontWing: liv.body, nose: liv.body, halo: [0.14, 0.16, 0.2], sidepods: liv.body, engineCover: liv.body, rearWing: liv.body, accent: liv.accent };
-      var cm = buildCarPartMeshes(pal);
+      var cm = buildCarPartMeshes(pal, li % CAR_MODELS.length);
       carCoreMeshes.push(cm.core);
       carFrontWingMeshes.push(cm.fw);
       carRearWingMeshes.push(cm.rw);
@@ -4109,8 +4392,11 @@
     if (!car.fwLost) drawMeshMat(fwM, vp, _bodyMat, _whiteCol, null, false);
     if (!car.rwLost) {
       drawMeshMat(rwM, vp, _bodyMat, _whiteCol, null, false);
+      var mIdx = car.modelIdx || 0;
+      var drsY = mIdx === 1 ? 1.14 : (mIdx === 2 ? 1.07 : (mIdx === 3 ? 1.15 : 1.03));
+      var drsZ = mIdx === 1 ? 1.88 : (mIdx === 2 ? 1.84 : (mIdx === 3 ? 1.80 : 1.76));
       var drsTilt = car.ersActive ? -0.35 : 0.12;
-      fillModelMat(_localMat, 0, 1.04, 1.78, drsTilt, 0, 0, 1, 1, 1);
+      fillModelMat(_localMat, 0, drsY, drsZ, drsTilt, 0, 0, 0.92, 0.48, 0.85);
       mulMat4Into(_partMat, _bodyMat, _localMat);
       var accC = car.isPlayer ? PAINT_SWATCHES[career.partColors.engineCover % PAINT_SWATCHES.length].col : car.livery.accent;
       _drsCol[0] = accC[0]; _drsCol[1] = accC[1]; _drsCol[2] = accC[2];
@@ -4144,7 +4430,7 @@
 
   var uiScreen = "main";
   var state = "menu";
-  var mainIdx = 0, garageRow = 2, garageMode = 0, partCursor = 0, paintCursor = 0, gActionIdx = 0;
+  var mainIdx = 0, garageRow = 2, garageMode = 0, partCursor = 0, paintCursor = 0, shopCursor = career.carModel || 0, gActionIdx = 0;
   var mainWorldCursor = career.trackIdx, previewWorldIdx = career.trackIdx;
   var settingsIdx = 0, settingsSub = false, pauseIdx = 0, podIdx = 0, returnFromSettings = "main", resetConfirm = false;
 
@@ -4403,6 +4689,7 @@
     return {
       name: name,
       isPlayer: isPlayer,
+      modelIdx: isPlayer ? (career.carModel || 0) : (liveryIdx % CAR_MODELS.length),
       liveryIdx: liveryIdx % LIVERIES.length,
       livery: livObj,
       pitBoxIdx: pitBoxIdx,
@@ -4667,7 +4954,7 @@
       mTeamMeta.innerHTML = '◀ <i class="team-dot" style="background:' + swT.hex + '"></i>#' + (getPlayerPitSlot() + 1) + ' ' + getTeamName() + ' ▶';
       mTeamMeta.style.color = swT.hex;
     }
-    if (mGarageMeta) mGarageMeta.textContent = "Улучшить детали · PR " + pPR;
+    if (mGarageMeta) mGarageMeta.textContent = (CAR_MODELS[career.carModel || 0] || CAR_MODELS[0]).name + " · PR " + pPR;
     mGfxMeta.textContent = ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
     var showIdx = mainIdx === 0 ? mainWorldCursor : career.trackIdx;
     var showC = CIRCUITS[showIdx] || CIRCUITS[0];
@@ -4708,8 +4995,56 @@
     return true;
   }
 
+  function buyOrSelectCarModel(idx) {
+    var mDef = CAR_MODELS[idx];
+    if (!mDef) return;
+    if (career.carModel === idx) {
+      renderGarageUI();
+      playTone(540, 0.06, "sine", 0.04);
+      return;
+    }
+    if (isCarOwned(idx)) {
+      career.carModel = idx;
+      if (playerCar) playerCar.modelIdx = idx;
+      saveCareer();
+      renderGarageUI();
+      playTone(620, 0.09, "triangle", 0.06, 840);
+      return;
+    }
+    if (career.money < mDef.cost) {
+      playTone(140, 0.18, "sawtooth", 0.06);
+      renderGarageUI();
+      return;
+    }
+    career.money -= mDef.cost;
+    career.ownedCars.push(idx);
+    career.carModel = idx;
+    if (playerCar) playerCar.modelIdx = idx;
+    saveCareer();
+    renderGarageUI();
+    playTone(660, 0.16, "triangle", 0.08, 1020);
+  }
+
   function buildPartDots() {
     var html = "";
+    if (garageMode === 2) {
+      for (var i = 0; i < CAR_MODELS.length; i++) {
+        var cm = CAR_MODELS[i];
+        var tag = (i + 1) + ". " + cm.code.toUpperCase() + (isCarOwned(i) ? (career.carModel === i ? " ✓" : "") : " 🔒");
+        html += '<span class="p-dot' + (i === shopCursor ? ' active' : '') + '" data-c="' + i + '">' + tag + '</span>';
+      }
+      gPartDots.innerHTML = html;
+      var cds = gPartDots.querySelectorAll(".p-dot");
+      for (var cj = 0; cj < cds.length; cj++) {
+        cds[cj].addEventListener("click", function () {
+          ensureAudio();
+          garageRow = 2;
+          shopCursor = Number(this.getAttribute("data-c"));
+          renderGarageUI();
+        });
+      }
+      return;
+    }
     for (var i = 0; i < PARTS.length; i++) {
       html += '<span class="p-dot' + (i === partCursor ? ' active' : '') + '" data-d="' + i + '">' + (i + 1) + '</span>';
     }
@@ -4828,42 +5163,69 @@
     var awdOn = career.upgrades.drivetrain >= 1;
     gDriveBadge.textContent = awdOn ? "AWD 4x4" : "FWD";
     gDriveBadge.classList.toggle("awd", awdOn);
-    var spdPct = 100 + career.upgrades.engine * 6 + career.upgrades.drivetrain * 3;
-    var grpPct = 100 + career.upgrades.suspension * 6 + career.upgrades.aero * 4 + (awdOn ? 10 : 0);
-    gSpecStats.textContent = "PR " + calcCarPR(career.upgrades) + " · Скорость " + spdPct + "% · Сцепление " + grpPct + "%";
+    var activeModel = CAR_MODELS[(garageMode === 2 ? shopCursor : career.carModel) || 0] || CAR_MODELS[0];
+    var spdPct = Math.round((100 + career.upgrades.engine * 6 + career.upgrades.drivetrain * 3) * activeModel.spd);
+    var grpPct = Math.round((100 + career.upgrades.suspension * 6 + career.upgrades.aero * 4 + (awdOn ? 10 : 0)) * activeModel.grp);
+    gSpecStats.textContent = activeModel.name + " · PR " + calcCarPR(career.upgrades, activeModel.id) + " · Скор. " + spdPct + "% · Сцепл. " + grpPct + "%";
 
     gModeUpgrade.classList.toggle("selected", garageMode === 0);
     gModePaint.classList.toggle("selected", garageMode === 1);
+    if (gModeShop) gModeShop.classList.toggle("selected", garageMode === 2);
     gModeUpgrade.classList.toggle("focused", garageRow === 1 && garageMode === 0);
     gModePaint.classList.toggle("focused", garageRow === 1 && garageMode === 1);
+    if (gModeShop) gModeShop.classList.toggle("focused", garageRow === 1 && garageMode === 2);
 
     gPartCard.classList.toggle("active", garageRow === 2);
 
     var pt = PARTS[partCursor];
-    var lv = career.upgrades[pt.id];
-    var pCost = partCost(partCursor);
-    var lvLabel = (pt.id === "drivetrain") ? (lv === 0 ? "FWD" : "AWD Ур." + lv + "/" + MAX_PART_LV) : ("Ур. " + lv + "/" + MAX_PART_LV);
-    gPartTitle.textContent = (partCursor + 1) + "/" + PARTS.length + " · " + pt.name + " [" + lvLabel + "]";
-    gPartDesc.textContent = garageMode === 1 ? ("Покраска ($" + PAINT_COST + "): " + pt.paintName + " (" + PAINT_SWATCHES[paintCursor % PAINT_SWATCHES.length].name + ")") : (pt.desc + " · Бонус: +" + (lv * 8) + "%");
-    gPartBuy.style.display = garageMode === 0 ? "block" : "none";
-    gPartBuy.classList.remove("maxed", "broke");
-    if (lv >= MAX_PART_LV) {
-      gPartBuy.textContent = "МАКС. УРОВЕНЬ"; gPartBuy.classList.add("maxed");
-    } else if (career.money < pCost) {
-      gPartBuy.textContent = "НУЖНО $" + pCost; gPartBuy.classList.add("broke");
+    if (garageMode === 2) {
+      var cmDef = CAR_MODELS[shopCursor % CAR_MODELS.length] || CAR_MODELS[0];
+      var cmOwned = isCarOwned(shopCursor);
+      gPartTitle.textContent = (shopCursor + 1) + "/" + CAR_MODELS.length + " · " + cmDef.name + " [" + cmDef.cls + "]";
+      var bonusTxt = cmDef.id === 0
+        ? cmDef.desc
+        : ("Скор +" + Math.round((cmDef.spd - 1) * 100) + "% · Разгон +" + Math.round((cmDef.acc - 1) * 100) + "% · Держак +" + Math.round((cmDef.grp - 1) * 100) + "% · ERS +" + Math.round((cmDef.ers - 1) * 100) + "% · Броня +" + Math.round((cmDef.tough - 1) * 100) + "% · +" + cmDef.prBonus + " PR");
+      gPartDesc.textContent = bonusTxt;
+      gPartBuy.style.display = "block";
+      gPartBuy.classList.remove("maxed", "broke");
+      if (career.carModel === shopCursor) {
+        gPartBuy.textContent = "ВЫБРАН ✓"; gPartBuy.classList.add("maxed");
+      } else if (cmOwned) {
+        gPartBuy.textContent = "ВЫБРАТЬ БОЛИД";
+      } else if (career.money < cmDef.cost) {
+        gPartBuy.textContent = "НУЖНО $" + cmDef.cost; gPartBuy.classList.add("broke");
+      } else {
+        gPartBuy.textContent = "КУПИТЬ $" + cmDef.cost;
+      }
+      buildPartDots();
+      gPaintStrip.classList.remove("visible", "active");
+      rebuildPlayerCarMeshes(null, null, shopCursor);
     } else {
-      gPartBuy.textContent = pt.id === "drivetrain" && lv === 0 ? ("КУПИТЬ AWD ($" + pCost + ")") : ("ПРОКАЧАТЬ ($" + pCost + ")");
-    }
-    buildPartDots();
+      var lv = career.upgrades[pt.id];
+      var pCost = partCost(partCursor);
+      var lvLabel = (pt.id === "drivetrain") ? (lv === 0 ? "FWD" : "AWD Ур." + lv + "/" + MAX_PART_LV) : ("Ур. " + lv + "/" + MAX_PART_LV);
+      gPartTitle.textContent = (partCursor + 1) + "/" + PARTS.length + " · " + pt.name + " [" + lvLabel + "]";
+      gPartDesc.textContent = garageMode === 1 ? ("Покраска ($" + PAINT_COST + "): " + pt.paintName + " (" + PAINT_SWATCHES[paintCursor % PAINT_SWATCHES.length].name + ")") : (pt.desc + " · Бонус: +" + (lv * 8) + "%");
+      gPartBuy.style.display = garageMode === 0 ? "block" : "none";
+      gPartBuy.classList.remove("maxed", "broke");
+      if (lv >= MAX_PART_LV) {
+        gPartBuy.textContent = "МАКС. УРОВЕНЬ"; gPartBuy.classList.add("maxed");
+      } else if (career.money < pCost) {
+        gPartBuy.textContent = "НУЖНО $" + pCost; gPartBuy.classList.add("broke");
+      } else {
+        gPartBuy.textContent = pt.id === "drivetrain" && lv === 0 ? ("КУПИТЬ AWD ($" + pCost + ")") : ("ПРОКАЧАТЬ ($" + pCost + ")");
+      }
+      buildPartDots();
 
-    gPaintStrip.classList.toggle("visible", garageMode === 1);
-    gPaintStrip.classList.toggle("active", garageMode === 1 && garageRow === 3);
-    if (garageMode === 1 && garageRow === 3) {
-      rebuildPlayerCarMeshes(pt.paintKey, paintCursor);
-    } else {
-      rebuildPlayerCarMeshes();
+      gPaintStrip.classList.toggle("visible", garageMode === 1);
+      gPaintStrip.classList.toggle("active", garageMode === 1 && garageRow === 3);
+      if (garageMode === 1 && garageRow === 3) {
+        rebuildPlayerCarMeshes(pt.paintKey, paintCursor);
+      } else {
+        rebuildPlayerCarMeshes();
+      }
+      if (garageMode === 1) renderPaintSwatches();
     }
-    if (garageMode === 1) renderPaintSwatches();
 
     var ctaRow = garageMode === 1 ? 4 : 3;
     gBtnRace.classList.toggle("focused", garageRow === ctaRow && gActionIdx === 0);
@@ -4901,6 +5263,8 @@
     mainIdx = 0;
     mainWorldCursor = 0;
     garageTrackCursor = 0;
+    garageMode = 0;
+    shopCursor = 0;
     if (gl) rebuildPlayerCarMeshes();
     resize();
     showScreen("main");
@@ -5461,13 +5825,14 @@
       }
     }
 
+    var mStat = CAR_MODELS[career.carModel || 0] || CAR_MODELS[0];
     var hasAWD = career.upgrades.drivetrain >= 1;
     var driveLvl = career.upgrades.drivetrain;
-    var engineMult = 1 + career.upgrades.engine * 0.055;
-    var drivetrainAccel = hasAWD ? (1.95 + driveLvl * 0.14) : 1.38;
-    var aeroGrip = (1 + career.upgrades.aero * 0.05 + career.upgrades.frontWing * 0.05) * (c.fwLost ? 0.78 : 1.0);
+    var engineMult = (1 + career.upgrades.engine * 0.055) * mStat.spd;
+    var drivetrainAccel = (hasAWD ? (1.95 + driveLvl * 0.14) : 1.38) * mStat.acc;
+    var aeroGrip = (1 + career.upgrades.aero * 0.05 + career.upgrades.frontWing * 0.05) * mStat.grp * (c.fwLost ? 0.78 : 1.0);
     var suspBonus = 1 + career.upgrades.suspension * 0.065;
-    var drsBonus = (1 + career.upgrades.rearWing * 0.065) * (c.rwLost ? 0.85 : 1.0);
+    var drsBonus = (1 + career.upgrades.rearWing * 0.065) * mStat.ers * (c.rwLost ? 0.85 : 1.0);
     var tireUpMult = 1 / (1 + career.upgrades.tires * 0.17);
 
     var tireDef = TIRES[c.tire];
@@ -5822,18 +6187,20 @@
           var relApproach = Math.abs((vax - vbx) * nx + (vaz - vbz) * nz) + Math.abs(a.speed - b.speed) * 0.42;
           var midX = (a.x + b.x) * 0.5, midY = (a.y + b.y) * 0.5, midZ = (a.z + b.z) * 0.5;
 
+          var aTough = (CAR_MODELS[a.modelIdx || 0] || CAR_MODELS[0]).tough;
+          var bTough = (CAR_MODELS[b.modelIdx || 0] || CAR_MODELS[0]).tough;
           var baseImp = 11 + relApproach * 0.78;
           a.vxKnock -= nx * baseImp;
           a.vzKnock -= nz * baseImp;
           a.speed *= 0.62;
-          a.hp = Math.max(0, a.hp - baseImp * 0.88);
-          detachCarParts(a, baseImp, -nx * baseImp, -nz * baseImp);
+          a.hp = Math.max(0, a.hp - (baseImp * 0.88) / aTough);
+          detachCarParts(a, baseImp / aTough, -nx * baseImp, -nz * baseImp);
 
           b.vxKnock += nx * baseImp;
           b.vzKnock += nz * baseImp;
           b.speed *= 0.62;
-          b.hp = Math.max(0, b.hp - baseImp * 0.88);
-          detachCarParts(b, baseImp, nx * baseImp, nz * baseImp);
+          b.hp = Math.max(0, b.hp - (baseImp * 0.88) / bTough);
+          detachCarParts(b, baseImp / bTough, nx * baseImp, nz * baseImp);
 
           camShake = Math.max(camShake, Math.min(0.65, baseImp * 0.016));
           spawnSmoke(midX, midY + 0.25, midZ, [1.0, 0.68, 0.16], 10, 9.5);
@@ -6735,6 +7102,15 @@
           _tgtArr[1] = 0.52;
           _tgtArr[2] = -rSideZ * 2.05;
           fovDeg = 46;
+        } else if (garageMode === 2) {
+          var orbShop = tSec * 0.42;
+          _eyeArr[0] = Math.sin(orbShop) * 5.85;
+          _eyeArr[1] = 2.02;
+          _eyeArr[2] = Math.cos(orbShop) * 5.85;
+          _tgtArr[0] = 0;
+          _tgtArr[1] = 0.06;
+          _tgtArr[2] = 0;
+          fovDeg = 46;
         } else {
           var ptFocus = PARTS[partCursor];
           studioYaw += (ptFocus.camAngle - studioYaw) * 0.14;
@@ -6767,9 +7143,10 @@
         fillModelMat(_garageCarMat, 0, 0.14, 0, 0, isGaragePreview ? tSec * 0.24 : 0, 0, 1, 1, 1);
         drawF1Car(vpG, playerCar, _garageCarMat);
 
-        if (!isGaragePreview) {
+        if (!isGaragePreview && garageMode !== 2) {
+          var ptHl = PARTS[partCursor];
           var pulseS = 0.65 + 0.14 * Math.sin(tSec * 6);
-          drawMesh(highlightRingMesh, vpG, ptFocus.lx, 0.14 + ptFocus.ly + 0.06, ptFocus.lz, 0, tSec * 2, 0, pulseS, 1.0, pulseS, [0.98, 0.84, 0.18], [0.45, 0.35, 0.05], false);
+          drawMesh(highlightRingMesh, vpG, ptHl.lx, 0.14 + ptHl.ly + 0.06, ptHl.lz, 0, tSec * 2, 0, pulseS, 1.0, pulseS, [0.98, 0.84, 0.18], [0.45, 0.35, 0.05], false);
         }
         return;
       }
@@ -7203,9 +7580,10 @@
   garageTrackBox.addEventListener("click", function () { ensureAudio(); garageRow = 0; buyOrSelectTrack(); });
   gModeUpgrade.addEventListener("click", function () { ensureAudio(); garageMode = 0; garageRow = 2; renderGarageUI(); });
   gModePaint.addEventListener("click", function () { ensureAudio(); garageMode = 1; garageRow = 3; paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0; renderGarageUI(); });
-  gPartBuy.addEventListener("click", function () { ensureAudio(); buySelectedPart(); });
-  gBtnRace.addEventListener("click", function () { ensureAudio(); if (isTrackOwned(garageTrackCursor)) { career.trackIdx = garageTrackCursor; saveCareer(); startRace(false); } else { if (buyOrSelectTrack()) startRace(false); else { garageRow = 0; renderGarageUI(); } } });
-  gBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
+  if (gModeShop) gModeShop.addEventListener("click", function () { ensureAudio(); garageMode = 2; garageRow = 2; shopCursor = career.carModel || 0; renderGarageUI(); });
+  gPartBuy.addEventListener("click", function () { ensureAudio(); if (garageMode === 2) buyOrSelectCarModel(shopCursor); else buySelectedPart(); });
+  gBtnRace.addEventListener("click", function () { ensureAudio(); rebuildPlayerCarMeshes(); if (isTrackOwned(garageTrackCursor)) { career.trackIdx = garageTrackCursor; saveCareer(); startRace(false); } else { if (buyOrSelectTrack()) startRace(false); else { garageRow = 0; renderGarageUI(); } } });
+  gBtnBack.addEventListener("click", function () { ensureAudio(); rebuildPlayerCarMeshes(); showScreen("main"); refreshMainUI(); });
   sBtnBack.addEventListener("click", function () { ensureAudio(); if (settingsSub) { closeSoundSubmenu(); return; } showScreen(returnFromSettings); if (returnFromSettings === "main") refreshMainUI(); });
   podNextBtn.addEventListener("click", function () { ensureAudio(); startRace(false); });
   podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; garageRow = 2; showScreen("garage"); renderGarageUI(); });
@@ -7260,10 +7638,15 @@
         if (garageRow === 0) {
           garageTrackCursor = (garageTrackCursor + CIRCUITS.length - 1) % CIRCUITS.length;
         } else if (garageRow === 1) {
-          garageMode = (garageMode + 1) % 2;
+          garageMode = (garageMode + 2) % 3;
+          if (garageMode === 2) shopCursor = career.carModel || 0;
         } else if (garageRow === 2) {
-          partCursor = (partCursor + PARTS.length - 1) % PARTS.length;
-          paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0;
+          if (garageMode === 2) {
+            shopCursor = (shopCursor + CAR_MODELS.length - 1) % CAR_MODELS.length;
+          } else {
+            partCursor = (partCursor + PARTS.length - 1) % PARTS.length;
+            paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0;
+          }
         } else if (garageMode === 1 && garageRow === 3) {
           paintCursor = (paintCursor + PAINT_SWATCHES.length - 1) % PAINT_SWATCHES.length;
         } else {
@@ -7275,10 +7658,15 @@
         if (garageRow === 0) {
           garageTrackCursor = (garageTrackCursor + 1) % CIRCUITS.length;
         } else if (garageRow === 1) {
-          garageMode = (garageMode + 1) % 2;
+          garageMode = (garageMode + 1) % 3;
+          if (garageMode === 2) shopCursor = career.carModel || 0;
         } else if (garageRow === 2) {
-          partCursor = (partCursor + 1) % PARTS.length;
-          paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0;
+          if (garageMode === 2) {
+            shopCursor = (shopCursor + 1) % CAR_MODELS.length;
+          } else {
+            partCursor = (partCursor + 1) % PARTS.length;
+            paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0;
+          }
         } else if (garageMode === 1 && garageRow === 3) {
           paintCursor = (paintCursor + 1) % PAINT_SWATCHES.length;
         } else {
@@ -7290,19 +7678,22 @@
         if (garageRow === 0) {
           buyOrSelectTrack();
         } else if (garageRow === 1) {
-          garageMode = (garageMode + 1) % 2; renderGarageUI();
+          garageMode = (garageMode + 1) % 3;
+          if (garageMode === 2) shopCursor = career.carModel || 0;
+          renderGarageUI();
         } else if (garageRow === 2) {
-          if (garageMode === 0) buySelectedPart();
+          if (garageMode === 2) buyOrSelectCarModel(shopCursor);
+          else if (garageMode === 0) buySelectedPart();
           else { garageRow = 3; paintCursor = career.partColors[PARTS[partCursor].paintKey] || 0; renderGarageUI(); }
         } else if (garageMode === 1 && garageRow === 3) {
           applyPartPaint(paintCursor);
         } else if (gActionIdx === 0) {
           gBtnRace.click();
         } else {
-          showScreen("main"); refreshMainUI();
+          rebuildPlayerCarMeshes(); showScreen("main"); refreshMainUI();
         }
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
-        e.preventDefault(); showScreen("main"); refreshMainUI();
+        e.preventDefault(); rebuildPlayerCarMeshes(); showScreen("main"); refreshMainUI();
       }
       return;
     }
