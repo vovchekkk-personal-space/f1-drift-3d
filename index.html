@@ -69,7 +69,7 @@
     font-size: clamp(17px, 1.65vw, 25px);
     font-weight: 800;
     line-height: 1.24;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
     white-space: normal;
     text-align: left;
     pointer-events: none;
@@ -114,7 +114,7 @@
     border-radius: 15px;
     background: rgba(8, 12, 24, 0.94);
     border: 2.5px solid #4ade80;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
     pointer-events: none;
     z-index: 6;
     font-weight: 900;
@@ -139,7 +139,7 @@
     color: #facc15;
     font-weight: 900;
     font-size: clamp(15px, 1.4vw, 20px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
     pointer-events: none;
     z-index: 7;
   }
@@ -159,7 +159,7 @@
     border-radius: 16px;
     background: rgba(6, 10, 22, 0.90);
     border: 2px solid #38bdf8;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
     text-align: center;
     pointer-events: none;
     z-index: 8;
@@ -946,7 +946,7 @@
     border-radius: 22px;
     background: linear-gradient(160deg, rgba(15, 23, 42, 0.98), rgba(8, 12, 24, 0.98));
     border: 1px solid rgba(148, 163, 184, 0.35);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -1898,7 +1898,7 @@
           <button class="nav-btn primary focused" data-a="race" type="button"><span>СТАРТ ГРАН-ПРИ</span><span class="meta" id="mTrackMeta">◀ 1/15 · Автодром Солнца ▶</span></button>
           <button class="nav-btn" data-a="teamcol" type="button"><span>ВЫБОР КОМАНДЫ</span><span class="meta" id="mTeamMeta">◀ Scuderia Rosso ▶</span></button>
           <button class="nav-btn" data-a="garage" type="button"><span>АВТОСАЛОН И ТЮНИНГ</span><span class="meta" id="mGarageMeta">5 болидов · PR 100</span></button>
-          <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (AA)</span></button>
+          <button class="nav-btn" data-a="settings" type="button"><span>НАСТРОЙКИ И ГРАФИКА</span><span class="meta" id="mGfxMeta">Высокая (HD)</span></button>
         </div>
         <button class="two-p-btn" id="btnTwoPlayer" type="button">
           <span id="mTwoPLabel">👥 2 ИГРОКА · ПУЛЬТ НА ТЕЛЕФОНЕ (QR)</span>
@@ -3653,9 +3653,11 @@
   var coneMesh = null, pyramidMesh = null, cylMesh = null, archMesh = null, sphereLowMesh = null, waterRoofMesh = null, plasmaFloorMesh = null;
   var sharkMesh = null, jellyMesh = null, chopperMesh = null, balloonMesh = null, shuttleMesh = null, pulsarRingMesh = null, rotorMesh = null, sailMesh = null, gullMesh = null, ambientFieldMesh = null, dynPtMesh = null;
   var rainMesh = null, garageEnvMesh = null, garageLightsMesh = null, garageTurnMesh = null, barriersMesh = null;
-  var carCoreMeshes = [], carFrontWingMeshes = [], carRearWingMeshes = [], carSideMeshes = [], carWreckMeshes = [], wheelCompoundMeshes = [];
-  var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pWheelMeshes = [];
-  var p2CarCore = null, p2CarFw = null, p2CarRw = null, p2CarSide = null, p2CarWreck = null, p2WheelMeshes = [];
+  var carCoreMeshes = [], carFrontWingMeshes = [], carRearWingMeshes = [], carSideMeshes = [], carWreckMeshes = [], carIntactMeshes = [], wheelCompoundMeshes = [];
+  var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pCarIntact = null, pWheelMeshes = [];
+  var p2CarCore = null, p2CarFw = null, p2CarRw = null, p2CarSide = null, p2CarWreck = null, p2CarIntact = null, p2WheelMeshes = [];
+  var skyProgram = null, skyGlTex = null, skyVao = null, skyBuf = null, skyPosLoc = -1, skyRectLoc = null, skyTexLoc = null, skyTexDirty = false;
+  var _fPlanes = new Float32Array(16), _cullEnabled = false, _cullMaxDist2 = 1e9, _lastModelIdent = false;
   var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, pitStripMesh = null, pitBeaconMesh = null, parkLotMesh = null;
   var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null;
   var envSolidMesh = null, envFarMesh = null, envShaderMesh = null, envWaterMesh = null, envGlowMesh = null;
@@ -3955,10 +3957,123 @@
 
   function disposeMesh(m) {
     if (!m || !gl) return;
+    if (m._isChunkGroup) {
+      for (var ck = 0; ck < m.chunks.length; ck++) disposeMesh(m.chunks[ck].mesh);
+      return;
+    }
+    if (m._static4) {
+      disposeMesh(m._static4);
+      m._static4 = null;
+    }
     if (vaoExt) vaoExt.bindVertexArrayOES(null);
     if (lastMesh === m) lastMesh = null;
     if (m.vao && vaoExt) vaoExt.deleteVertexArrayOES(m.vao);
     gl.deleteBuffer(m.posBuf); gl.deleteBuffer(m.normBuf); gl.deleteBuffer(m.uvBuf); gl.deleteBuffer(m.colBuf); gl.deleteBuffer(m.idxBuf);
+  }
+
+  function extractFrustumPlanes(vp) {
+    _fPlanes[0] = vp[3] + vp[0]; _fPlanes[1] = vp[7] + vp[4]; _fPlanes[2] = vp[11] + vp[8]; _fPlanes[3] = vp[15] + vp[12];
+    _fPlanes[4] = vp[3] - vp[0]; _fPlanes[5] = vp[7] - vp[4]; _fPlanes[6] = vp[11] - vp[8]; _fPlanes[7] = vp[15] - vp[12];
+    _fPlanes[8] = vp[3] + vp[2]; _fPlanes[9] = vp[7] + vp[6]; _fPlanes[10] = vp[11] + vp[10]; _fPlanes[11] = vp[15] + vp[14];
+    _fPlanes[12] = vp[3] - vp[2]; _fPlanes[13] = vp[7] - vp[6]; _fPlanes[14] = vp[11] - vp[10]; _fPlanes[15] = vp[15] - vp[14];
+  }
+
+  function isAABBVisible(minX, minY, minZ, maxX, maxY, maxZ, maxDist2) {
+    var clx = _eyeArr[0] < minX ? minX - _eyeArr[0] : (_eyeArr[0] > maxX ? _eyeArr[0] - maxX : 0);
+    var clz = _eyeArr[2] < minZ ? minZ - _eyeArr[2] : (_eyeArr[2] > maxZ ? _eyeArr[2] - maxZ : 0);
+    if (clx * clx + clz * clz > maxDist2) return false;
+    for (var fp = 0; fp < 16; fp += 4) {
+      var fnx = _fPlanes[fp], fny = _fPlanes[fp + 1], fnz = _fPlanes[fp + 2];
+      if (fnx * (fnx >= 0 ? maxX : minX) + fny * (fny >= 0 ? maxY : minY) + fnz * (fnz >= 0 ? maxZ : minZ) + _fPlanes[fp + 3] < 0) return false;
+    }
+    return true;
+  }
+
+  function buildSpatialChunks(positions, normals, uvs, indices, colors, rawCheck, gridN) {
+    if (!indices || !indices.length) return null;
+    if (rawCheck === true) fixTriWinding(positions, normals, indices);
+    var gN = gridN || 4;
+    var vTotal = (positions.length / 3) | 0;
+    var gMinX = 1e9, gMinY = 1e9, gMinZ = 1e9, gMaxX = -1e9, gMaxY = -1e9, gMaxZ = -1e9;
+    for (var vi = 0; vi < positions.length; vi += 3) {
+      var vx = positions[vi], vy = positions[vi + 1], vz = positions[vi + 2];
+      if (vx < gMinX) gMinX = vx;
+      if (vx > gMaxX) gMaxX = vx;
+      if (vy < gMinY) gMinY = vy;
+      if (vy > gMaxY) gMaxY = vy;
+      if (vz < gMinZ) gMinZ = vz;
+      if (vz > gMaxZ) gMaxZ = vz;
+    }
+    if (indices.length < 2400) {
+      return {
+        _isChunkGroup: true,
+        chunks: [{ mesh: createMesh(positions, normals, uvs, indices, colors, false), minX: gMinX, minY: gMinY, minZ: gMinZ, maxX: gMaxX, maxY: gMaxY, maxZ: gMaxZ }]
+      };
+    }
+    var spanX = Math.max(1, gMaxX - gMinX), spanZ = Math.max(1, gMaxZ - gMinZ);
+    var invX = gN / spanX, invZ = gN / spanZ;
+    var numCells = gN * gN;
+    var buckets = new Array(numCells);
+    for (var ti = 0; ti < indices.length; ti += 3) {
+      var i0 = indices[ti], i1 = indices[ti + 1], i2 = indices[ti + 2];
+      var p0 = i0 * 3, p1 = i1 * 3, p2 = i2 * 3;
+      var cx = (positions[p0] + positions[p1] + positions[p2]) * 0.3333333;
+      var cz = (positions[p0 + 2] + positions[p1 + 2] + positions[p2 + 2]) * 0.3333333;
+      var gx = Math.max(0, Math.min(gN - 1, ((cx - gMinX) * invX) | 0));
+      var gz = Math.max(0, Math.min(gN - 1, ((cz - gMinZ) * invZ) | 0));
+      var cellId = gz * gN + gx;
+      var b = buckets[cellId];
+      if (!b) {
+        b = buckets[cellId] = { idx: [], minX: 1e9, minY: 1e9, minZ: 1e9, maxX: -1e9, maxY: -1e9, maxZ: -1e9 };
+      }
+      b.idx.push(i0, i1, i2);
+      for (var k = 0; k < 3; k++) {
+        var vp3 = k === 0 ? p0 : (k === 1 ? p1 : p2);
+        var px = positions[vp3], py = positions[vp3 + 1], pz = positions[vp3 + 2];
+        if (px < b.minX) b.minX = px;
+        if (px > b.maxX) b.maxX = px;
+        if (py < b.minY) b.minY = py;
+        if (py > b.maxY) b.maxY = py;
+        if (pz < b.minZ) b.minZ = pz;
+        if (pz > b.maxZ) b.maxZ = pz;
+      }
+    }
+    var hasUv = !!(uvs && uvs.length);
+    var hasCol = !!(colors && colors.length);
+    var remapIdx = new Int32Array(vTotal);
+    var remapTag = new Int32Array(vTotal);
+    var tag = 1;
+    var chunks = [];
+    for (var bi = 0; bi < numCells; bi++) {
+      var cb = buckets[bi];
+      if (!cb || !cb.idx.length) continue;
+      tag++;
+      var cp = [], cn = [], cu = hasUv ? [] : null, cc = hasCol ? [] : null, cIdx = [];
+      var srcIdx = cb.idx;
+      var nextV = 0;
+      for (var si = 0; si < srcIdx.length; si++) {
+        var ov = srcIdx[si];
+        if (remapTag[ov] !== tag) {
+          remapTag[ov] = tag;
+          remapIdx[ov] = nextV++;
+          var o3 = ov * 3;
+          cp.push(positions[o3], positions[o3 + 1], positions[o3 + 2]);
+          cn.push(normals[o3], normals[o3 + 1], normals[o3 + 2]);
+          if (hasCol) cc.push(colors[o3], colors[o3 + 1], colors[o3 + 2]);
+          if (hasUv) {
+            var o2 = ov * 2;
+            cu.push(uvs[o2], uvs[o2 + 1]);
+          }
+        }
+        cIdx.push(remapIdx[ov]);
+      }
+      chunks.push({
+        mesh: createMesh(cp, cn, cu, cIdx, cc, false),
+        minX: cb.minX, minY: cb.minY, minZ: cb.minZ,
+        maxX: cb.maxX, maxY: cb.maxY, maxZ: cb.maxZ
+      });
+    }
+    return { _isChunkGroup: true, chunks: chunks };
   }
 
   function makeCubeMesh() {
@@ -4202,13 +4317,25 @@
     ];
     for (var sd = -1; sd <= 1; sd += 2) {
       parts.push({ mesh: cubeMesh, x: sd * 0.515, y: 0.12, z: -0.10, rx: 0.55, sx: 0.035, sy: 0.13, sz: 0.10, col: [0.92, 0.15, 0.15] });
-      for (var sp = 0; sp < 8; sp++) {
-        var ang = (sp / 8) * Math.PI * 2;
-        parts.push({ mesh: cubeMesh, x: sd * 0.525, y: Math.cos(ang) * 0.165, z: Math.sin(ang) * 0.165, rx: -ang, sx: 0.045, sy: 0.25, sz: 0.044, col: rc });
-        parts.push({ mesh: cubeMesh, x: sd * 0.518, y: Math.cos(ang + 0.39) * 0.295, z: Math.sin(ang + 0.39) * 0.295, rx: -(ang + 0.39), sx: 0.035, sy: 0.035, sz: 0.12, col: rc });
+      for (var sp = 0; sp < 5; sp++) {
+        var ang = (sp / 5) * Math.PI * 2;
+        parts.push({ mesh: cubeMesh, x: sd * 0.525, y: Math.cos(ang) * 0.165, z: Math.sin(ang) * 0.165, rx: -ang, sx: 0.045, sy: 0.25, sz: 0.048, col: rc });
+        parts.push({ mesh: cubeMesh, x: sd * 0.518, y: Math.cos(ang + 0.62) * 0.295, z: Math.sin(ang + 0.62) * 0.295, rx: -(ang + 0.62), sx: 0.035, sy: 0.035, sz: 0.12, col: rc });
       }
     }
-    return mergeMeshes(parts);
+    var wm = mergeMeshes(parts);
+    var s4Parts = [];
+    for (var wi4 = 0; wi4 < 4; wi4++) {
+      var w4 = _wOffs[wi4];
+      var wsx = w4[4];
+      s4Parts.push(
+        { mesh: wheelMesh, x: w4[0], y: w4[1], z: w4[2], sx: wsx * 0.96, sy: 0.72, sz: 0.72, col: [0.07, 0.08, 0.10] },
+        { mesh: wheelMesh, x: w4[0], y: w4[1], z: w4[2], sx: wsx * 0.985, sy: 0.59, sz: 0.59, col: tireCol },
+        { mesh: wheelMesh, x: w4[0], y: w4[1], z: w4[2], sx: wsx * 1.02, sy: 0.40, sz: 0.40, col: rc }
+      );
+    }
+    wm._static4 = mergeMeshes(s4Parts);
+    return wm;
   }
 
   function buildCarPartMeshes(pal, modelIdx) {
@@ -4520,6 +4647,7 @@
     var side = mergeMeshes(sideParts);
     var fw = mergeMeshes(fwParts);
     var rw = mergeMeshes(rwParts);
+    var intact = mergeMeshes(coreParts.concat(sideParts, fwParts, rwParts));
     for (var td = 0; td < tempDisps.length; td++) disposeMesh(tempDisps[td]);
 
     var wrk = mergeMeshes([
@@ -4528,12 +4656,12 @@
       { mesh: cubeMesh, x: 0.58, y: 0.28, z: 0.25, ry: -0.14, sx: 0.52, sy: 0.28, sz: 1.55, col: [0.18, 0.18, 0.20] },
       { mesh: cubeMesh, x: 0, y: 0.52, z: 0.55, rz: 0.18, sx: 0.32, sy: 0.28, sz: 1.15, col: [0.28, 0.12, 0.10] }
     ]);
-    return { core: core, side: side, fw: fw, rw: rw, wrk: wrk };
+    return { core: core, side: side, fw: fw, rw: rw, intact: intact, wrk: wrk };
   }
 
   function rebuildPlayerCarMeshes(previewKey, previewIdx, previewModelIdx) {
     if (!gl) return;
-    disposeMesh(pCarCore); disposeMesh(pCarFw); disposeMesh(pCarRw); disposeMesh(pCarSide); disposeMesh(pCarWreck);
+    disposeMesh(pCarCore); disposeMesh(pCarFw); disposeMesh(pCarRw); disposeMesh(pCarSide); disposeMesh(pCarIntact); disposeMesh(pCarWreck);
     for (var i = 0; i < pWheelMeshes.length; i++) disposeMesh(pWheelMeshes[i]);
     var pc = career.partColors;
     var sw = PAINT_SWATCHES;
@@ -4556,6 +4684,7 @@
     pCarSide = cm.side;
     pCarFw = cm.fw;
     pCarRw = cm.rw;
+    pCarIntact = cm.intact;
     pCarWreck = cm.wrk;
     var rimCol = pickCol("rims");
     pWheelMeshes = [];
@@ -4568,7 +4697,7 @@
       previewModelIdx = previewKey;
       previewKey = null;
     }
-    disposeMesh(p2CarCore); disposeMesh(p2CarFw); disposeMesh(p2CarRw); disposeMesh(p2CarSide); disposeMesh(p2CarWreck);
+    disposeMesh(p2CarCore); disposeMesh(p2CarFw); disposeMesh(p2CarRw); disposeMesh(p2CarSide); disposeMesh(p2CarIntact); disposeMesh(p2CarWreck);
     for (var i = 0; i < p2WheelMeshes.length; i++) disposeMesh(p2WheelMeshes[i]);
     var pc2 = career.p2PartColors || { frontWing: 5, nose: 5, halo: 7, sidepods: 5, engineCover: 9, rearWing: 5, rims: 5 };
     var sw = PAINT_SWATCHES;
@@ -4590,6 +4719,7 @@
     p2CarSide = cm.side;
     p2CarFw = cm.fw;
     p2CarRw = cm.rw;
+    p2CarIntact = cm.intact;
     p2CarWreck = cm.wrk;
     var rimCol2 = pickCol2("rims");
     p2WheelMeshes = [];
@@ -4797,10 +4927,10 @@
       }
     }
 
-    roadMesh = createMesh(rp, rn, ru, ridx, null, true);
-    grassMesh = createMesh(gp, gn, null, gidx, null, true);
-    curbRedMesh = createMesh(crp, crn, null, cridx, null, true);
-    curbWhiteMesh = createMesh(cwp, cwn, null, cwidx, null, true);
+    roadMesh = buildSpatialChunks(rp, rn, ru, ridx, null, true, 3);
+    grassMesh = buildSpatialChunks(gp, gn, null, gidx, null, true, 3);
+    curbRedMesh = buildSpatialChunks(crp, crn, null, cridx, null, true, 3);
+    curbWhiteMesh = buildSpatialChunks(cwp, cwn, null, cwidx, null, true, 3);
     pitMesh = createMesh(pp, pn, pu, pidx, null, true);
     pitStripMesh = createMesh(psp, psn, psu, psIdx, psc, false);
     parkLotMesh = createMesh(pkP, pkN, null, pkIdx, null, true);
@@ -4823,7 +4953,7 @@
       pushBoxTo(barP, barN, barU, barI, barC, bTp.x - bTp.nx * 25.8, 0.55, bTp.z - bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
       pushBoxTo(barP, barN, barU, barI, barC, bTp.x + bTp.nx * 25.8, 0.55, bTp.z + bTp.nz * 25.8, bRy, 0.5, 1.1, segDistB, bCol);
     }
-    barriersMesh = createMesh(barP, barN, barU, barI, barC, false);
+    barriersMesh = buildSpatialChunks(barP, barN, barU, barI, barC, false, 3);
 
     var stP = [], stN = [], stU = [], stI = [], stC = [];
     var crAP = [], crAN = [], crAU = [], crAI = [], crAC = [];
@@ -4951,13 +5081,22 @@
       pushBoxTo(lbP, lbN, lbU, lbI, lbC, lx, ly + 6.5, lz, 0, 1.2, 0.4, 1.2, [0.98, 0.94, 0.72]);
     }
 
-    standsMesh = createMesh(stP, stN, stU, stI, stC, false);
-    crowdMeshA = createMesh(crAP, crAN, crAU, crAI, crAC, false);
-    crowdMeshB = createMesh(crBP, crBN, crBU, crBI, crBC, false);
-    lightsPolesMesh = createMesh(lpP, lpN, lpU, lpI, lpC, false);
+    standsMesh = null;
+    crowdMeshA = buildSpatialChunks(crAP, crAN, crAU, crAI, crAC, false, 2);
+    crowdMeshB = buildSpatialChunks(crBP, crBN, crBU, crBI, crBC, false, 2);
+    lightsPolesMesh = null;
     lightsBulbsMesh = createMesh(lbP, lbN, lbU, lbI, lbC, false);
 
     var eSP = [], eSN = [], eSU = [], eSI = [], eSC = [];
+    var appendArr = function (dP, dN, dU, dI, dC, sP, sN, sU, sI, sC) {
+      if (!sI || !sI.length) return;
+      var base = (dP.length / 3) | 0;
+      for (var ai = 0; ai < sP.length; ai++) { dP.push(sP[ai]); dN.push(sN[ai]); dC.push(sC[ai]); }
+      for (var au = 0; au < sU.length; au++) dU.push(sU[au]);
+      for (var ax = 0; ax < sI.length; ax++) dI.push(base + sI[ax]);
+    };
+    appendArr(eSP, eSN, eSU, eSI, eSC, stP, stN, stU, stI, stC);
+    appendArr(eSP, eSN, eSU, eSI, eSC, lpP, lpN, lpU, lpI, lpC);
     var eFP = [], eFN = [], eFU = [], eFI = [], eFC = [];
     var eShP = [], eShN = [], eShU = [], eShI = [], eShC = [];
     var eWP = [], eWN = [], eWU = [], eWI = [], eWC = [];
@@ -5620,11 +5759,11 @@
       }
     }
 
-    envSolidMesh = eSP.length ? createMesh(eSP, eSN, eSU, eSI, eSC, false) : null;
-    envFarMesh = eFP.length ? createMesh(eFP, eFN, eFU, eFI, eFC, false) : null;
-    envShaderMesh = eShP.length ? createMesh(eShP, eShN, eShU, eShI, eShC, false) : null;
-    envWaterMesh = eWP.length ? createMesh(eWP, eWN, eWU, eWI, eWC, false) : null;
-    envGlowMesh = eGP.length ? createMesh(eGP, eGN, eGU, eGI, eGC, false) : null;
+    envSolidMesh = eSP.length ? buildSpatialChunks(eSP, eSN, eSU, eSI, eSC, false, 3) : null;
+    envFarMesh = eFP.length ? buildSpatialChunks(eFP, eFN, eFU, eFI, eFC, false, 3) : null;
+    envShaderMesh = eShP.length ? buildSpatialChunks(eShP, eShN, eShU, eShI, eShC, false, 3) : null;
+    envWaterMesh = eWP.length ? buildSpatialChunks(eWP, eWN, eWU, eWI, eWC, false, 3) : null;
+    envGlowMesh = eGP.length ? buildSpatialChunks(eGP, eGN, eGU, eGI, eGC, false, 3) : null;
 
     worldAnimList = [];
     ambientParticles = [];
@@ -5822,8 +5961,9 @@
   }
 
   function initGL() {
-    gl = glCanvas.getContext("webgl", { antialias: career.gfxQuality >= 2, alpha: true, stencil: false, powerPreference: "high-performance" });
+    gl = glCanvas.getContext("webgl", { antialias: career.gfxQuality >= 3, alpha: false, stencil: false, preserveDrawingBuffer: false, powerPreference: "high-performance" });
     if (!gl) return;
+    skyCanvas.style.display = "none";
     vaoExt = gl.getExtension("OES_vertex_array_object");
     uintIdxExt = gl.getExtension("OES_element_index_uint");
 
@@ -5870,63 +6010,65 @@
       "varying float vDist;",
       "void main(){",
       "  float diff = max(dot(vNorm, uLightDir), 0.0);",
-      "  vec3 tx = mix(vec3(1.0), texture2D(uTex, vUv).rgb, uUseTex);",
+      "  vec3 tx = (uUseTex > 0.5) ? texture2D(uTex, vUv).rgb : vec3(1.0);",
       "  vec3 base = uColor * vCol * tx * (0.50 + 0.58 * diff) + uEmissive;",
-      "  if (uEnvMode > 0.5 && uEnvMode < 1.5) {",
-      "    float c1 = sin(vWorldPos.x * 0.24 + uTime * 2.1 + sin(vWorldPos.z * 0.19 - uTime * 1.4));",
-      "    float c2 = cos(vWorldPos.z * 0.27 - uTime * 1.7 + sin(vWorldPos.x * 0.21 + uTime * 1.2));",
-      "    float cw = clamp(0.5 + 0.5 * c1 * c2, 0.0, 1.0);",
-      "    float caust = cw * cw * cw;",
-      "    base += vec3(0.14, 0.76, 0.90) * caust * (0.35 + 0.65 * abs(vNorm.y));",
-      "  } else if (uEnvMode > 1.5 && uEnvMode < 2.5) {",
-      "    float wx = vWorldPos.x * 0.078 + sin(vWorldPos.z * 0.068 + uTime * 0.92) * 1.9;",
-      "    float wz = vWorldPos.z * 0.078 + cos(vWorldPos.x * 0.064 - uTime * 0.84) * 1.9;",
-      "    float gA = abs(sin(wx) * cos(wz));",
-      "    float gB = abs(sin(wx * 1.65 + uTime * 1.15) + cos(wz * 1.55 - uTime * 1.05)) * 0.5;",
-      "    float gran = smoothstep(0.14, 0.80, gA * 0.66 + gB * 0.44);",
-      "    float flareW = 0.5 + 0.5 * sin(vWorldPos.x * 0.024 - vWorldPos.z * 0.021 + uTime * 1.45);",
-      "    vec3 plasma = mix(vec3(0.42, 0.04, 0.01), vec3(0.98, 0.34, 0.02), gran);",
-      "    plasma = mix(plasma, vec3(1.0, 0.88, 0.30), smoothstep(0.46, 0.90, gran + flareW * 0.22));",
-      "    plasma += vec3(0.42, 0.34, 0.10) * smoothstep(0.76, 0.98, gran);",
-      "    base = plasma * vCol * (0.86 + 0.18 * sin(uTime * 3.2 + vWorldPos.y * 0.22)) + uEmissive * 0.45;",
-      "  } else if (uEnvMode > 2.5 && uEnvMode < 3.5) {",
-      "    float lm = sin(vWorldPos.x * 0.20 + uTime * 0.9) + cos(vWorldPos.z * 0.22 - uTime * 1.1);",
-      "    float crack = smoothstep(0.55, 1.55, abs(lm));",
-      "    base = mix(vec3(1.0, 0.44, 0.05) + vec3(0.45, 0.36, 0.04) * (1.0 - crack), vec3(0.13, 0.10, 0.11), crack);",
-      "  } else if (uEnvMode > 3.5 && uEnvMode < 4.5) {",
-      "    float isCryst = step(0.30, uEmissive.x);",
-      "    if (isCryst > 0.5) {",
-      "      float d1 = abs(fract((vWorldPos.x + vWorldPos.z) * 0.048) - 0.5);",
-      "      float d2 = abs(fract((vWorldPos.x - vWorldPos.z) * 0.048) - 0.5);",
-      "      float hx = abs(fract(vWorldPos.x * 0.068) - 0.5);",
-      "      float dia = smoothstep(0.42, 0.495, max(max(d1, d2), hx * 0.96));",
-      "      float subD = smoothstep(0.45, 0.498, max(abs(fract((vWorldPos.x + vWorldPos.z) * 0.144) - 0.5), abs(fract((vWorldPos.x - vWorldPos.z) * 0.144) - 0.5))) * 0.40;",
-      "      float pulseR = 0.5 + 0.5 * sin(length(vWorldPos.xz - vec2(120.0, 0.0)) * 0.052 - uTime * 2.8);",
-      "      float facet = 0.5 + 0.5 * sin(floor((vWorldPos.x + vWorldPos.z) * 0.048) * 19.3 + floor((vWorldPos.x - vWorldPos.z) * 0.048) * 37.1);",
-      "      vec3 prism = mix(vec3(0.68, 0.24, 0.98), vec3(0.16, 0.96, 0.80), clamp(pulseR * 0.72 + facet * 0.35, 0.0, 1.0));",
-      "      vec3 cFloor = vec3(0.05, 0.02, 0.13) + prism * (0.08 * facet * pulseR);",
-      "      base = mix(cFloor, prism * 1.15, clamp(dia + subD, 0.0, 1.0));",
-      "    } else {",
-      "      float gx = abs(fract(vWorldPos.x * 0.07) - 0.5);",
-      "      float gz = abs(fract(vWorldPos.z * 0.07) - 0.5);",
-      "      float lineG = smoothstep(0.43, 0.495, max(gx, gz));",
-      "      float wave = 0.5 + 0.5 * sin((abs(vWorldPos.x - 120.0) + abs(vWorldPos.z)) * 0.055 - uTime * 3.2);",
-      "      base = mix(vec3(0.05, 0.02, 0.14), vec3(0.58, 0.26, 0.98) + vec3(0.0, 0.58, 0.48) * wave, lineG);",
+      "  if (uEnvMode > 0.5) {",
+      "    if (uEnvMode < 1.5) {",
+      "      float c1 = sin(vWorldPos.x * 0.24 + uTime * 2.1 + sin(vWorldPos.z * 0.19 - uTime * 1.4));",
+      "      float c2 = cos(vWorldPos.z * 0.27 - uTime * 1.7 + sin(vWorldPos.x * 0.21 + uTime * 1.2));",
+      "      float cw = clamp(0.5 + 0.5 * c1 * c2, 0.0, 1.0);",
+      "      float caust = cw * cw * cw;",
+      "      base += vec3(0.14, 0.76, 0.90) * caust * (0.35 + 0.65 * abs(vNorm.y));",
+      "    } else if (uEnvMode < 2.5) {",
+      "      float wx = vWorldPos.x * 0.078 + sin(vWorldPos.z * 0.068 + uTime * 0.92) * 1.9;",
+      "      float wz = vWorldPos.z * 0.078 + cos(vWorldPos.x * 0.064 - uTime * 0.84) * 1.9;",
+      "      float gA = abs(sin(wx) * cos(wz));",
+      "      float gB = abs(sin(wx * 1.65 + uTime * 1.15) + cos(wz * 1.55 - uTime * 1.05)) * 0.5;",
+      "      float gran = smoothstep(0.14, 0.80, gA * 0.66 + gB * 0.44);",
+      "      float flareW = 0.5 + 0.5 * sin(vWorldPos.x * 0.024 - vWorldPos.z * 0.021 + uTime * 1.45);",
+      "      vec3 plasma = mix(vec3(0.42, 0.04, 0.01), vec3(0.98, 0.34, 0.02), gran);",
+      "      plasma = mix(plasma, vec3(1.0, 0.88, 0.30), smoothstep(0.46, 0.90, gran + flareW * 0.22));",
+      "      plasma += vec3(0.42, 0.34, 0.10) * smoothstep(0.76, 0.98, gran);",
+      "      base = plasma * vCol * (0.86 + 0.18 * sin(uTime * 3.2 + vWorldPos.y * 0.22)) + uEmissive * 0.45;",
+      "    } else if (uEnvMode < 3.5) {",
+      "      float lm = sin(vWorldPos.x * 0.20 + uTime * 0.9) + cos(vWorldPos.z * 0.22 - uTime * 1.1);",
+      "      float crack = smoothstep(0.55, 1.55, abs(lm));",
+      "      base = mix(vec3(1.0, 0.44, 0.05) + vec3(0.45, 0.36, 0.04) * (1.0 - crack), vec3(0.13, 0.10, 0.11), crack);",
+      "    } else if (uEnvMode < 4.5) {",
+      "      float isCryst = step(0.30, uEmissive.x);",
+      "      if (isCryst > 0.5) {",
+      "        float d1 = abs(fract((vWorldPos.x + vWorldPos.z) * 0.048) - 0.5);",
+      "        float d2 = abs(fract((vWorldPos.x - vWorldPos.z) * 0.048) - 0.5);",
+      "        float hx = abs(fract(vWorldPos.x * 0.068) - 0.5);",
+      "        float dia = smoothstep(0.42, 0.495, max(max(d1, d2), hx * 0.96));",
+      "        float subD = smoothstep(0.45, 0.498, max(abs(fract((vWorldPos.x + vWorldPos.z) * 0.144) - 0.5), abs(fract((vWorldPos.x - vWorldPos.z) * 0.144) - 0.5))) * 0.40;",
+      "        float pulseR = 0.5 + 0.5 * sin(length(vWorldPos.xz - vec2(120.0, 0.0)) * 0.052 - uTime * 2.8);",
+      "        float facet = 0.5 + 0.5 * sin(floor((vWorldPos.x + vWorldPos.z) * 0.048) * 19.3 + floor((vWorldPos.x - vWorldPos.z) * 0.048) * 37.1);",
+      "        vec3 prism = mix(vec3(0.68, 0.24, 0.98), vec3(0.16, 0.96, 0.80), clamp(pulseR * 0.72 + facet * 0.35, 0.0, 1.0));",
+      "        vec3 cFloor = vec3(0.05, 0.02, 0.13) + prism * (0.08 * facet * pulseR);",
+      "        base = mix(cFloor, prism * 1.15, clamp(dia + subD, 0.0, 1.0));",
+      "      } else {",
+      "        float gx = abs(fract(vWorldPos.x * 0.07) - 0.5);",
+      "        float gz = abs(fract(vWorldPos.z * 0.07) - 0.5);",
+      "        float lineG = smoothstep(0.43, 0.495, max(gx, gz));",
+      "        float wave = 0.5 + 0.5 * sin((abs(vWorldPos.x - 120.0) + abs(vWorldPos.z)) * 0.055 - uTime * 3.2);",
+      "        base = mix(vec3(0.05, 0.02, 0.14), vec3(0.58, 0.26, 0.98) + vec3(0.0, 0.58, 0.48) * wave, lineG);",
+      "      }",
+      "    } else if (uEnvMode < 5.5) {",
+      "      float ww = clamp(sin(vWorldPos.x * 0.18 + vWorldPos.z * 0.14) * 0.5 + 0.5, 0.0, 1.0);",
+      "      float wet = ww * ww; wet *= wet;",
+      "      base += vec3(0.18, 0.24, 0.36) * wet * max(vNorm.y, 0.0);",
+      "    } else if (abs(vNorm.y) < 0.35) {",
+      "      float row = floor(vWorldPos.y * 0.48);",
+      "      float colW = floor((vWorldPos.x + vWorldPos.z) * 0.55);",
+      "      float fy = fract(vWorldPos.y * 0.48);",
+      "      float fx = fract((vWorldPos.x + vWorldPos.z) * 0.55);",
+      "      float frame = step(0.18, fx) * step(fx, 0.82) * step(0.22, fy) * step(fy, 0.82);",
+      "      float rnd = fract(sin(row * 127.1 + colW * 311.7) * 43758.5453);",
+      "      float lit = step(0.32, rnd);",
+      "      vec3 wCol = rnd > 0.82 ? vec3(0.32, 0.92, 1.0) : (rnd > 0.58 ? vec3(1.0, 0.86, 0.42) : vec3(0.95, 0.96, 1.0));",
+      "      base += wCol * frame * lit * 0.88;",
       "    }",
-      "  } else if (uEnvMode > 4.5 && uEnvMode < 5.5) {",
-      "    float ww = clamp(sin(vWorldPos.x * 0.18 + vWorldPos.z * 0.14) * 0.5 + 0.5, 0.0, 1.0);",
-      "    float wet = ww * ww; wet *= wet;",
-      "    base += vec3(0.18, 0.24, 0.36) * wet * max(vNorm.y, 0.0);",
-      "  } else if (uEnvMode > 5.5 && abs(vNorm.y) < 0.35) {",
-      "    float row = floor(vWorldPos.y * 0.48);",
-      "    float colW = floor((vWorldPos.x + vWorldPos.z) * 0.55);",
-      "    float fy = fract(vWorldPos.y * 0.48);",
-      "    float fx = fract((vWorldPos.x + vWorldPos.z) * 0.55);",
-      "    float frame = step(0.18, fx) * step(fx, 0.82) * step(0.22, fy) * step(fy, 0.82);",
-      "    float rnd = fract(sin(row * 127.1 + colW * 311.7) * 43758.5453);",
-      "    float lit = step(0.32, rnd);",
-      "    vec3 wCol = rnd > 0.82 ? vec3(0.32, 0.92, 1.0) : (rnd > 0.58 ? vec3(1.0, 0.86, 0.42) : vec3(0.95, 0.96, 1.0));",
-      "    base += wCol * frame * lit * 0.88;",
       "  }",
       "  float fogF = smoothstep(uFogRange.x, uFogRange.y, vDist);",
       "  vec3 col = mix(base, uFogCol, fogF);",
@@ -5986,9 +6128,9 @@
     cylMesh = makeCylMesh(10);
     archMesh = makeArchMesh(14, 6, 1.0, 0.11);
     wheelMesh = makeWheelMesh();
-    baseGroundMesh = makePlaneMesh(-950, 1450, -1050, 1050, -0.18, 14, 14);
-    plasmaFloorMesh = makePlaneMesh(-950, 1450, -1050, 1050, -0.34, 28, 28);
-    waterRoofMesh = makePlaneMesh(-950, 1450, -1050, 1050, 26.0, 18, 18);
+    baseGroundMesh = makePlaneMesh(-950, 1450, -1050, 1050, -0.18, 6, 6);
+    plasmaFloorMesh = makePlaneMesh(-950, 1450, -1050, 1050, -0.34, 6, 6);
+    waterRoofMesh = makePlaneMesh(-950, 1450, -1050, 1050, 26.0, 6, 6);
     drsFlapMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 1.5, sy: 0.07, sz: 0.24, col: [1, 1, 1] }]);
     tailMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 0.14, sy: 0.18, sz: 0.1, col: [1, 1, 1] }]);
     pitBeaconMesh = mergeMeshes([
@@ -6048,7 +6190,7 @@
       { mesh: cubeMesh, x: 1.1, y: 0.18, z: 0, rz: -0.22, sx: 2.1, sy: 0.08, sz: 0.55, col: [0.96, 0.98, 1.0] }
     ]);
 
-    carCoreMeshes = []; carFrontWingMeshes = []; carRearWingMeshes = []; carSideMeshes = []; carWreckMeshes = [];
+    carCoreMeshes = []; carFrontWingMeshes = []; carRearWingMeshes = []; carSideMeshes = []; carWreckMeshes = []; carIntactMeshes = [];
     for (var li = 0; li < LIVERIES.length; li++) {
       var liv = LIVERIES[li];
       var pal = { frontWing: liv.body, nose: liv.body, halo: [0.14, 0.16, 0.2], sidepods: liv.body, engineCover: liv.body, rearWing: liv.body, accent: liv.accent };
@@ -6058,6 +6200,7 @@
       carRearWingMeshes.push(cm.rw);
       carSideMeshes.push(cm.side);
       carWreckMeshes.push(cm.wrk);
+      carIntactMeshes.push(cm.intact);
     }
     wheelCompoundMeshes = [];
     for (var ti = 0; ti < TIRE_KEYS.length; ti++) wheelCompoundMeshes.push(buildMergedWheelCompound(TIRES[TIRE_KEYS[ti]].color, [0.78, 0.84, 0.90]));
@@ -6069,20 +6212,74 @@
     buildTrackMeshes();
     cacheMinimapBg();
 
+    skyProgram = gl.createProgram();
+    var skyVs = compile(gl.VERTEX_SHADER, "attribute vec2 aPos; uniform vec4 uRect; varying vec2 vUv; void main(){ vUv = vec2(uRect.x + (aPos.x * 0.5 + 0.5) * uRect.z, 1.0 - (uRect.y + (aPos.y * 0.5 + 0.5) * uRect.w)); gl_Position = vec4(aPos, 0.9999, 1.0); }");
+    var skyFs = compile(gl.FRAGMENT_SHADER, "precision mediump float; uniform sampler2D uSkyTex; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(uSkyTex, vUv).rgb, 1.0); }");
+    gl.attachShader(skyProgram, skyVs);
+    gl.attachShader(skyProgram, skyFs);
+    gl.linkProgram(skyProgram);
+    skyPosLoc = gl.getAttribLocation(skyProgram, "aPos");
+    skyRectLoc = gl.getUniformLocation(skyProgram, "uRect");
+    skyTexLoc = gl.getUniformLocation(skyProgram, "uSkyTex");
+    gl.useProgram(skyProgram);
+    gl.uniform1i(skyTexLoc, 1);
+    skyBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    if (vaoExt) {
+      skyVao = vaoExt.createVertexArrayOES();
+      vaoExt.bindVertexArrayOES(skyVao);
+      gl.enableVertexAttribArray(skyPosLoc);
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+      gl.vertexAttribPointer(skyPosLoc, 2, gl.FLOAT, false, 0, 0);
+      vaoExt.bindVertexArrayOES(null);
+    }
+    skyGlTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, skyGlTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([8, 12, 24, 255]));
+    gl.activeTexture(gl.TEXTURE0);
+    gl.useProgram(program);
+
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(0, 0, 0, 0);
+    gl.clearColor(0, 0, 0, 1);
   }
 
-  function drawMeshMat(mesh, vp, m, col, em, useTex, alpha, envMode, drawCount) {
-    if (!gl || !mesh) return;
-    if (m === _identMat) {
-      for (var vi = 0; vi < 16; vi++) _mvpBuf[vi] = vp[vi];
+  function drawSkyQuad(vx, vy, vw, vh, cw, ch) {
+    if (!gl || !skyProgram) return;
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    gl.useProgram(skyProgram);
+    gl.uniform4f(skyRectLoc, vx / Math.max(1, cw), vy / Math.max(1, ch), vw / Math.max(1, cw), vh / Math.max(1, ch));
+    if (skyVao && vaoExt) {
+      vaoExt.bindVertexArrayOES(skyVao);
     } else {
-      mulMat4Into(_mvpBuf, vp, m);
+      if (vaoExt) vaoExt.bindVertexArrayOES(null);
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf);
+      gl.enableVertexAttribArray(skyPosLoc);
+      gl.vertexAttribPointer(skyPosLoc, 2, gl.FLOAT, false, 0, 0);
     }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!vaoExt) {
+      gl.enableVertexAttribArray(posLoc);
+      gl.enableVertexAttribArray(normLoc);
+      gl.enableVertexAttribArray(uvLoc);
+      gl.enableVertexAttribArray(colLoc);
+    }
+    gl.useProgram(program);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    lastMesh = null;
+  }
+
+  function drawSingleMesh(mesh) {
     if (lastMesh !== mesh) {
       if (mesh.vao && vaoExt) {
         vaoExt.bindVertexArrayOES(mesh.vao);
@@ -6099,6 +6296,17 @@
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
       }
       lastMesh = mesh;
+    }
+    gl.drawElements(gl.TRIANGLES, mesh.count, mesh.idxType || gl.UNSIGNED_SHORT, 0);
+  }
+
+  function drawMeshMat(mesh, vp, m, col, em, useTex, alpha, envMode, drawCount) {
+    if (!gl || !mesh) return;
+    var isIdent = (m === _identMat);
+    if (isIdent) {
+      for (var vi = 0; vi < 16; vi++) _mvpBuf[vi] = vp[vi];
+    } else {
+      mulMat4Into(_mvpBuf, vp, m);
     }
     var texWanted = useTex ? roadTex : solidWhiteTex;
     if (_lastTex !== texWanted) {
@@ -6118,7 +6326,10 @@
     }
     var e = em || _zeroEm;
     gl.uniformMatrix4fv(uMvpLoc, false, _mvpBuf);
-    gl.uniformMatrix4fv(uModelLoc, false, m);
+    if (!isIdent || !_lastModelIdent) {
+      _lastModelIdent = isIdent;
+      gl.uniformMatrix4fv(uModelLoc, false, m);
+    }
     if (_lastCol[0] !== col[0] || _lastCol[1] !== col[1] || _lastCol[2] !== col[2]) {
       _lastCol[0] = _colBuf[0] = col[0]; _lastCol[1] = _colBuf[1] = col[1]; _lastCol[2] = _colBuf[2] = col[2];
       gl.uniform3fv(uColorLoc, _colBuf);
@@ -6126,6 +6337,35 @@
     if (_lastEm[0] !== e[0] || _lastEm[1] !== e[1] || _lastEm[2] !== e[2]) {
       _lastEm[0] = _emBuf[0] = e[0]; _lastEm[1] = _emBuf[1] = e[1]; _lastEm[2] = _emBuf[2] = e[2];
       gl.uniform3fv(uEmissiveLoc, _emBuf);
+    }
+    if (mesh._isChunkGroup) {
+      var chunks = mesh.chunks;
+      var md2 = drawCount > 0 ? drawCount : _cullMaxDist2;
+      var yPad = isIdent ? 0 : Math.max(0, m[13]) + 0.3;
+      for (var ci = 0; ci < chunks.length; ci++) {
+        var ch = chunks[ci];
+        if (!_cullEnabled || isAABBVisible(ch.minX, ch.minY, ch.minZ, ch.maxX, ch.maxY + yPad, ch.maxZ, md2)) {
+          drawSingleMesh(ch.mesh);
+        }
+      }
+      return;
+    }
+    if (lastMesh !== mesh) {
+      if (mesh.vao && vaoExt) {
+        vaoExt.bindVertexArrayOES(mesh.vao);
+      } else {
+        if (vaoExt) vaoExt.bindVertexArrayOES(null);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+        gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+        gl.vertexAttribPointer(normLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uvBuf);
+        gl.vertexAttribPointer(uvLoc, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.colBuf);
+        gl.vertexAttribPointer(colLoc, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+      }
+      lastMesh = mesh;
     }
     gl.drawElements(gl.TRIANGLES, drawCount || mesh.count, mesh.idxType || gl.UNSIGNED_SHORT, 0);
   }
@@ -6170,20 +6410,31 @@
     var fwM = isP1 && pCarFw ? pCarFw : (isP2 && p2CarFw ? p2CarFw : carFrontWingMeshes[car.liveryIdx]);
     var rwM = isP1 && pCarRw ? pCarRw : (isP2 && p2CarRw ? p2CarRw : carRearWingMeshes[car.liveryIdx]);
     var sideM = isP1 && pCarSide ? pCarSide : (isP2 && p2CarSide ? p2CarSide : carSideMeshes[car.liveryIdx]);
+    var intactM = isP1 && pCarIntact ? pCarIntact : (isP2 && p2CarIntact ? p2CarIntact : carIntactMeshes[car.liveryIdx]);
     var wrkM = isP1 && pCarWreck ? pCarWreck : (isP2 && p2CarWreck ? p2CarWreck : carWreckMeshes[car.liveryIdx]);
     var wMesh = (isP1 && pWheelMeshes.length) ? pWheelMeshes[car.tireIdx] : ((isP2 && p2WheelMeshes.length) ? p2WheelMeshes[car.tireIdx] : wheelCompoundMeshes[car.tireIdx]);
 
     if (car.wreckTimer > 0) {
       drawMeshMat(wrkM, vp, _bodyMat, _whiteCol, null, false);
-      drawMeshMat(wMesh, vp, _bodyMat, _whiteCol, null, false);
+      drawMeshMat((!overrideMat && wMesh && wMesh._static4) ? wMesh._static4 : wMesh, vp, _bodyMat, _whiteCol, null, false);
       return;
     }
 
-    drawMeshMat(coreM, vp, _bodyMat, _whiteCol, null, false);
-    if (!car.sideLost) drawMeshMat(sideM, vp, _bodyMat, _whiteCol, null, false);
-    if (!car.fwLost) drawMeshMat(fwM, vp, _bodyMat, _whiteCol, null, false);
-    if (!car.rwLost) {
-      drawMeshMat(rwM, vp, _bodyMat, _whiteCol, null, false);
+    var cD2 = 0;
+    if (!overrideMat) {
+      var cDx = car.x - _eyeArr[0], cDz = car.z - _eyeArr[2];
+      cD2 = cDx * cDx + cDz * cDz;
+    }
+
+    if (!car.sideLost && !car.fwLost && !car.rwLost && intactM) {
+      drawMeshMat(intactM, vp, _bodyMat, _whiteCol, null, false);
+    } else {
+      drawMeshMat(coreM, vp, _bodyMat, _whiteCol, null, false);
+      if (!car.sideLost) drawMeshMat(sideM, vp, _bodyMat, _whiteCol, null, false);
+      if (!car.fwLost) drawMeshMat(fwM, vp, _bodyMat, _whiteCol, null, false);
+      if (!car.rwLost) drawMeshMat(rwM, vp, _bodyMat, _whiteCol, null, false);
+    }
+    if (!car.rwLost && (overrideMat || cD2 < 1600)) {
       var mIdx = car.modelIdx || 0;
       var drsY = mIdx === 1 ? 1.14 : (mIdx === 2 ? 1.07 : (mIdx === 3 ? 1.15 : (mIdx === 4 ? 1.11 : 1.03)));
       var drsZ = mIdx === 1 ? 1.88 : (mIdx === 2 ? 1.84 : (mIdx === 3 ? 1.80 : (mIdx === 4 ? 1.82 : 1.76)));
@@ -6195,28 +6446,34 @@
       drawMeshMat(drsFlapMesh, vp, _partMat, _drsCol, null, false);
     }
 
-    var rainBlink = (weatherState === "rain" && Math.floor(raceTime * 8) % 2 === 0);
-    if (car.ersActive) {
-      _tailCol[0] = 0.22; _tailCol[1] = 0.85; _tailCol[2] = 0.98;
-      _tailEm[0] = 0.2; _tailEm[1] = 0.65; _tailEm[2] = 0.85;
-    } else if (rainBlink) {
-      _tailCol[0] = 1.0; _tailCol[1] = 0.12; _tailCol[2] = 0.12;
-      _tailEm[0] = 0.85; _tailEm[1] = 0.1; _tailEm[2] = 0.1;
-    } else {
-      _tailCol[0] = 0.45; _tailCol[1] = 0.05; _tailCol[2] = 0.05;
-      _tailEm[0] = 0; _tailEm[1] = 0; _tailEm[2] = 0;
-    }
-    fillModelMat(_localMat, 0, 0.32, 1.9, 0, 0, 0, 1, 1, 1);
-    mulMat4Into(_partMat, _bodyMat, _localMat);
-    drawMeshMat(tailMesh, vp, _partMat, _tailCol, _tailEm, false);
-
-    for (var wi = 0; wi < 4; wi++) {
-      var wo = _wOffs[wi];
-      var steerRot = wo[3] ? (car.frontSteerVis !== undefined ? car.frontSteerVis : car.steer * 0.56) : (car.rearSteerVis !== undefined ? car.rearSteerVis : 0);
-      var spinRot = wo[3] ? (car.frontSpin !== undefined ? car.frontSpin : car.wheelSpin) : (car.rearSpin !== undefined ? car.rearSpin : car.wheelSpin);
-      fillWheelMat(_localMat, wo[0], wo[1], wo[2], steerRot, spinRot, wo[4], 0.72, 0.72);
+    if (overrideMat || cD2 < 7225) {
+      var rainBlink = (weatherState === "rain" && Math.floor(raceTime * 8) % 2 === 0);
+      if (car.ersActive) {
+        _tailCol[0] = 0.22; _tailCol[1] = 0.85; _tailCol[2] = 0.98;
+        _tailEm[0] = 0.2; _tailEm[1] = 0.65; _tailEm[2] = 0.85;
+      } else if (rainBlink) {
+        _tailCol[0] = 1.0; _tailCol[1] = 0.12; _tailCol[2] = 0.12;
+        _tailEm[0] = 0.85; _tailEm[1] = 0.1; _tailEm[2] = 0.1;
+      } else {
+        _tailCol[0] = 0.45; _tailCol[1] = 0.05; _tailCol[2] = 0.05;
+        _tailEm[0] = 0; _tailEm[1] = 0; _tailEm[2] = 0;
+      }
+      fillModelMat(_localMat, 0, 0.32, 1.9, 0, 0, 0, 1, 1, 1);
       mulMat4Into(_partMat, _bodyMat, _localMat);
-      drawMeshMat(wMesh, vp, _partMat, _whiteCol, null, false);
+      drawMeshMat(tailMesh, vp, _partMat, _tailCol, _tailEm, false);
+    }
+
+    if (!overrideMat && cD2 >= 196 && wMesh && wMesh._static4) {
+      drawMeshMat(wMesh._static4, vp, _bodyMat, _whiteCol, null, false);
+    } else {
+      for (var wi = 0; wi < 4; wi++) {
+        var wo = _wOffs[wi];
+        var steerRot = wo[3] ? (car.frontSteerVis !== undefined ? car.frontSteerVis : car.steer * 0.56) : (car.rearSteerVis !== undefined ? car.rearSteerVis : 0);
+        var spinRot = wo[3] ? (car.frontSpin !== undefined ? car.frontSpin : car.wheelSpin) : (car.rearSpin !== undefined ? car.rearSpin : car.wheelSpin);
+        fillWheelMat(_localMat, wo[0], wo[1], wo[2], steerRot, spinRot, wo[4], 0.72, 0.72);
+        mulMat4Into(_partMat, _bodyMat, _localMat);
+        drawMeshMat(wMesh, vp, _partMat, _whiteCol, null, false);
+      }
     }
   }
 
@@ -7489,7 +7746,7 @@
       r.mGarageMeta.textContent = (CAR_MODELS[eqM] || CAR_MODELS[0]).name + " · PR " + calcCarPR(career.upgrades, eqM);
     }
     if (r.mGfxMeta) {
-      r.mGfxMeta.textContent = pIdx === 1 ? "Отключено у P2" : ["Низкая", "Средняя", "Высокая (AA)", "Ультра 4K"][career.gfxQuality];
+      r.mGfxMeta.textContent = pIdx === 1 ? "Отключено у P2" : ["Низкая", "Средняя", "Высокая (HD)", "Ультра (AA)"][career.gfxQuality];
     }
     var showIdx = (pIdx === 0 && st.mainIdx === 0) ? mainWorldCursor : career.trackIdx;
     var showC = CIRCUITS[showIdx] || CIRCUITS[0];
@@ -8103,7 +8360,7 @@
     if (!settingsSub) {
       colTitle = "⚙ ОСНОВНЫЕ ПАРАМЕТРЫ И УПРАВЛЕНИЕ";
       rows = [
-        { idx: 0, label: "Графика и сглаживание", val: ["Низкая (TV-Эконом)", "Средняя", "Высокая (AA + Туман)", "Ультра (Чёткая)"][career.gfxQuality] },
+        { idx: 0, label: "Графика и сглаживание", val: ["Низкая (TV-Эконом)", "Средняя", "Высокая (HD + Туман)", "Ультра (AA + Чёткая)"][career.gfxQuality] },
         { idx: 1, label: "Сложность ботов AI", val: ["Новичок", "Профи", "Чемпион F1"][career.aiDifficulty] },
         { idx: 2, label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
         { idx: 3, label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
@@ -9810,6 +10067,7 @@
   function renderSkyCached() {
     if (!skyDirty) return;
     skyDirty = false;
+    skyTexDirty = true;
     var sw = skyCanvas.width, sh = skyCanvas.height;
     var circ = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
     var gMode = circ.groundMode || "grass";
@@ -10095,6 +10353,11 @@
   function setWorldOverlayBg(bg) {
     if (_lastOverlayBg === bg || !worldOverlay) return;
     _lastOverlayBg = bg;
+    if (bg === "none") {
+      worldOverlay.style.display = "none";
+      return;
+    }
+    worldOverlay.style.display = "block";
     worldOverlay.style.background = bg;
   }
 
@@ -10103,11 +10366,18 @@
     renderSkyCached();
 
     if (gl && playerCar) {
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (skyTexDirty && skyGlTex) {
+        skyTexDirty = false;
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, skyGlTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, skyCanvas);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       lastMesh = null;
       _lastCol[0] = -1;
       _lastEm[0] = -1;
       _lastEnvMode = -1;
+      _lastModelIdent = false;
       _forceEnvMode = 0;
 
       var tSec = (ts || performance.now()) * 0.001;
@@ -10169,7 +10439,9 @@
         gl.enable(gl.SCISSOR_TEST);
         gl.viewport(vx, vy, vw, vh);
         gl.scissor(vx, vy, vw, vh);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        drawSkyQuad(vx, vy, vw, vh, w, h);
+        _cullEnabled = false;
         _fogRangeBuf[0] = 30; _fogRangeBuf[1] = 95;
         gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
         _ptCol[0] = 0.09; _ptCol[1] = 0.13; _ptCol[2] = 0.21;
@@ -10367,6 +10639,10 @@
         var pstV = pStates[viewIdx];
         var fogW0 = state === "intro" ? 420 : (gMode === "void_stars" ? 460 : (gMode === "water_submerged" ? 32 : (circR.id === "sahara" ? 48 : (career.gfxQuality === 0 ? 85 : 155))));
         var fogW1 = state === "intro" ? 1050 : (gMode === "void_stars" ? 1080 : ((uiScreen === "main" || uiScreen === "garage" || uiScreen === "settings") ? 680 : (gMode === "water_submerged" ? 215 : (circR.id === "sahara" ? 245 : (career.gfxQuality === 0 ? 250 : 480)))));
+        if (twoPRnd && uiScreen === "race" && gMode !== "void_stars") {
+          fogW0 = Math.min(fogW0, 120);
+          fogW1 = Math.min(fogW1, 295);
+        }
         _fogRangeBuf[0] = fogW0;
         _fogRangeBuf[1] = fogW1;
         gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
@@ -10380,11 +10656,16 @@
         gl.enable(gl.SCISSOR_TEST);
         gl.viewport(vx, vy, vw, vh);
         gl.scissor(vx, vy, vw, vh);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        drawSkyQuad(vx, vy, vw, vh, w, h);
         perspectiveMatInto(_projBuf, camFov * Math.PI / 180, vw / Math.max(1, vh), 0.3, (state === "intro" || uiScreen === "main" || uiScreen === "garage" || uiScreen === "settings") ? 1350 : 680);
           lookAtMatInto(_viewBuf, _eyeArr, _tgtArr, _upArr);
           mulMat4Into(_vpBuf, _projBuf, _viewBuf);
           var vp = _vpBuf;
+          extractFrustumPlanes(vp);
+          _cullEnabled = true;
+          var chunkCut = fogW1 + 45;
+          _cullMaxDist2 = chunkCut * chunkCut;
           var rainDim = weatherState === "rain" && circR.id !== "ocean" && circR.id !== "sun" ? 0.76 : 1.0;
           _ptCol[0] = circR.grassCol[0] * rainDim; _ptCol[1] = circR.grassCol[1] * rainDim; _ptCol[2] = circR.grassCol[2] * rainDim;
           _baseGrassCol[0] = _ptCol[0] * 0.85; _baseGrassCol[1] = _ptCol[1] * 0.85; _baseGrassCol[2] = _ptCol[2] * 0.85;
@@ -10408,16 +10689,13 @@
           } else if (uiScreen !== "main" && uiScreen !== "garage" && uiScreen !== "settings") {
             for (var ci = 0; ci < allCars.length; ci++) {
               var carObj = allCars[ci];
-              var cdx = carObj.x - _eyeArr[0], cdz = carObj.z - _eyeArr[2];
-              var cDist2 = cdx * cdx + cdz * cdz;
-              if (cDist2 < 28900 && (cdx * fX + cdz * fZ > -14 || cDist2 < 225)) drawF1Car(vp, carObj, null);
+              if (isAABBVisible(carObj.x - 2.8, carObj.y - 0.5, carObj.z - 2.8, carObj.x + 2.8, carObj.y + 2.4, carObj.z + 2.8, 28900)) drawF1Car(vp, carObj, null);
             }
           }
 
           for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
             var bSeg = track[PIT_BOX_SEGS[cSlot]];
-            var crdx = bSeg.x - _eyeArr[0], crdz = bSeg.z - _eyeArr[2];
-            if (crdx * crdx + crdz * crdz > 14400 || crdx * fX + crdz * fZ < -18) continue;
+            if (!isAABBVisible(bSeg.x - 2.5, 0, bSeg.z - 2.5, bSeg.x + 2.5, 2.5, bSeg.z + 2.5, 10000)) continue;
             var boxCar = _pitSlotCar[cSlot];
             var pa = boxCar ? boxCar.pitAnim : 0;
             var isMenuCheer = ((uiScreen === "main" || uiScreen === "garage") && pstV.screen === "main" && cSlot === getPlayerPitSlotByIdx(viewIdx) && pstV.crewCheer > 0);
@@ -10474,7 +10752,10 @@
             if (envSolidMesh) drawStaticMesh(envSolidMesh, vp, _whiteCol, null, false);
             if (envShaderMesh) drawStaticMesh(envShaderMesh, vp, _whiteCol, shMode === 2 ? _scSunEm : (shMode === 3 ? _scVolcEm : null), false, 1.0, shMode);
             if (envGlowMesh) drawStaticMesh(envGlowMesh, vp, _whiteCol, circR.glowEm, false);
-            if (envFarMesh) drawStaticMesh(envFarMesh, vp, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0);
+            if (envFarMesh) {
+              var farLim = (state === "intro" || uiScreen === "main" || uiScreen === "garage" || uiScreen === "settings") ? 1400 : (fogW1 + 140);
+              drawStaticMesh(envFarMesh, vp, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0, farLim * farLim);
+            }
           }
 
           if (gMode === "plasma") {
