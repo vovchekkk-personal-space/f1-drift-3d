@@ -2120,7 +2120,7 @@
       }
       var fBits = FMT[m];
       for (var fk = 0; fk < 15; fk++) {
-        var fb = (fBits >> fk) & 1;
+        var fb = (fBits >> (14 - fk)) & 1;
         if (fk < 6) g[8][fk] = fb;
         else if (fk < 8) g[8][fk + 1] = fb;
         else g[8][sz - 15 + fk] = fb;
@@ -2151,13 +2151,13 @@
 
     var ctx = canvas.getContext("2d");
     var cw = canvas.width, ch = canvas.height;
-    var qz = 3;
+    var qz = 4;
     var modPx = Math.max(2, Math.floor(Math.min(cw, ch) / (sz + qz * 2)));
     var totalPx = sz * modPx;
     var ox = Math.floor((cw - totalPx) * 0.5), oy = Math.floor((ch - totalPx) * 0.5);
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, cw, ch);
-    ctx.fillStyle = "#090d16";
+    ctx.fillStyle = "#000000";
     for (var rr2 = 0; rr2 < sz; rr2++) {
       for (var cc3 = 0; cc3 < sz; cc3++) {
         if (bestGrid[rr2][cc3]) ctx.fillRect(ox + cc3 * modPx, oy + rr2 * modPx, modPx, modPx);
