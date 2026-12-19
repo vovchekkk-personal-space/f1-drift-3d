@@ -424,7 +424,7 @@
     pointer-events: none;
     transition: opacity 0.2s ease;
   }
-  #minimap {
+  .minimap-box canvas {
     display: block;
     width: clamp(160px, 14vw, 220px);
     height: clamp(120px, 11vw, 170px);
@@ -1123,17 +1123,7 @@
     top: calc(50% - 2px);
     height: 4px;
   }
-  body.two-player.in-race-2p #leftPanel,
-  body.two-player.in-race-2p #rightPanel,
-  body.two-player.in-race-2p #minimapBox,
-  body.two-player.in-race-2p #raceHud,
-  body.two-player.in-race-2p #pitNav,
-  body.two-player.in-race-2p #lookBackPill,
-  body.two-player.in-race-2p #pitBanner,
-  body.two-player.in-race-2p #bubbleLayer,
-  body.two-player.in-race-2p #musicBtn,
-  body.two-player.in-race-2p #introBanner,
-  body.two-player.in-race-2p #lightsBox {
+  body.two-player.in-race-2p #musicBtn {
     display: none !important;
   }
   .sp-intro-banner {
@@ -1259,6 +1249,109 @@
   }
   body.two-player.split-h .main-col {
     width: min(620px, 46%);
+  }
+  .race-ui-pane {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    overflow: hidden;
+  }
+  #p2RaceUi {
+    display: none;
+  }
+  body.two-player.in-race-2p #p2RaceUi {
+    display: block;
+  }
+  body.two-player.in-race-2p.split-v #p1RaceUi {
+    top: 0;
+    left: 0;
+    width: 50vw;
+    height: 100vh;
+    right: auto;
+    bottom: auto;
+  }
+  body.two-player.in-race-2p.split-v #p2RaceUi {
+    top: 0;
+    left: 50vw;
+    width: 50vw;
+    height: 100vh;
+    right: auto;
+    bottom: auto;
+  }
+  body.two-player.in-race-2p.split-h #p1RaceUi {
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 50vh;
+    right: auto;
+    bottom: auto;
+  }
+  body.two-player.in-race-2p.split-h #p2RaceUi {
+    top: 50vh;
+    left: 0;
+    width: 100vw;
+    height: 50vh;
+    right: auto;
+    bottom: auto;
+  }
+  .race-stage {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    pointer-events: none;
+    transform-origin: 0 0;
+  }
+  body.two-player.in-race-2p.split-v .race-stage {
+    width: 185%;
+    height: 185%;
+    transform: scale(0.54054);
+  }
+  body.two-player.in-race-2p.split-h .race-stage {
+    width: 192%;
+    height: 192%;
+    transform: scale(0.52083);
+  }
+  body.two-player.in-race-2p.split-v .hud {
+    left: 1.4vw;
+    right: 1.4vw;
+    gap: 0.65vw;
+    padding: 0.75vh 1.1vw;
+  }
+  body.two-player.in-race-2p.split-v .brand {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  body.two-player.in-race-2p.split-v .race-stats {
+    gap: 0.7vw;
+  }
+  body.two-player.in-race-2p.split-v .left-panel {
+    left: 1.4vw;
+    top: 12vh;
+  }
+  body.two-player.in-race-2p.split-v .right-panel {
+    right: 1.4vw;
+    top: 12vh;
+  }
+  body.two-player.in-race-2p.split-v .minimap-box {
+    right: 1.4vw;
+  }
+  body.two-player.in-race-2p.split-v .pit-nav,
+  body.two-player.in-race-2p.split-h .pit-nav {
+    top: 12vh;
+  }
+  body.two-player.in-race-2p.split-v .lights-box,
+  body.two-player.in-race-2p.split-h .lights-box {
+    top: 16vh;
+  }
+  body.two-player.in-race-2p.split-h .left-panel,
+  body.two-player.in-race-2p.split-h .right-panel {
+    top: 12.2vh;
+  }
+  body.hide-all-ui .race-ui-pane {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
   .split-pane-hud {
     display: none;
@@ -1672,173 +1765,100 @@
   <canvas id="skyCanvas"></canvas>
   <canvas id="glCanvas"></canvas>
   <div class="split-divider race-only" id="splitDivider"></div>
-  <div class="split-center-pill" id="splitCenterPill">2 ИГРОКА · 0:00.0</div>
-  <div id="worldOverlay"><div class="bubble-layer" id="bubbleLayer"></div></div>
-  <div class="pit-nav" id="pitNav"><span class="pit-nav-arrow" id="pitNavArrow">▶</span><span id="pitNavText">ПИТ-ЛЕЙН СПРАВА</span></div>
-  <div class="look-back-pill" id="lookBackPill">👁 ОБЗОР НАЗАД</div>
+  <div id="worldOverlay"></div>
 
-  <div class="split-pane-hud" id="p1SplitHud">
-    <div class="sp-top">
-      <div class="sp-badge p1" id="p1SpBadge">ИГРОК 1 · ПОЗ 1/10 · КРУГ 1/3</div>
-      <div class="sp-stats" id="p1SpStats">Дрифт 0</div>
-    </div>
-    <div class="sp-intro-banner" id="p1SpIntro">
-      <strong id="p1SpIntroTitle">1. Автодром Солнца</strong>
-      <span id="p1SpIntroSub">С ОРБИТЫ НА ТРАССУ · P1</span>
-    </div>
-    <div class="sp-lights-box" id="p1SpLights">
-      <div class="f1-light" id="p1L0"></div>
-      <div class="f1-light" id="p1L1"></div>
-      <div class="f1-light" id="p1L2"></div>
-      <div class="f1-light" id="p1L3"></div>
-      <div class="f1-light" id="p1L4"></div>
-    </div>
-    <div class="sp-alert" id="p1SpAlert"></div>
-    <div class="sp-pit-banner" id="p1SpPitBanner">
-      <strong style="color:#facc15;font-size:15px">ПИТ-СТОП P1 · ВЫБЕРИ ШИНЫ И ЖМИ OK!</strong>
-      <div id="p1SpPitOpts" style="display:flex;justify-content:center;gap:8px;font-size:13px;font-weight:900"></div>
-      <div class="pit-track" style="height:12px"><div class="pit-sweet"></div><div class="pit-fill" id="p1SpPitBar"></div></div>
-    </div>
-    <div class="sp-bot">
-      <div class="sp-speed">
-        <strong id="p1SpSpeed">0</strong>
-        <span>КМ/Ч</span>
-        <span class="sp-gear" id="p1SpGear">N</span>
-      </div>
-      <div class="sp-bars">
-        <div class="sp-bar-row"><span>ERS</span><span id="p1SpErs">100%</span></div>
-        <div class="bar"><div class="bar-fill ers" id="p1SpErsBar"></div></div>
-        <div class="sp-bar-row"><span id="p1SpTireLbl">ШИНЫ</span><span id="p1SpTire">100%</span></div>
-        <div class="bar"><div class="bar-fill tire" id="p1SpTireBar"></div></div>
-        <div class="sp-bar-row"><span>HP</span><span id="p1SpHp">100%</span></div>
-        <div class="bar"><div class="bar-fill hp" id="p1SpHpBar"></div></div>
-      </div>
-    </div>
-  </div>
+  <div class="race-ui-pane" id="p1RaceUi">
+    <div class="pane-stage race-stage" id="p1RaceStage">
+      <div class="bubble-layer" id="bubbleLayer"></div>
+      <div class="pit-nav" id="pitNav"><span class="pit-nav-arrow" id="pitNavArrow">▶</span><span id="pitNavText">ПИТ-ЛЕЙН СПРАВА</span></div>
+      <div class="look-back-pill" id="lookBackPill">👁 ОБЗОР НАЗАД</div>
 
-  <div class="split-pane-hud" id="p2SplitHud">
-    <div class="sp-top">
-      <div class="sp-badge p2" id="p2SpBadge">ИГРОК 2 · ПОЗ 2/10 · КРУГ 1/3</div>
-      <div class="sp-stats" id="p2SpStats">📱 ОК</div>
-    </div>
-    <div class="sp-intro-banner" id="p2SpIntro">
-      <strong id="p2SpIntroTitle">1. Автодром Солнца</strong>
-      <span id="p2SpIntroSub">С ОРБИТЫ НА ТРАССУ · P2</span>
-    </div>
-    <div class="sp-lights-box" id="p2SpLights">
-      <div class="f1-light" id="p2L0"></div>
-      <div class="f1-light" id="p2L1"></div>
-      <div class="f1-light" id="p2L2"></div>
-      <div class="f1-light" id="p2L3"></div>
-      <div class="f1-light" id="p2L4"></div>
-    </div>
-    <div class="sp-alert" id="p2SpAlert"></div>
-    <div class="sp-pit-banner" id="p2SpPitBanner">
-      <strong style="color:#38bdf8;font-size:15px">ПИТ-СТОП P2 · ВЫБЕРИ ШИНЫ И ЖМИ OK!</strong>
-      <div id="p2SpPitOpts" style="display:flex;justify-content:center;gap:8px;font-size:13px;font-weight:900"></div>
-      <div class="pit-track" style="height:12px"><div class="pit-sweet"></div><div class="pit-fill" id="p2SpPitBar"></div></div>
-    </div>
-    <div class="sp-bot">
-      <div class="sp-speed">
-        <strong id="p2SpSpeed">0</strong>
-        <span>КМ/Ч</span>
-        <span class="sp-gear" id="p2SpGear">N</span>
+      <div class="hud hidden" id="raceHud">
+        <div class="brand">
+          <div class="title" id="raceTitle">F1 ДРИФТ 3D</div>
+          <div class="pill track" id="trackPill">ТРАССА 1</div>
+          <div class="pill" id="weatherPill">СОЛНЕЧНО</div>
+          <div class="pill cash" id="cashPill">$0</div>
+          <div class="pill" id="drivePill">FWD</div>
+          <div class="pill" id="prPill">PR 100</div>
+        </div>
+        <div class="race-stats">
+          <div class="r-stat"><span>ПОЗ</span><strong class="pos-big" id="posVal">1 / 10</strong></div>
+          <div class="r-stat"><span>КРУГ</span><strong id="lapVal">1 / 3</strong></div>
+          <div class="r-stat"><span>ВРЕМЯ</span><strong id="timeVal">0:00.0</strong></div>
+          <div class="r-stat"><span>ДРИФТ</span><strong id="driftVal">0</strong></div>
+        </div>
       </div>
-      <div class="sp-bars">
-        <div class="sp-bar-row"><span>ERS</span><span id="p2SpErs">100%</span></div>
-        <div class="bar"><div class="bar-fill ers" id="p2SpErsBar"></div></div>
-        <div class="sp-bar-row"><span id="p2SpTireLbl">ШИНЫ</span><span id="p2SpTire">100%</span></div>
-        <div class="bar"><div class="bar-fill tire" id="p2SpTireBar"></div></div>
-        <div class="sp-bar-row"><span>HP</span><span id="p2SpHp">100%</span></div>
-        <div class="bar"><div class="bar-fill hp" id="p2SpHpBar"></div></div>
+
+      <div class="left-panel hidden" id="leftPanel">
+        <div class="telemetry-card">
+          <div class="speedo">
+            <div class="speed-num" id="speedNum">0</div>
+            <div class="speed-unit">КМ/Ч</div>
+            <div class="gear-badge" id="gearBadge">N</div>
+          </div>
+        </div>
+        <div class="telemetry-card">
+          <div class="t-row"><span>ERS / DRS ЗАРЯД</span><span id="ersPct">100%</span></div>
+          <div class="bar"><div class="bar-fill ers" id="ersBar"></div></div>
+        </div>
+        <div class="telemetry-card">
+          <div class="t-row"><span id="tireLabel">ШИНЫ (SOFT)</span><span id="tirePct">100%</span></div>
+          <div class="bar"><div class="bar-fill tire" id="tireBar"></div></div>
+        </div>
+        <div class="telemetry-card">
+          <div class="t-row"><span>ПРОЧНОСТЬ БОЛИДА</span><span id="hpPct">100%</span></div>
+          <div class="bar"><div class="bar-fill hp" id="hpBar"></div></div>
+        </div>
+        <div class="telemetry-card">
+          <div class="t-row"><span>СЛИПСТРИМ</span><span id="slipVal">0%</span></div>
+          <div class="bar"><div class="bar-fill slip" id="slipBar" style="width:0%"></div></div>
+        </div>
+        <div class="sponsor-card" id="sponsorCard">
+          <b id="sponsorTitle">КОНТРАКТ</b>
+          <span id="sponsorDesc">...</span>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <div class="hud hidden" id="raceHud">
-    <div class="brand">
-      <div class="title">F1 ДРИФТ 3D</div>
-      <div class="pill track" id="trackPill">ТРАССА 1</div>
-      <div class="pill" id="weatherPill">СОЛНЕЧНО</div>
-      <div class="pill cash" id="cashPill">$0</div>
-      <div class="pill" id="drivePill">FWD</div>
-      <div class="pill" id="prPill">PR 100</div>
-    </div>
-    <div class="race-stats">
-      <div class="r-stat"><span>ПОЗ</span><strong class="pos-big" id="posVal">1 / 10</strong></div>
-      <div class="r-stat"><span>КРУГ</span><strong id="lapVal">1 / 3</strong></div>
-      <div class="r-stat"><span>ВРЕМЯ</span><strong id="timeVal">0:00.0</strong></div>
-      <div class="r-stat"><span>ДРИФТ</span><strong id="driftVal">0</strong></div>
-    </div>
-  </div>
+      <div class="right-panel hidden" id="rightPanel">
+        <div class="board" id="leaderBoard"></div>
+        <div class="alert-chip" id="alertChip">ДРИФТ!</div>
+      </div>
 
-  <div class="left-panel hidden" id="leftPanel">
-    <div class="telemetry-card">
-      <div class="speedo">
-        <div class="speed-num" id="speedNum">0</div>
-        <div class="speed-unit">КМ/Ч</div>
-        <div class="gear-badge" id="gearBadge">N</div>
+      <div class="minimap-box hidden" id="minimapBox">
+        <canvas id="minimap" width="210" height="160"></canvas>
+      </div>
+
+      <div class="lights-box" id="lightsBox">
+        <div class="f1-light" id="l0"></div>
+        <div class="f1-light" id="l1"></div>
+        <div class="f1-light" id="l2"></div>
+        <div class="f1-light" id="l3"></div>
+        <div class="f1-light" id="l4"></div>
+      </div>
+
+      <div class="pit-banner" id="pitBanner">
+        <h2>ПИТ-СТОП ФОРМУЛЫ-1</h2>
+        <p id="pitTimerTxt">Выбери шины (◀ ▶) и жми OK в зелёной зоне (+$75 БЫСТРЫЙ ПИТ)!</p>
+        <div class="pit-tires" id="pitTires">
+          <div class="pit-opt active" data-t="soft" style="color:#ef4444">SOFT</div>
+          <div class="pit-opt" data-t="medium" style="color:#facc15">MEDIUM</div>
+          <div class="pit-opt" data-t="hard" style="color:#f8fafc">HARD</div>
+          <div class="pit-opt" data-t="wet" style="color:#38bdf8">WET</div>
+        </div>
+        <div class="pit-track"><div class="pit-sweet"></div><div class="pit-fill" id="pitBar"></div></div>
+      </div>
+
+      <div class="intro-banner" id="introBanner">
+        <strong id="introTitle">1. Автодром Солнца</strong>
+        <span id="introSub">С ОРБИТЫ К ТРАССЕ · ПОЗИЦИЯ P1 / 10</span>
       </div>
     </div>
-    <div class="telemetry-card">
-      <div class="t-row"><span>ERS / DRS ЗАРЯД</span><span id="ersPct">100%</span></div>
-      <div class="bar"><div class="bar-fill ers" id="ersBar"></div></div>
-    </div>
-    <div class="telemetry-card">
-      <div class="t-row"><span id="tireLabel">ШИНЫ (SOFT)</span><span id="tirePct">100%</span></div>
-      <div class="bar"><div class="bar-fill tire" id="tireBar"></div></div>
-    </div>
-    <div class="telemetry-card">
-      <div class="t-row"><span>ПРОЧНОСТЬ БОЛИДА</span><span id="hpPct">100%</span></div>
-      <div class="bar"><div class="bar-fill hp" id="hpBar"></div></div>
-    </div>
-    <div class="telemetry-card">
-      <div class="t-row"><span>СЛИПСТРИМ</span><span id="slipVal">0%</span></div>
-      <div class="bar"><div class="bar-fill slip" id="slipBar" style="width:0%"></div></div>
-    </div>
-    <div class="sponsor-card" id="sponsorCard">
-      <b id="sponsorTitle">КОНТРАКТ</b>
-      <span id="sponsorDesc">...</span>
-    </div>
-  </div>
-
-  <div class="right-panel hidden" id="rightPanel">
-    <div class="board" id="leaderBoard"></div>
-    <div class="alert-chip" id="alertChip">ДРИФТ!</div>
-  </div>
-
-  <div class="minimap-box hidden" id="minimapBox">
-    <canvas id="minimap" width="210" height="160"></canvas>
-  </div>
-
-  <div class="lights-box" id="lightsBox">
-    <div class="f1-light" id="l0"></div>
-    <div class="f1-light" id="l1"></div>
-    <div class="f1-light" id="l2"></div>
-    <div class="f1-light" id="l3"></div>
-    <div class="f1-light" id="l4"></div>
-  </div>
-
-  <div class="pit-banner" id="pitBanner">
-    <h2>ПИТ-СТОП ФОРМУЛЫ-1</h2>
-    <p id="pitTimerTxt">Выбери шины (◀ ▶) и жми OK в зелёной зоне (+$75 БЫСТРЫЙ ПИТ)!</p>
-    <div class="pit-tires" id="pitTires">
-      <div class="pit-opt active" data-t="soft" style="color:#ef4444">SOFT</div>
-      <div class="pit-opt" data-t="medium" style="color:#facc15">MEDIUM</div>
-      <div class="pit-opt" data-t="hard" style="color:#f8fafc">HARD</div>
-      <div class="pit-opt" data-t="wet" style="color:#38bdf8">WET</div>
-    </div>
-    <div class="pit-track"><div class="pit-sweet"></div><div class="pit-fill" id="pitBar"></div></div>
   </div>
 
   <div class="spectate-banner" id="spectateBanner">
     <span id="spectateInfo">ФИНИШ! НАБЛЮДЕНИЕ ЗА СОПЕРНИКАМИ</span>
     <span style="color:#94a3b8">◀ ▶ Переключить болид · 3/0 Назад · OK Пропустить</span>
-  </div>
-
-  <div class="intro-banner" id="introBanner">
-    <strong id="introTitle">1. Автодром Солнца</strong>
-    <span id="introSub">С ОРБИТЫ К ТРАССЕ · ПОЗИЦИЯ P1 / 10</span>
   </div>
 
   <div class="screen main-screen active" id="mainScreen">
@@ -2749,6 +2769,7 @@
   var skyCanvas = document.getElementById("skyCanvas");
   var skyCtx = skyCanvas.getContext("2d");
   var glCanvas = document.getElementById("glCanvas");
+  var p1RaceUi = document.getElementById("p1RaceUi");
   var minimap = document.getElementById("minimap");
   var mctx = minimap.getContext("2d");
 
@@ -2817,46 +2838,7 @@
   var qrBtnBack = document.getElementById("qrBtnBack");
   var btnTwoPlayer = document.getElementById("btnTwoPlayer");
   var mTwoPLabel = document.getElementById("mTwoPLabel");
-  var p1SpIntro = document.getElementById("p1SpIntro");
-  var p1SpIntroTitle = document.getElementById("p1SpIntroTitle");
-  var p1SpIntroSub = document.getElementById("p1SpIntroSub");
-  var p1SpLights = document.getElementById("p1SpLights");
-  var p2SpIntro = document.getElementById("p2SpIntro");
-  var p2SpIntroTitle = document.getElementById("p2SpIntroTitle");
-  var p2SpIntroSub = document.getElementById("p2SpIntroSub");
-  var p2SpLights = document.getElementById("p2SpLights");
   var mTwoPMeta = document.getElementById("mTwoPMeta");
-  var splitCenterPill = document.getElementById("splitCenterPill");
-  var p1SpBadge = document.getElementById("p1SpBadge");
-  var p1SpStats = document.getElementById("p1SpStats");
-  var p1SpAlert = document.getElementById("p1SpAlert");
-  var p1SpPitBanner = document.getElementById("p1SpPitBanner");
-  var p1SpPitOpts = document.getElementById("p1SpPitOpts");
-  var p1SpPitBar = document.getElementById("p1SpPitBar");
-  var p1SpSpeed = document.getElementById("p1SpSpeed");
-  var p1SpGear = document.getElementById("p1SpGear");
-  var p1SpErs = document.getElementById("p1SpErs");
-  var p1SpErsBar = document.getElementById("p1SpErsBar");
-  var p1SpTireLbl = document.getElementById("p1SpTireLbl");
-  var p1SpTire = document.getElementById("p1SpTire");
-  var p1SpTireBar = document.getElementById("p1SpTireBar");
-  var p1SpHp = document.getElementById("p1SpHp");
-  var p1SpHpBar = document.getElementById("p1SpHpBar");
-  var p2SpBadge = document.getElementById("p2SpBadge");
-  var p2SpStats = document.getElementById("p2SpStats");
-  var p2SpAlert = document.getElementById("p2SpAlert");
-  var p2SpPitBanner = document.getElementById("p2SpPitBanner");
-  var p2SpPitOpts = document.getElementById("p2SpPitOpts");
-  var p2SpPitBar = document.getElementById("p2SpPitBar");
-  var p2SpSpeed = document.getElementById("p2SpSpeed");
-  var p2SpGear = document.getElementById("p2SpGear");
-  var p2SpErs = document.getElementById("p2SpErs");
-  var p2SpErsBar = document.getElementById("p2SpErsBar");
-  var p2SpTireLbl = document.getElementById("p2SpTireLbl");
-  var p2SpTire = document.getElementById("p2SpTire");
-  var p2SpTireBar = document.getElementById("p2SpTireBar");
-  var p2SpHp = document.getElementById("p2SpHp");
-  var p2SpHpBar = document.getElementById("p2SpHpBar");
 
   var mCash = document.getElementById("mCash");
   var mRank = document.getElementById("mRank");
@@ -6292,11 +6274,77 @@
     return cl;
   }
 
+  function buildRacePaneRefs(rootEl, isP2) {
+    if (!rootEl) return null;
+    var p = isP2 ? "p2_" : "";
+    function g(id) { return document.getElementById(p + id); }
+    var mm = g("minimap");
+    var lights = [];
+    for (var li = 0; li < 5; li++) lights.push(g("l" + li));
+    var pitTiresEl = g("pitTires");
+    return {
+      root: rootEl,
+      isP2: !!isP2,
+      bubbleLayer: g("bubbleLayer"),
+      pitNav: g("pitNav"),
+      pitNavArrow: g("pitNavArrow"),
+      pitNavText: g("pitNavText"),
+      lookBackPill: g("lookBackPill"),
+      raceHud: g("raceHud"),
+      raceTitle: g("raceTitle"),
+      trackPill: g("trackPill"),
+      weatherPill: g("weatherPill"),
+      cashPill: g("cashPill"),
+      drivePill: g("drivePill"),
+      prPill: g("prPill"),
+      posVal: g("posVal"),
+      lapVal: g("lapVal"),
+      timeVal: g("timeVal"),
+      driftVal: g("driftVal"),
+      leftPanel: g("leftPanel"),
+      speedNum: g("speedNum"),
+      gearBadge: g("gearBadge"),
+      ersPct: g("ersPct"),
+      ersBar: g("ersBar"),
+      tireLabel: g("tireLabel"),
+      tirePct: g("tirePct"),
+      tireBar: g("tireBar"),
+      hpPct: g("hpPct"),
+      hpBar: g("hpBar"),
+      slipVal: g("slipVal"),
+      slipBar: g("slipBar"),
+      sponsorCard: g("sponsorCard"),
+      sponsorTitle: g("sponsorTitle"),
+      sponsorDesc: g("sponsorDesc"),
+      rightPanel: g("rightPanel"),
+      leaderBoard: g("leaderBoard"),
+      alertChip: g("alertChip"),
+      minimapBox: g("minimapBox"),
+      minimap: mm,
+      mctx: mm ? mm.getContext("2d") : null,
+      lightsBox: g("lightsBox"),
+      lights: lights,
+      pitBanner: g("pitBanner"),
+      pitTimerTxt: g("pitTimerTxt"),
+      pitOpts: pitTiresEl ? pitTiresEl.querySelectorAll(".pit-opt") : [],
+      pitBar: g("pitBar"),
+      introBanner: g("introBanner"),
+      introTitle: g("introTitle"),
+      introSub: g("introSub"),
+      cache: { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lb: "", dr: "", pr: "" }
+    };
+  }
+
   var p2MainScreen = clonePaneForP2(mainScreen, "p2MainScreen");
   var p2GarageScreen = clonePaneForP2(garageScreen, "p2GarageScreen");
+  var p2RaceUi = clonePaneForP2(p1RaceUi, "p2RaceUi");
   var pui = [
     buildPaneUiRefs(mainScreen, garageScreen, false),
     buildPaneUiRefs(p2MainScreen, p2GarageScreen, true)
+  ];
+  var pRaceUi = [
+    buildRacePaneRefs(p1RaceUi, false),
+    buildRacePaneRefs(p2RaceUi, true)
   ];
 
   var padRoomId = "";
@@ -6338,32 +6386,38 @@
     if (sd) sd.style.display = (active2P && (uiScreen === "race" || inHub)) ? "block" : "none";
   }
 
-  function showCarAlert(car, text, color) {
-    if (!career.twoPlayer) {
-      if (!car || car === playerCar) showAlert(text, color);
-      return;
+  function syncRaceHudVisibility(showHud) {
+    var twoP = !!(career.twoPlayer && padConnected);
+    for (var i = 0; i < pRaceUi.length; i++) {
+      var pr = pRaceUi[i];
+      if (!pr) continue;
+      var on = !!(showHud && (i === 0 || (twoP && player2Car)));
+      if (pr.raceHud) pr.raceHud.classList.toggle("hidden", !on);
+      if (pr.leftPanel) pr.leftPanel.classList.toggle("hidden", !on);
+      if (pr.rightPanel) pr.rightPanel.classList.toggle("hidden", !on);
+      if (pr.minimapBox) pr.minimapBox.classList.toggle("hidden", !on);
     }
-    var isSecond = car && car === player2Car;
-    var el = isSecond ? p2SpAlert : p1SpAlert;
-    if (!el) return;
-    el.textContent = text;
-    el.style.borderColor = color || (isSecond ? "#38bdf8" : "#facc15");
-    el.classList.add("visible");
-    if (isSecond) p2AlertTimer = 1.25;
-    else p1AlertTimer = 1.25;
+  }
+
+  function showCarAlert(car, text, color) {
+    var idx = (career.twoPlayer && car && car === player2Car) ? 1 : 0;
+    var pr = pRaceUi[idx];
+    if (!pr || !pr.alertChip) return;
+    pr.alertChip.textContent = text;
+    pr.alertChip.style.borderColor = color || (idx === 1 ? "#38bdf8" : "#facc15");
+    pr.alertChip.classList.add("visible");
+    if (idx === 1) p2AlertTimer = 1.25;
+    else { p1AlertTimer = 1.25; alertTimer = 1.25; }
   }
 
   function syncSplitPitOpts(car) {
-    var target = (car && car.isP2) ? p2SpPitOpts : p1SpPitOpts;
-    if (!target) return;
-    var sel = car ? (car.pitOptIdx || 0) : 0;
-    var cols = ["#ef4444", "#facc15", "#f8fafc", "#38bdf8"];
-    var html = "";
-    for (var i = 0; i < TIRE_KEYS.length; i++) {
-      var act = i === sel;
-      html += '<span style="padding:4px 8px;border-radius:8px;border:2px solid ' + (act ? cols[i] : "rgba(148,163,184,0.28)") + ';background:' + (act ? "rgba(255,255,255,0.16)" : "transparent") + ';color:' + cols[i] + '">' + TIRES[TIRE_KEYS[i]].name + '</span>';
+    var idx = (car && car.isP2) ? 1 : 0;
+    var pr = pRaceUi[idx];
+    if (!pr || !pr.pitOpts) return;
+    var sel = car ? (car.pitOptIdx || 0) : pitOptIdx;
+    for (var i = 0; i < pr.pitOpts.length; i++) {
+      pr.pitOpts[i].classList.toggle("active", i === sel);
     }
-    target.innerHTML = html;
   }
 
   function renderQrUI() {
@@ -6654,10 +6708,7 @@
 
   var alertTimer = 0;
   function showAlert(text, color) {
-    alertChip.textContent = text;
-    alertChip.style.borderColor = color || "#38bdf8";
-    alertChip.classList.add("visible");
-    alertTimer = 1.15;
+    showCarAlert(playerCar, text, color);
   }
 
   var activeBubbles = [];
@@ -6666,40 +6717,19 @@
 
   function clearBubbles() {
     for (var i = 0; i < activeBubbles.length; i++) {
-      if (activeBubbles[i].el && activeBubbles[i].el.parentNode) activeBubbles[i].el.parentNode.removeChild(activeBubbles[i].el);
+      var els = activeBubbles[i].els;
+      for (var k = 0; k < els.length; k++) {
+        if (els[k] && els[k].parentNode) els[k].parentNode.removeChild(els[k]);
+      }
     }
     activeBubbles = [];
-    if (bubbleLayer) bubbleLayer.innerHTML = "";
+    for (var p = 0; p < pRaceUi.length; p++) {
+      if (pRaceUi[p] && pRaceUi[p].bubbleLayer) pRaceUi[p].bubbleLayer.innerHTML = "";
+    }
     globalSpeechCd = 0;
   }
 
-  function triggerBotSpeech(car, category, urgent) {
-    if (!car || car.isPlayer || !bubbleLayer || uiScreen !== "race") return;
-    if (document.body.classList.contains("hide-all-ui")) return;
-    var db = window.BOT_PHRASES;
-    if (!db || !db[category] || !db[category].length) return;
-    if (!urgent && (globalSpeechCd > 0 || car.chatCooldown > 0)) return;
-    if (urgent && (globalSpeechCd > 0.35 || car.chatCooldown > 1.8)) return;
-
-    var pool = db[category];
-    var text = pool[Math.floor(Math.random() * pool.length)];
-    globalSpeechCd = urgent ? 0.45 : 1.05;
-    car.chatCooldown = urgent ? 2.4 : 6.2;
-
-    for (var i = 0; i < activeBubbles.length; i++) {
-      if (activeBubbles[i].car === car) {
-        activeBubbles[i].textEl.textContent = text;
-        activeBubbles[i].age = 0;
-        activeBubbles[i].maxAge = 3.6;
-        return;
-      }
-    }
-
-    if (activeBubbles.length >= MAX_BUBBLES) {
-      var oldest = activeBubbles.shift();
-      if (oldest && oldest.el && oldest.el.parentNode) oldest.el.parentNode.removeChild(oldest.el);
-    }
-
+  function makeBubbleDom(car, text) {
     var el = document.createElement("div");
     el.className = "bot-bubble";
     el.style.borderColor = car.livery.hex;
@@ -6723,8 +6753,54 @@
 
     el.appendChild(head);
     el.appendChild(txtEl);
-    bubbleLayer.appendChild(el);
-    activeBubbles.push({ car: car, el: el, textEl: txtEl, age: 0, maxAge: 3.6 });
+    return { el: el, textEl: txtEl };
+  }
+
+  function triggerBotSpeech(car, category, urgent) {
+    if (!car || car.isPlayer || !bubbleLayer || uiScreen !== "race") return;
+    if (document.body.classList.contains("hide-all-ui")) return;
+    var db = window.BOT_PHRASES;
+    if (!db || !db[category] || !db[category].length) return;
+    if (!urgent && (globalSpeechCd > 0 || car.chatCooldown > 0)) return;
+    if (urgent && (globalSpeechCd > 0.35 || car.chatCooldown > 1.8)) return;
+
+    var pool = db[category];
+    var text = pool[Math.floor(Math.random() * pool.length)];
+    globalSpeechCd = urgent ? 0.45 : 1.05;
+    car.chatCooldown = urgent ? 2.4 : 6.2;
+
+    for (var i = 0; i < activeBubbles.length; i++) {
+      if (activeBubbles[i].car === car) {
+        var tEls = activeBubbles[i].textEls;
+        for (var ti = 0; ti < tEls.length; ti++) {
+          if (tEls[ti]) tEls[ti].textContent = text;
+        }
+        activeBubbles[i].age = 0;
+        activeBubbles[i].maxAge = 3.6;
+        return;
+      }
+    }
+
+    if (activeBubbles.length >= MAX_BUBBLES) {
+      var oldest = activeBubbles.shift();
+      if (oldest && oldest.els) {
+        for (var ok = 0; ok < oldest.els.length; ok++) {
+          if (oldest.els[ok] && oldest.els[ok].parentNode) oldest.els[ok].parentNode.removeChild(oldest.els[ok]);
+        }
+      }
+    }
+
+    var b0 = makeBubbleDom(car, text);
+    var b1 = (pRaceUi[1] && pRaceUi[1].bubbleLayer) ? makeBubbleDom(car, text) : null;
+    pRaceUi[0].bubbleLayer.appendChild(b0.el);
+    if (b1) pRaceUi[1].bubbleLayer.appendChild(b1.el);
+    activeBubbles.push({
+      car: car,
+      els: b1 ? [b0.el, b1.el] : [b0.el],
+      textEls: b1 ? [b0.textEl, b1.textEl] : [b0.textEl],
+      age: 0,
+      maxAge: 3.6
+    });
   }
 
   function updateBubbles(dt) {
@@ -6736,21 +6812,27 @@
       activeBubbles[i].age += dt;
       if (activeBubbles[i].age >= activeBubbles[i].maxAge || uiScreen !== "race") {
         var rm = activeBubbles.splice(i, 1)[0];
-        if (rm.el && rm.el.parentNode) rm.el.parentNode.removeChild(rm.el);
+        if (rm && rm.els) {
+          for (var rk = 0; rk < rm.els.length; rk++) {
+            if (rm.els[rk] && rm.els[rk].parentNode) rm.els[rk].parentNode.removeChild(rm.els[rk]);
+          }
+        }
       }
     }
   }
 
-  function projectBubbles(vp, w, h) {
+  function projectBubbles(vp, w, h, paneIdx) {
     if (!activeBubbles.length || uiScreen !== "race" || document.body.classList.contains("hide-all-ui")) return;
+    var pi = paneIdx || 0;
     for (var i = 0; i < activeBubbles.length; i++) {
-      var b = activeBubbles[i], car = b.car;
+      var b = activeBubbles[i], car = b.car, el = b.els[pi];
+      if (!el) continue;
       var wx = car.x, wy = car.y + 1.85, wz = car.z;
       var dx = wx - _eyeArr[0], dy = wy - _eyeArr[1], dz = wz - _eyeArr[2];
       var dist2 = dx * dx + dy * dy + dz * dz;
       var cw = vp[3] * wx + vp[7] * wy + vp[11] * wz + vp[15];
       if (cw <= 0.45 || dist2 > 9025) {
-        b.el.style.opacity = "0";
+        el.style.opacity = "0";
         continue;
       }
       var cx = vp[0] * wx + vp[4] * wy + vp[8] * wz + vp[12];
@@ -6758,15 +6840,15 @@
       var sx = (cx / cw * 0.5 + 0.5) * w;
       var sy = (-cy / cw * 0.5 + 0.5) * h;
       if (sx < -120 || sx > w + 120 || sy < -30 || sy > h + 50) {
-        b.el.style.opacity = "0";
+        el.style.opacity = "0";
         continue;
       }
       var dist = Math.sqrt(dist2);
       var scl = Math.max(0.86, Math.min(1.08, 1.12 - dist * 0.0028));
       var rem = b.maxAge - b.age;
       var fade = rem < 0.4 ? Math.max(0, rem / 0.4) : Math.min(1, b.age / 0.16);
-      b.el.style.opacity = fade.toFixed(2);
-      b.el.style.transform = "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0) translate(-50%,-100%) scale(" + scl.toFixed(2) + ")";
+      el.style.opacity = fade.toFixed(2);
+      el.style.transform = "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0) translate(-50%,-100%) scale(" + scl.toFixed(2) + ")";
     }
   }
 
@@ -6806,10 +6888,18 @@
     if (scr !== "race") {
       silenceRaceAudio();
       spectateBanner.classList.remove("visible");
-      if (introBanner) introBanner.classList.remove("visible");
-      if (pitNav) pitNav.classList.remove("visible");
-      if (lookBackPill) lookBackPill.classList.remove("visible");
+      for (var ri = 0; ri < pRaceUi.length; ri++) {
+        var pr = pRaceUi[ri];
+        if (!pr) continue;
+        if (pr.introBanner) pr.introBanner.classList.remove("visible");
+        if (pr.pitNav) pr.pitNav.classList.remove("visible");
+        if (pr.lookBackPill) pr.lookBackPill.classList.remove("visible");
+        if (pr.pitBanner) pr.pitBanner.classList.remove("visible");
+        if (pr.lightsBox) pr.lightsBox.classList.remove("visible");
+        if (pr.alertChip) pr.alertChip.classList.remove("visible");
+      }
       keys.lookBack = false;
+      keys2.lookBack = false;
       clearBubbles();
     }
     if (scr !== "settings") resetConfirm = false;
@@ -6831,11 +6921,8 @@
     podiumScreen.classList.toggle("active", scr === "podium");
     if (qrScreen) qrScreen.classList.toggle("active", scr === "qr");
     var inRace = (scr === "race");
-    var showHud = inRace && state !== "intro" && !career.twoPlayer;
-    raceHud.classList.toggle("hidden", !showHud);
-    leftPanel.classList.toggle("hidden", !showHud);
-    rightPanel.classList.toggle("hidden", !showHud);
-    minimapBox.classList.toggle("hidden", !showHud);
+    var showHud = inRace && state !== "intro";
+    syncRaceHudVisibility(showHud);
     hintBar.innerHTML = inRace
       ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Назад</span><span><b>OK / 1</b> ТУРБО</span><span><b>3 / 0 / C</b> Обзор назад (удерж.)</span><span><b>Пит #' + (getPlayerPitSlot() + 1) + '</b> Справа</span><span><b>7</b> UI · <b>Назад</b> Пауза</span>'
       : '<span><b>◀ ▶</b> Выбор мира / Команды</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить</span><span><b>8</b> 2 Игрока QR</span><span><b>7</b> UI · <b>9</b> Звук</span>';
@@ -7006,10 +7093,17 @@
     renderPlayerMainUI(0);
     renderPlayerMainUI(1);
     var pPR1 = calcCarPR(career.upgrades, getPlayerCarModelByIdx(0));
+    var pPR2 = calcCarPR(career.upgrades, getPlayerCarModelByIdx(1));
+    var drvTxt = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
+    var trkTxt = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
     cashPill.textContent = "$" + career.money;
-    trackPill.textContent = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
-    if (drivePill) drivePill.textContent = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
-    if (prPill) prPill.textContent = "PR " + pPR1;
+    for (var rh = 0; rh < pRaceUi.length; rh++) {
+      var prM = pRaceUi[rh];
+      if (!prM) continue;
+      if (prM.trackPill) prM.trackPill.textContent = trkTxt;
+      if (prM.drivePill) prM.drivePill.textContent = drvTxt;
+      if (prM.prPill) prM.prPill.textContent = "PR " + (rh === 1 ? pPR2 : pPR1);
+    }
     if (btnTwoPlayer) {
       btnTwoPlayer.classList.toggle("focused", pStates[0].mainIdx === 4);
       btnTwoPlayer.classList.toggle("active-2p", twoP);
@@ -7661,9 +7755,13 @@
       { id: "speed", title: "ОХОТА НА ЛИДЕРА", desc: "Обогнать цель гонки (+$" + Math.round(90 * tMult) + ")", target: 1, reward: Math.round(90 * tMult), done: false }
     ];
     sponsorGoal = pool[(career.totalRaces + Math.floor(Math.random() * 2)) % pool.length];
-    sponsorCard.classList.remove("done");
-    sponsorTitle.textContent = sponsorGoal.title;
-    sponsorDesc.textContent = sponsorGoal.desc;
+    for (var si = 0; si < pRaceUi.length; si++) {
+      var prS = pRaceUi[si];
+      if (!prS) continue;
+      if (prS.sponsorCard) prS.sponsorCard.classList.remove("done");
+      if (prS.sponsorTitle) prS.sponsorTitle.textContent = sponsorGoal.title;
+      if (prS.sponsorDesc) prS.sponsorDesc.textContent = sponsorGoal.desc;
+    }
   }
 
   var _hud = { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lb: "" };
@@ -7749,32 +7847,44 @@
     pStates[1].screen = "main";
     state = "intro";
     showScreen("race");
-    pitBanner.classList.remove("visible");
-    if (p1SpPitBanner) p1SpPitBanner.classList.remove("visible");
-    if (p2SpPitBanner) p2SpPitBanner.classList.remove("visible");
-    if (p1SpAlert) p1SpAlert.classList.remove("visible");
-    if (p2SpAlert) p2SpAlert.classList.remove("visible");
-    spectateBanner.classList.remove("visible");
-    lightsBox.classList.remove("visible");
-    if (p1SpLights) p1SpLights.classList.remove("visible");
-    if (p2SpLights) p2SpLights.classList.remove("visible");
     var circNow = CIRCUITS[career.trackIdx] || CIRCUITS[0];
-    if (twoP) {
-      if (introBanner) introBanner.classList.remove("visible");
-      if (p1SpIntroTitle) p1SpIntroTitle.textContent = circNow.name + " · ИГРОК 1";
-      if (p1SpIntroSub) p1SpIntroSub.textContent = getTeamName() + " · СТАРТ P" + (pGrid + 1) + " / 10";
-      if (p2SpIntroTitle) p2SpIntroTitle.textContent = circNow.name + " · ИГРОК 2";
-      if (p2SpIntroSub) p2SpIntroSub.textContent = getP2TeamName() + " · СТАРТ P" + (gridSlots[1] + 1) + " / 10";
-      if (p1SpIntro) p1SpIntro.classList.add("visible");
-      if (p2SpIntro) p2SpIntro.classList.add("visible");
-    } else {
-      if (p1SpIntro) p1SpIntro.classList.remove("visible");
-      if (p2SpIntro) p2SpIntro.classList.remove("visible");
-      if (introBanner) {
-        introTitle.textContent = circNow.name + " · " + getTeamName();
-        introSub.textContent = "С ОРБИТЫ К ТРАССЕ · ПОЗИЦИЯ P" + (pGrid + 1) + " / 10";
-        introBanner.classList.add("visible");
-      }
+    var drvLabel = career.upgrades.drivetrain >= 1 ? "AWD 4x4" : "FWD";
+    var trkLabel = "ТРАССА " + (career.trackIdx + 1) + "/" + CIRCUITS.length;
+    for (var ri2 = 0; ri2 < pRaceUi.length; ri2++) {
+      var prR = pRaceUi[ri2];
+      if (!prR) continue;
+      if (prR.pitBanner) prR.pitBanner.classList.remove("visible");
+      if (prR.alertChip) prR.alertChip.classList.remove("visible");
+      if (prR.lightsBox) prR.lightsBox.classList.remove("visible");
+      if (prR.pitNav) prR.pitNav.classList.remove("visible");
+      if (prR.lookBackPill) prR.lookBackPill.classList.remove("visible");
+      if (prR.raceTitle) prR.raceTitle.textContent = twoP ? ("F1 ДРИФТ 3D · P" + (ri2 + 1)) : "F1 ДРИФТ 3D";
+      if (prR.trackPill) prR.trackPill.textContent = trkLabel;
+      if (prR.drivePill) prR.drivePill.textContent = drvLabel;
+      var cForPane = ri2 === 1 ? player2Car : playerCar;
+      if (prR.prPill && cForPane) prR.prPill.textContent = "PR " + (cForPane.pr || 100);
+      prR.cache.lb = "";
+      prR.cache.c = "";
+      prR.cache.tm = "";
+      prR.cache.p = "";
+      prR.cache.l = "";
+      prR.cache.d = "";
+      prR.cache.sp = -1;
+      prR.cache.ep = -1;
+      prR.cache.tp = -1;
+      prR.cache.hp = -1;
+      prR.cache.sl = -1;
+    }
+    spectateBanner.classList.remove("visible");
+    if (pRaceUi[0] && pRaceUi[0].introBanner) {
+      if (pRaceUi[0].introTitle) pRaceUi[0].introTitle.textContent = circNow.name + (twoP ? " · ИГРОК 1" : (" · " + getTeamName()));
+      if (pRaceUi[0].introSub) pRaceUi[0].introSub.textContent = (twoP ? getTeamName() : "С ОРБИТЫ К ТРАССЕ") + " · ПОЗИЦИЯ P" + (pGrid + 1) + " / 10";
+      pRaceUi[0].introBanner.classList.add("visible");
+    }
+    if (twoP && pRaceUi[1] && pRaceUi[1].introBanner) {
+      if (pRaceUi[1].introTitle) pRaceUi[1].introTitle.textContent = circNow.name + " · ИГРОК 2";
+      if (pRaceUi[1].introSub) pRaceUi[1].introSub.textContent = getP2TeamName() + " · ПОЗИЦИЯ P" + (gridSlots[1] + 1) + " / 10";
+      pRaceUi[1].introBanner.classList.add("visible");
     }
     sendPadTelemetry(true);
     crowdBoostTimer = 5.0;
@@ -7786,8 +7896,12 @@
   function updateWeatherUI() {
     skyDirty = true;
     var wTxt = weatherState === "rain" ? "ЛИВЕНЬ (WET)" : (weatherState === "cloudy" ? "ПАСМУРНО" : (CIRCUITS[career.trackIdx].night ? "НОЧНОЙ ЭТАП" : "СОЛНЕЧНО"));
-    weatherPill.textContent = wTxt;
-    weatherPill.classList.toggle("rain", weatherState === "rain");
+    for (var wi = 0; wi < pRaceUi.length; wi++) {
+      var prW = pRaceUi[wi];
+      if (!prW || !prW.weatherPill) continue;
+      prW.weatherPill.textContent = wTxt;
+      prW.weatherPill.classList.toggle("rain", weatherState === "rain");
+    }
   }
 
   function spawnSmoke(x, y, z, col, count, spd, vyUp) {
@@ -8088,12 +8202,10 @@
       c.wrenchCd = (c.wrenchCd || 0) - dt;
       if (c.wrenchCd <= 0) { c.wrenchCd = 0.62; playPitWrench(); }
       var pctW = Math.min(100, ((4.2 - c.pitTimer) / 4.2) * 100).toFixed(0) + "%";
-      if (!career.twoPlayer && !isP2) {
-        pitBar.style.width = pctW;
-        if (pitTimerTxt) pitTimerTxt.textContent = "ОБСЛУЖИВАНИЕ: " + Math.max(0, c.pitTimer).toFixed(1) + "с · Жми OK в зелёной зоне (+$75)!";
-      } else {
-        var spBar = isP2 ? p2SpPitBar : p1SpPitBar;
-        if (spBar) spBar.style.width = pctW;
+      var prPit = pRaceUi[isP2 ? 1 : 0];
+      if (prPit) {
+        if (prPit.pitBar) prPit.pitBar.style.width = pctW;
+        if (prPit.pitTimerTxt) prPit.pitTimerTxt.textContent = "ОБСЛУЖИВАНИЕ: " + Math.max(0, c.pitTimer).toFixed(1) + "с · Жми OK в зелёной зоне (+$35)!";
       }
       if (c.pitTimer <= 0) finishPitStop(c, false);
       return;
@@ -8128,15 +8240,10 @@
           c.wrenchCd = 0.05;
           var defTire = weatherState === "rain" ? 3 : career.tire;
           c.pitOptIdx = defTire;
-          if (!career.twoPlayer && !isP2) {
-            pitOptIdx = defTire;
-            syncPitOpts();
-            pitBanner.classList.add("visible");
-          } else {
-            syncSplitPitOpts(c);
-            var spBn = isP2 ? p2SpPitBanner : p1SpPitBanner;
-            if (spBn) spBn.classList.add("visible");
-          }
+          if (!isP2) pitOptIdx = defTire;
+          syncSplitPitOpts(c);
+          var prEnter = pRaceUi[isP2 ? 1 : 0];
+          if (prEnter && prEnter.pitBanner) prEnter.pitBanner.classList.add("visible");
           showCarAlert(c, "БОКС #" + (c.pitBoxIdx + 1) + " · ПИТ-СТОП 4.2с", c.livery.hex);
           return;
         } else {
@@ -8297,7 +8404,7 @@
   function finishPitStop(carOrFast, maybeFast) {
     var c = (typeof carOrFast === "object" && carOrFast) ? carOrFast : playerCar;
     var fast = (typeof carOrFast === "boolean") ? carOrFast : !!maybeFast;
-    var optUse = (c === playerCar && !career.twoPlayer) ? pitOptIdx : (typeof c.pitOptIdx === "number" ? c.pitOptIdx : pitOptIdx);
+    var optUse = typeof c.pitOptIdx === "number" ? c.pitOptIdx : pitOptIdx;
     c.pitTimer = 0;
     c.pitAnim = 0;
     c.tireIdx = optUse;
@@ -8309,9 +8416,8 @@
     c.sideLost = false;
     c.ers = 100;
     c.pitCooldown = 8.0;
-    if (c === playerCar && !career.twoPlayer) pitBanner.classList.remove("visible");
-    if (c === playerCar && p1SpPitBanner) p1SpPitBanner.classList.remove("visible");
-    if (c === player2Car && p2SpPitBanner) p2SpPitBanner.classList.remove("visible");
+    var prDone = pRaceUi[c === player2Car ? 1 : 0];
+    if (prDone && prDone.pitBanner) prDone.pitBanner.classList.remove("visible");
     if (fast) {
       raceEarnedBonus += 35;
       showCarAlert(c, "БЫСТРЫЙ ПИТ + РЕМОНТ! +$35", "#4ade80");
@@ -8811,7 +8917,7 @@
     updateWorldAtmosphere(dt);
     if (alertTimer > 0) {
       alertTimer -= dt;
-      if (alertTimer <= 0) alertChip.classList.remove("visible");
+      if (alertTimer <= 0 && pRaceUi[0] && pRaceUi[0].alertChip) pRaceUi[0].alertChip.classList.remove("visible");
     }
     if (crowdBoostTimer > 0) crowdBoostTimer = Math.max(0, crowdBoostTimer - dt);
     for (var psI = 0; psI < 2; psI++) {
@@ -8868,41 +8974,34 @@
 
     if (state === "intro") {
       introTimer += dt;
-      if (career.twoPlayer) {
-        var subP1 = introTimer < 1.55
-          ? ("С ОРБИТЫ НА ТРАССУ · " + getTeamName())
-          : (introTimer < 3.10 ? ("ОБЗОР РЕШЁТКИ · P1 #" + playerCar.lastRank + " / 10") : "ФОКУС НА БОЛИДЕ P1 · ПРИГОТОВИТЬСЯ!");
-        var subP2 = introTimer < 1.55
+      if (pRaceUi[0] && pRaceUi[0].introSub) {
+        if (career.twoPlayer) {
+          pRaceUi[0].introSub.textContent = introTimer < 1.55
+            ? ("С ОРБИТЫ НА ТРАССУ · " + getTeamName())
+            : (introTimer < 3.10 ? ("ОБЗОР РЕШЁТКИ · P1 #" + playerCar.lastRank + " / 10") : "ФОКУС НА БОЛИДЕ P1 · ПРИГОТОВИТЬСЯ!");
+        } else if (introTimer < 1.55) {
+          pRaceUi[0].introSub.textContent = "С ОРБИТЫ НА ТРАССУ · " + getTeamName();
+        } else if (introTimer < 3.10) {
+          pRaceUi[0].introSub.textContent = "ОБЗОР РЕШЁТКИ · 10 БОЛИДОВ · ТЫ P" + playerCar.lastRank;
+        } else {
+          pRaceUi[0].introSub.textContent = "ФОКУС НА БОЛИДЕ · ПРИГОТОВИТЬСЯ К СТАРТУ!";
+        }
+      }
+      if (career.twoPlayer && pRaceUi[1] && pRaceUi[1].introSub) {
+        pRaceUi[1].introSub.textContent = introTimer < 1.55
           ? ("С ОРБИТЫ НА ТРАССУ · " + getP2TeamName())
           : (introTimer < 3.10 ? ("ОБЗОР РЕШЁТКИ · P2 #" + (player2Car ? player2Car.lastRank : "-") + " / 10") : "ФОКУС НА БОЛИДЕ P2 · ПРИГОТОВИТЬСЯ!");
-        if (p1SpIntroSub) p1SpIntroSub.textContent = subP1;
-        if (p2SpIntroSub) p2SpIntroSub.textContent = subP2;
-      } else if (introBanner) {
-        if (introTimer < 1.55) {
-          introSub.textContent = "С ОРБИТЫ НА ТРАССУ · " + getTeamName();
-        } else if (introTimer < 3.10) {
-          introSub.textContent = "ОБЗОР РЕШЁТКИ · 10 БОЛИДОВ · ТЫ P" + playerCar.lastRank;
-        } else {
-          introSub.textContent = "ФОКУС НА БОЛИДЕ · ПРИГОТОВИТЬСЯ К СТАРТУ!";
-        }
       }
       if (introTimer >= INTRO_DUR) {
         state = "countdown";
         updateSplitBodyClasses();
-        if (introBanner) introBanner.classList.remove("visible");
-        if (p1SpIntro) p1SpIntro.classList.remove("visible");
-        if (p2SpIntro) p2SpIntro.classList.remove("visible");
-        if (career.twoPlayer) {
-          lightsBox.classList.remove("visible");
-          if (p1SpLights) p1SpLights.classList.add("visible");
-          if (p2SpLights) p2SpLights.classList.add("visible");
-        } else {
-          raceHud.classList.remove("hidden");
-          leftPanel.classList.remove("hidden");
-          rightPanel.classList.remove("hidden");
-          minimapBox.classList.remove("hidden");
-          lightsBox.classList.add("visible");
+        for (var ii = 0; ii < pRaceUi.length; ii++) {
+          var prI = pRaceUi[ii];
+          if (!prI) continue;
+          if (prI.introBanner) prI.introBanner.classList.remove("visible");
+          if (prI.lightsBox) prI.lightsBox.classList.toggle("visible", ii === 0 || !!career.twoPlayer);
         }
+        syncRaceHudVisibility(true);
         curLightsLit = 0;
         curLightsGo = 0;
         playTone(640, 0.14, "triangle", 0.05, 0, "turbo");
@@ -8924,12 +9023,10 @@
       for (var li = 0; li < 5; li++) {
         var onR = isRed && li < lit;
         var onG = !isRed;
-        var el = document.getElementById("l" + li);
-        if (el) { el.classList.toggle("red", onR); el.classList.toggle("green", onG); }
-        var el1 = document.getElementById("p1L" + li);
-        if (el1) { el1.classList.toggle("red", onR); el1.classList.toggle("green", onG); }
-        var el2 = document.getElementById("p2L" + li);
-        if (el2) { el2.classList.toggle("red", onR); el2.classList.toggle("green", onG); }
+        for (var pi = 0; pi < pRaceUi.length; pi++) {
+          var lEl = pRaceUi[pi] && pRaceUi[pi].lights ? pRaceUi[pi].lights[li] : null;
+          if (lEl) { lEl.classList.toggle("red", onR); lEl.classList.toggle("green", onG); }
+        }
       }
       if (countdownTimer <= 0.4 && !startBoostApplied) {
         if (keys.up || keys.drift) {
@@ -8949,9 +9046,9 @@
         state = "racing";
         curLightsLit = 0;
         curLightsGo = 0;
-        lightsBox.classList.remove("visible");
-        if (p1SpLights) p1SpLights.classList.remove("visible");
-        if (p2SpLights) p2SpLights.classList.remove("visible");
+        for (var hi = 0; hi < pRaceUi.length; hi++) {
+          if (pRaceUi[hi] && pRaceUi[hi].lightsBox) pRaceUi[hi].lightsBox.classList.remove("visible");
+        }
         if (!startBoostApplied) showCarAlert(playerCar, "СТАРТ!", "#22c55e");
         if (player2Car && !player2Car._launchBoosted) showCarAlert(player2Car, "СТАРТ!", getP2TeamSwatch().hex);
         playTone(880, 0.24, "triangle", 0.08);
@@ -9032,18 +9129,20 @@
       if (sponsorGoal.id === "drift" && playerCar.driftScore >= sponsorGoal.target) sponsorGoal.done = true;
       if (sponsorGoal.id === "ko" && raceTakedowns >= sponsorGoal.target) sponsorGoal.done = true;
       if (sponsorGoal.done) {
-        sponsorCard.classList.add("done");
+        for (var spI = 0; spI < pRaceUi.length; spI++) {
+          if (pRaceUi[spI] && pRaceUi[spI].sponsorCard) pRaceUi[spI].sponsorCard.classList.add("done");
+        }
         showAlert("КОНТРАКТ ВЫПОЛНЕН! +$" + sponsorGoal.reward, "#4ade80");
       }
     }
 
     if (p1AlertTimer > 0) {
       p1AlertTimer -= dt;
-      if (p1AlertTimer <= 0 && p1SpAlert) p1SpAlert.classList.remove("visible");
+      if (p1AlertTimer <= 0 && pRaceUi[0] && pRaceUi[0].alertChip) pRaceUi[0].alertChip.classList.remove("visible");
     }
     if (p2AlertTimer > 0) {
       p2AlertTimer -= dt;
-      if (p2AlertTimer <= 0 && p2SpAlert) p2SpAlert.classList.remove("visible");
+      if (p2AlertTimer <= 0 && pRaceUi[1] && pRaceUi[1].alertChip) pRaceUi[1].alertChip.classList.remove("visible");
     }
 
     var humansDone = playerCar.finished && (!player2Car || player2Car.finished);
@@ -9105,124 +9204,131 @@
     return m + ":" + (s.length < 4 ? "0" + s : s);
   }
 
-  function updateHUD(sortedArg, rankArg) {
-    var sorted = sortedArg || sortCarsInPlace();
-    var myRank = rankArg || (sorted.indexOf(playerCar) + 1);
+  function updatePlayerRaceHUD(pIdx, car, sorted, tmTxt, doSlowHud, rankArg) {
+    var pr = pRaceUi[pIdx];
+    if (!pr || !car) return;
+    var hc = pr.cache;
+    var myRank = (pIdx === 0 && rankArg) ? rankArg : (sorted.indexOf(car) + 1);
     var posTxt = myRank + " / " + allCars.length;
-    if (_hud.p !== posTxt) { _hud.p = posTxt; posVal.textContent = posTxt; }
-    var lapNum = Math.max(1, Math.min(TOTAL_LAPS, playerCar.lap));
+    if (hc.p !== posTxt) { hc.p = posTxt; if (pr.posVal) pr.posVal.textContent = posTxt; }
+    var lapNum = Math.max(1, Math.min(TOTAL_LAPS, car.lap));
     var lapTxt = lapNum + " / " + TOTAL_LAPS;
-    if (_hud.l !== lapTxt) { _hud.l = lapTxt; lapVal.textContent = lapTxt; }
-    var tmTxt = formatTime(raceTime);
-    if (_hud.tm !== tmTxt) { _hud.tm = tmTxt; timeVal.textContent = tmTxt; }
-    var dTxt = String(playerCar.driftScore);
-    if (_hud.d !== dTxt) { _hud.d = dTxt; driftVal.textContent = dTxt; }
+    if (hc.l !== lapTxt) { hc.l = lapTxt; if (pr.lapVal) pr.lapVal.textContent = lapTxt; }
+    if (hc.tm !== tmTxt) { hc.tm = tmTxt; if (pr.timeVal) pr.timeVal.textContent = tmTxt; }
+    var dTxt = String(car.driftScore);
+    if (hc.d !== dTxt) { hc.d = dTxt; if (pr.driftVal) pr.driftVal.textContent = dTxt; }
 
-    var watchCar = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
+    var watchCar = car;
+    if (state === "spectate" && allCars[spectateIdx]) watchCar = allCars[spectateIdx];
+    else if (career.twoPlayer && playerCar && player2Car) {
+      if (pIdx === 0 && playerCar.finished && !player2Car.finished) watchCar = player2Car;
+      else if (pIdx === 1 && player2Car.finished && !playerCar.finished) watchCar = playerCar;
+    }
     var kmhRaw = Math.round(watchCar.speed * 4.5);
     var kmhAbs = Math.abs(kmhRaw);
-    if (_hud.sp !== kmhRaw) { _hud.sp = kmhRaw; speedNum.textContent = String(kmhAbs); }
+    if (hc.sp !== kmhRaw) { hc.sp = kmhRaw; if (pr.speedNum) pr.speedNum.textContent = String(kmhAbs); }
     var gear = watchCar.parked ? "P" : (watchCar.pitTimer > 0 ? "P" : (watchCar.speed < -0.5 ? "R" : (kmhAbs < 25 ? "1" : (kmhAbs < 75 ? "2" : (kmhAbs < 130 ? "3" : (kmhAbs < 190 ? "4" : (kmhAbs < 245 ? "5" : (kmhAbs < 295 ? "6" : "7"))))))));
-    if (_hud.gr !== gear) { _hud.gr = gear; gearBadge.textContent = gear; }
+    if (hc.gr !== gear) { hc.gr = gear; if (pr.gearBadge) pr.gearBadge.textContent = gear; }
 
-    var ep = Math.round(playerCar.ers);
-    if (_hud.ep !== ep) { _hud.ep = ep; ersPct.textContent = ep + "%"; ersBar.style.width = ep + "%"; }
+    var ep = Math.round(car.ers);
+    if (hc.ep !== ep) { hc.ep = ep; if (pr.ersPct) pr.ersPct.textContent = ep + "%"; if (pr.ersBar) pr.ersBar.style.width = ep + "%"; }
 
-    var tlTxt = "ШИНЫ (" + TIRES[playerCar.tire].name + ")";
-    if (_hud.tl !== tlTxt) { _hud.tl = tlTxt; tireLabel.textContent = tlTxt; }
-    var tpPct = Math.round(playerCar.tireHealth);
-    if (_hud.tp !== tpPct) { _hud.tp = tpPct; tirePct.textContent = tpPct + "%"; tireBar.style.width = tpPct + "%"; }
+    var tlTxt = "ШИНЫ (" + TIRES[car.tire].name + ")";
+    if (hc.tl !== tlTxt) { hc.tl = tlTxt; if (pr.tireLabel) pr.tireLabel.textContent = tlTxt; }
+    var tpPct = Math.round(car.tireHealth);
+    if (hc.tp !== tpPct) { hc.tp = tpPct; if (pr.tirePct) pr.tirePct.textContent = tpPct + "%"; if (pr.tireBar) pr.tireBar.style.width = tpPct + "%"; }
 
-    var hpVal = Math.round(playerCar.hp);
-    if (_hud.hp !== hpVal) { _hud.hp = hpVal; hpPct.textContent = hpVal + "%"; hpBar.style.width = hpVal + "%"; }
+    var hpVal = Math.round(car.hp);
+    if (hc.hp !== hpVal) { hc.hp = hpVal; if (pr.hpPct) pr.hpPct.textContent = hpVal + "%"; if (pr.hpBar) pr.hpBar.style.width = hpVal + "%"; }
 
-    var slPct = Math.round(slipstreamCharge * 100);
-    if (_hud.sl !== slPct) { _hud.sl = slPct; slipVal.textContent = slPct + "%"; slipBar.style.width = slPct + "%"; }
+    var slPct = Math.round((car.slipstreamCharge || 0) * 100);
+    if (hc.sl !== slPct) { hc.sl = slPct; if (pr.slipVal) pr.slipVal.textContent = slPct + "%"; if (pr.slipBar) pr.slipBar.style.width = slPct + "%"; }
 
     var cTxt = "$" + (career.money + raceEarnedBonus);
-    if (_hud.c !== cTxt) { _hud.c = cTxt; cashPill.textContent = cTxt; }
+    if (hc.c !== cTxt) { hc.c = cTxt; if (pr.cashPill) pr.cashPill.textContent = cTxt; }
 
-    if (_hudUiAccum >= 0.05 || _hud.lb === "") {
-      _hudUiAccum = 0;
+    if (doSlowHud || hc.lb === "") {
       var html = "";
       for (var i = 0; i < sorted.length; i++) {
         var cr = sorted[i];
-        var cls = cr.isPlayer ? " me" : "";
+        var cls = (cr === car) ? " me" : "";
         html += '<div class="board-row' + cls + '"><span>' + (i + 1) + '. <i class="swatch" style="background:' + cr.livery.hex + '"></i>' + cr.name + ' <small class="pr-tag">PR ' + (cr.pr || 100) + '</small></span><span>Кр ' + Math.max(1, Math.min(TOTAL_LAPS, cr.lap)) + '</span></div>';
       }
-      if (_hud.lb !== html) { _hud.lb = html; leaderBoard.innerHTML = html; }
-      drawMinimap();
+      if (hc.lb !== html) { hc.lb = html; if (pr.leaderBoard) pr.leaderBoard.innerHTML = html; }
+      drawMinimapForPane(pIdx, car);
 
-      if (pitNav && track.length > 0) {
-        var plTpNow = track[playerCar.segIdx];
-        var plLatNow = (playerCar.x - plTpNow.x) * plTpNow.nx + (playerCar.z - plTpNow.z) * plTpNow.nz;
-        var inPitNow = playerCar.lap >= 1 && playerCar.segIdx >= 10 && playerCar.segIdx <= 106 && plLatNow > ROAD_HALF + 1.5;
-        var needPitNav = playerCar.tireHealth < 42 || playerCar.hp < 55 || (weatherState === "rain" && playerCar.tire !== "wet") || inPitNow;
-        if (!career.twoPlayer && state === "racing" && uiScreen === "race" && !playerCar.finished && playerCar.pitTimer <= 0 && playerCar.lap >= 1 && needPitNav && !document.body.classList.contains("hide-all-ui")) {
-          var boxNumP = getPlayerPitSlot() + 1;
-          var boxSeg = PIT_BOX_SEGS[getPlayerPitSlot()];
-          var segDelta = (boxSeg - playerCar.segIdx + track.length) % track.length;
+      if (pr.pitNav && track.length > 0) {
+        var plTpNow = track[car.segIdx];
+        var plLatNow = (car.x - plTpNow.x) * plTpNow.nx + (car.z - plTpNow.z) * plTpNow.nz;
+        var inPitNow = car.lap >= 1 && car.segIdx >= 10 && car.segIdx <= 106 && plLatNow > ROAD_HALF + 1.5;
+        var needPitNav = car.tireHealth < 42 || car.hp < 55 || (weatherState === "rain" && car.tire !== "wet") || inPitNow;
+        if (state === "racing" && uiScreen === "race" && !car.finished && car.pitTimer <= 0 && car.lap >= 1 && needPitNav && !document.body.classList.contains("hide-all-ui")) {
+          var slotIdx = getPlayerPitSlotByIdx(pIdx);
+          var boxNumP = slotIdx + 1;
+          var boxSeg = PIT_BOX_SEGS[slotIdx];
+          var segDelta = (boxSeg - car.segIdx + track.length) % track.length;
           var distM = Math.max(0, Math.round(segDelta * (trackLen / track.length)));
-          var swHex = getTeamSwatch().hex;
-          pitNav.style.borderColor = swHex;
-          pitNavArrow.style.color = swHex;
-          pitNavArrow.style.background = "rgba(255,255,255,0.12)";
-          if (inPitNow) {
-            pitNavArrow.textContent = "⬇";
-            pitNavText.textContent = "ЗАЕЗД В ВАШ БОКС #" + boxNumP + " · " + distM + " м (ТОРМОЗ ▼)";
-          } else if (segDelta <= 68) {
-            pitNavArrow.textContent = "▶";
-            pitNavText.textContent = "ПИТ-ЛЕЙН СПРАВА · БОКС #" + boxNumP + ": " + distM + " м";
-          } else {
-            pitNavArrow.textContent = "↗";
-            pitNavText.textContent = "ШИНЫ " + Math.round(playerCar.tireHealth) + "% · ПИТ-СТОП ЧЕРЕЗ " + distM + " м";
+          var swHex = getPlayerTeamSwatchByIdx(pIdx).hex;
+          pr.pitNav.style.borderColor = swHex;
+          if (pr.pitNavArrow) {
+            pr.pitNavArrow.style.color = swHex;
+            pr.pitNavArrow.style.background = "rgba(255,255,255,0.12)";
           }
-          pitNav.classList.add("visible");
+          if (inPitNow) {
+            if (pr.pitNavArrow) pr.pitNavArrow.textContent = "⬇";
+            if (pr.pitNavText) pr.pitNavText.textContent = "ЗАЕЗД В ВАШ БОКС #" + boxNumP + " · " + distM + " м (ТОРМОЗ ▼)";
+          } else if (segDelta <= 68) {
+            if (pr.pitNavArrow) pr.pitNavArrow.textContent = "▶";
+            if (pr.pitNavText) pr.pitNavText.textContent = "ПИТ-ЛЕЙН СПРАВА · БОКС #" + boxNumP + ": " + distM + " м";
+          } else {
+            if (pr.pitNavArrow) pr.pitNavArrow.textContent = "↗";
+            if (pr.pitNavText) pr.pitNavText.textContent = "ШИНЫ " + Math.round(car.tireHealth) + "% · ПИТ-СТОП ЧЕРЕЗ " + distM + " м";
+          }
+          pr.pitNav.classList.add("visible");
         } else {
-          pitNav.classList.remove("visible");
+          pr.pitNav.classList.remove("visible");
         }
       }
     }
+  }
 
-    if (career.twoPlayer && playerCar && p1SpBadge) {
-      var p2Car = player2Car || playerCar;
-      var p2Rank = sorted.indexOf(p2Car) + 1;
-      if (splitCenterPill) splitCenterPill.textContent = "2 ИГРОКА · " + tmTxt + " · КРУГИ: " + TOTAL_LAPS;
-      p1SpBadge.textContent = "ИГРОК 1 · ПОЗ " + myRank + "/" + allCars.length + " · КР " + lapNum + "/" + TOTAL_LAPS;
-      p1SpStats.textContent = "Дрифт " + playerCar.driftScore;
-      var k1 = Math.round(playerCar.speed * 4.5), k1a = Math.abs(k1);
-      p1SpSpeed.textContent = String(k1a);
-      p1SpGear.textContent = playerCar.finished ? "F" : (playerCar.pitTimer > 0 ? "P" : (k1 < -1 ? "R" : String(Math.min(7, Math.max(1, Math.ceil(k1a / 45))))));
-      var e1 = Math.round(playerCar.ers), t1 = Math.round(playerCar.tireHealth), h1 = Math.round(playerCar.hp);
-      p1SpErs.textContent = e1 + "%"; p1SpErsBar.style.width = e1 + "%";
-      p1SpTireLbl.textContent = "ШИНЫ (" + TIRES[playerCar.tire].name + ")";
-      p1SpTire.textContent = t1 + "%"; p1SpTireBar.style.width = t1 + "%";
-      p1SpHp.textContent = h1 + "%"; p1SpHpBar.style.width = h1 + "%";
+  function updateHUD(sortedArg, rankArg) {
+    var sorted = sortedArg || sortCarsInPlace();
+    var tmTxt = formatTime(raceTime);
+    var doSlowHud = _hudUiAccum >= 0.05 || (pRaceUi[0] && pRaceUi[0].cache.lb === "");
+    if (_hudUiAccum >= 0.05) _hudUiAccum = 0;
+    updatePlayerRaceHUD(0, playerCar, sorted, tmTxt, doSlowHud, rankArg);
+    if (career.twoPlayer && player2Car) {
+      updatePlayerRaceHUD(1, player2Car, sorted, tmTxt, doSlowHud, 0);
+    }
+  }
 
-      var lap2 = Math.max(1, Math.min(TOTAL_LAPS, p2Car.lap));
-      p2SpBadge.textContent = "ИГРОК 2 · ПОЗ " + p2Rank + "/" + allCars.length + " · КР " + lap2 + "/" + TOTAL_LAPS;
-      p2SpStats.textContent = (padConnected ? "📱 ON" : "⌨ IJKL") + " · Дрифт " + p2Car.driftScore;
-      var k2 = Math.round(p2Car.speed * 4.5), k2a = Math.abs(k2);
-      p2SpSpeed.textContent = String(k2a);
-      p2SpGear.textContent = p2Car.finished ? "F" : (p2Car.pitTimer > 0 ? "P" : (k2 < -1 ? "R" : String(Math.min(7, Math.max(1, Math.ceil(k2a / 45))))));
-      var e2 = Math.round(p2Car.ers), t2 = Math.round(p2Car.tireHealth), h2 = Math.round(p2Car.hp);
-      p2SpErs.textContent = e2 + "%"; p2SpErsBar.style.width = e2 + "%";
-      p2SpTireLbl.textContent = "ШИНЫ (" + TIRES[p2Car.tire].name + ")";
-      p2SpTire.textContent = t2 + "%"; p2SpTireBar.style.width = t2 + "%";
-      p2SpHp.textContent = h2 + "%"; p2SpHpBar.style.width = h2 + "%";
+  function drawMinimapForPane(pIdx, focusCar) {
+    var pr = pRaceUi[pIdx];
+    var ctx = pr && pr.mctx ? pr.mctx : mctx;
+    var cvs = pr && pr.minimap ? pr.minimap : minimap;
+    if (!ctx || !cvs) return;
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    ctx.drawImage(_miniBg, 0, 0);
+    for (var ci = 0; ci < allCars.length; ci++) {
+      var cr = allCars[ci];
+      var isFocus = cr === focusCar;
+      var mx = _miniOx + cr.x * _miniScale;
+      var mz = _miniOz + cr.z * _miniScale;
+      ctx.fillStyle = isFocus ? "#facc15" : cr.livery.hex;
+      ctx.beginPath();
+      ctx.arc(mx, mz, isFocus ? 5 : (cr.isPlayer ? 4.2 : 3.5), 0, Math.PI * 2);
+      ctx.fill();
+      if (cr.isPlayer && !isFocus) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
     }
   }
 
   function drawMinimap() {
-    mctx.clearRect(0, 0, minimap.width, minimap.height);
-    mctx.drawImage(_miniBg, 0, 0);
-    for (var ci = 0; ci < allCars.length; ci++) {
-      var cr = allCars[ci];
-      mctx.fillStyle = cr.isPlayer ? "#facc15" : cr.livery.hex;
-      mctx.beginPath();
-      mctx.arc(_miniOx + cr.x * _miniScale, _miniOz + cr.z * _miniScale, cr.isPlayer ? 5 : 3.5, 0, Math.PI * 2);
-      mctx.fill();
-    }
+    drawMinimapForPane(0, playerCar);
   }
 
   function renderSkyCached() {
@@ -10006,13 +10112,21 @@
             gl.depthMask(true);
             gl.disable(gl.BLEND);
           }
-          if (doBubbles) projectBubbles(vp, glCanvas.clientWidth || window.innerWidth, glCanvas.clientHeight || window.innerHeight);
+          if (doBubbles) {
+            var prB = pRaceUi[viewIdx];
+            var blW = (prB && prB.bubbleLayer && prB.bubbleLayer.clientWidth) || glCanvas.clientWidth || window.innerWidth;
+            var blH = (prB && prB.bubbleLayer && prB.bubbleLayer.clientHeight) || glCanvas.clientHeight || window.innerHeight;
+            projectBubbles(vp, blW, blH, viewIdx);
+          }
           gl.disable(gl.SCISSOR_TEST);
         };
 
-        var twoPRend = !!(career.twoPlayer && padConnected);
+        var twoPRnd = !!(career.twoPlayer && padConnected);
         var isSplitRender = !!(twoPRnd && player2Car && uiScreen === "race");
         var isSplitMenu = !!(twoPRnd && (uiScreen === "main" || uiScreen === "garage"));
+        var hideAllNow = document.body.classList.contains("hide-all-ui");
+        if (pRaceUi[0] && pRaceUi[0].lookBackPill) pRaceUi[0].lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !hideAllNow);
+        if (pRaceUi[1] && pRaceUi[1].lookBackPill) pRaceUi[1].lookBackPill.classList.toggle("visible", isSplitRender && !!keys2.lookBack && !hideAllNow);
         if (isSplitRender || isSplitMenu) {
           var vSplit = career.splitLayout !== "h";
           var halfW = Math.floor(w * 0.5), halfH = Math.floor(h * 0.5);
@@ -10042,10 +10156,10 @@
           } else {
             var c1Car = playerCar.finished && !player2Car.finished ? player2Car : ((state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar);
             var f1 = setupDriveCam(c1Car, keys, playerCar.camShake || camShake, asp1);
-            renderSceneView(vx1, vy1, vw1, vh1, f1, false, 0);
+            renderSceneView(vx1, vy1, vw1, vh1, f1, true, 0);
             var c2Car = player2Car.finished && !playerCar.finished ? playerCar : ((state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : player2Car);
             var f2 = setupDriveCam(c2Car, keys2, player2Car.camShake || 0, asp2);
-            renderSceneView(vx2, vy2, vw2, vh2, f2, false, 1);
+            renderSceneView(vx2, vy2, vw2, vh2, f2, true, 1);
           }
         } else {
           if (uiScreen === "garage" || (uiScreen === "main" && pStates[0].mainIdx === 2)) {
@@ -10053,8 +10167,7 @@
           } else {
             var camCar = (state === "spectate" && allCars[spectateIdx]) ? allCars[spectateIdx] : playerCar;
             if (uiScreen === "race" && state !== "intro") fovDeg = setupDriveCam(camCar, keys, camShake, w / Math.max(1, h));
-            if (lookBackPill) lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !document.body.classList.contains("hide-all-ui"));
-            renderSceneView(0, 0, w, h, fovDeg, uiScreen === "race" && !twoPRnd, 0);
+            renderSceneView(0, 0, w, h, fovDeg, uiScreen === "race", 0);
           }
         }
     }
@@ -10244,12 +10357,12 @@
     ensureAudio();
 
     if (playerCar && playerCar.pitTimer > 0) {
-      if (key === "ArrowLeft" || code === 37) { e.preventDefault(); pitOptIdx = (pitOptIdx + 3) % 4; syncPitOpts(); }
-      else if (key === "ArrowRight" || code === 39) { e.preventDefault(); pitOptIdx = (pitOptIdx + 1) % 4; syncPitOpts(); }
+      if (key === "ArrowLeft" || code === 37) { e.preventDefault(); pitOptIdx = (pitOptIdx + 3) % 4; playerCar.pitOptIdx = pitOptIdx; syncSplitPitOpts(playerCar); }
+      else if (key === "ArrowRight" || code === 39) { e.preventDefault(); pitOptIdx = (pitOptIdx + 1) % 4; playerCar.pitOptIdx = pitOptIdx; syncSplitPitOpts(playerCar); }
       else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49) {
         e.preventDefault();
         var elapsed = 4.2 - playerCar.pitTimer;
-        if (elapsed >= 1.85 && elapsed <= 3.19) finishPitStop(true);
+        if (elapsed >= 1.85 && elapsed <= 3.19) finishPitStop(playerCar, true);
       }
       return;
     }
