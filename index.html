@@ -178,6 +178,199 @@
     font-size: clamp(13px, 1.25vw, 18px);
     font-weight: 800;
   }
+  .draw-board {
+    position: absolute;
+    top: 3.8vh;
+    left: 50%;
+    transform: translateX(-50%) scale(0.96);
+    width: min(650px, 88vw);
+    padding: 12px 16px 12px;
+    border-radius: 18px;
+    background: rgba(6, 10, 22, 0.84);
+    border: 2px solid rgba(56, 189, 248, 0.55);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 15;
+    opacity: 0;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .draw-board.visible {
+    display: flex;
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .draw-board.fading {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.92);
+  }
+  .draw-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  }
+  .draw-title {
+    font-size: clamp(13px, 1.25vw, 17px);
+    font-weight: 950;
+    color: #facc15;
+    letter-spacing: 0.04em;
+  }
+  .draw-phase {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: clamp(11px, 0.95vw, 13px);
+    font-weight: 900;
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+  }
+  .draw-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 14px;
+    padding-bottom: 8px;
+  }
+  .draw-slot:nth-child(even) {
+    transform: translateY(8px);
+  }
+  .draw-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.92));
+    border: 2px solid rgba(56, 189, 248, 0.35);
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)) scale(0.72);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+  }
+  .draw-card:not(.revealed) .draw-pos {
+    background: rgba(56, 189, 248, 0.18);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .draw-card:not(.revealed) .draw-pr {
+    color: #38bdf8;
+    letter-spacing: 0.08em;
+  }
+  .draw-card.dealt {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  .draw-card.shuf {
+    transform: translate(var(--sx, 14px), var(--sy, -8px)) rotate(var(--srot, 4deg)) scale(1.04);
+    border-color: rgba(250, 204, 21, 0.72);
+    box-shadow: 0 6px 16px rgba(250, 204, 21, 0.22);
+  }
+  .draw-card.revealed {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    background: rgba(22, 33, 56, 0.96);
+    border-color: rgba(148, 163, 184, 0.45);
+  }
+  .draw-card.revealed.pop {
+    transform: translate(0, 0) scale(1.06);
+  }
+  .draw-card.revealed.is-me {
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.32), rgba(250, 204, 21, 0.22));
+    border-color: #facc15;
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+  }
+  .draw-card.revealed.is-ally {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: #34d399;
+  }
+  .draw-card-l {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .draw-pos {
+    min-width: 30px;
+    text-align: center;
+    padding: 2px 5px;
+    border-radius: 6px;
+    font-size: clamp(11px, 1vw, 13px);
+    font-weight: 950;
+    background: rgba(51, 65, 85, 0.85);
+    color: #e2e8f0;
+  }
+  .draw-pos.p1 { background: #facc15; color: #0f172a; }
+  .draw-pos.p2 { background: #cbd5e1; color: #0f172a; }
+  .draw-pos.p3 { background: #d97706; color: #fff; }
+  .draw-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+  .draw-name {
+    font-size: clamp(11px, 1.05vw, 14px);
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .draw-card.is-me .draw-name {
+    color: #fde047;
+    font-weight: 950;
+  }
+  .draw-pr {
+    font-size: clamp(10px, 0.9vw, 12px);
+    font-weight: 800;
+    color: #94a3b8;
+    flex-shrink: 0;
+  }
+  .draw-verdict {
+    text-align: center;
+    padding: 5px 12px;
+    border-radius: 10px;
+    font-size: clamp(11px, 1.08vw, 15px);
+    font-weight: 950;
+    color: #fde047;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.42);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .draw-verdict.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  body.two-player.in-race-2p.split-v .draw-board {
+    width: 92%;
+    max-width: 560px;
+    top: 3vh;
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  body.two-player.in-race-2p.split-h .draw-board {
+    width: min(620px, 86%);
+    top: 1.4vh;
+    padding: 7px 12px 8px;
+    gap: 4px;
+  }
+  body.two-player.in-race-2p.split-h .draw-grid {
+    gap: 4px 10px;
+    padding-bottom: 4px;
+  }
+  body.two-player.in-race-2p.split-h .draw-slot:nth-child(even) {
+    transform: translateY(4px);
+  }
+  body.two-player.in-race-2p.split-h .draw-card {
+    padding: 3px 8px;
+  }
   .pit-nav-arrow {
     display: inline-flex;
     align-items: center;
@@ -2007,6 +2200,15 @@
           <div class="pit-opt" data-t="wet" style="color:#38bdf8">WET</div>
         </div>
         <div class="pit-track"><div class="pit-sweet"></div><div class="pit-fill" id="pitBar"></div></div>
+      </div>
+
+      <div class="draw-board" id="drawBoard">
+        <div class="draw-hdr">
+          <span class="draw-title" id="drawTitle">🎲 ЖЕРЕБЬЁВКА СТАРТОВОЙ РЕШЁТКИ</span>
+          <span class="draw-phase" id="drawPhase">ТАСОВКА</span>
+        </div>
+        <div class="draw-grid" id="drawGrid"></div>
+        <div class="draw-verdict" id="drawVerdict">Определяем стартовые позиции...</div>
       </div>
 
       <div class="intro-banner" id="introBanner">
@@ -7552,7 +7754,7 @@
   var overtakeCombo = 0, overtakeTimer = 0, raceEarnedBonus = 0, raceTakedowns = 0;
   var sponsorGoal = null, camShake = 0;
   var spectateIdx = 1, spectateTimer = 0;
-  var introTimer = 0, INTRO_DUR = 4.65;
+  var introTimer = 0, INTRO_DUR = 7.00;
 
   function makePlayerUIState(pIdx) {
     return {
@@ -7711,6 +7913,14 @@
       introBanner: g("introBanner"),
       introTitle: g("introTitle"),
       introSub: g("introSub"),
+      drawBoard: g("drawBoard"),
+      drawTitle: g("drawTitle"),
+      drawPhase: g("drawPhase"),
+      drawGrid: g("drawGrid"),
+      drawVerdict: g("drawVerdict"),
+      drawCards: [],
+      drawData: [],
+      drawState: { step: -1, revealed: 0, verdict: false, faded: false },
       cache: { p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, lbInit: false }
     };
   }
@@ -8108,6 +8318,7 @@
       frontSpin: 0,
       rearSpin: 0,
       segIdx: segIdx,
+      gridPos: gridPos,
       lap: 0,
       progress: -((FINISH_IDX - segIdx) * (trackLen / track.length)),
       lastRank: gridPos + 1,
@@ -8125,7 +8336,7 @@
       botSpinCd: 0,
       wantPit: false,
       upgrades: carUps,
-      pr: calcCarPR(carUps),
+      pr: calcCarPR(carUps, mIdUse),
       prevErsActive: false,
       lowTireSpoken: false,
       chatCooldown: 0
@@ -8323,6 +8534,7 @@
         var pr = pRaceUi[ri];
         if (!pr) continue;
         if (pr.introBanner) pr.introBanner.classList.remove("visible");
+        if (pr.drawBoard) { pr.drawBoard.classList.remove("visible"); pr.drawBoard.classList.remove("fading"); }
         if (pr.pitNav) pr.pitNav.classList.remove("visible");
         if (pr.lookBackPill) pr.lookBackPill.classList.remove("visible");
         if (pr.pitBanner) pr.pitBanner.classList.remove("visible");
@@ -9283,6 +9495,143 @@
     }
   }
 
+  function buildGridDrawForPane(pr, focusCar, circName, twoP) {
+    if (!pr || !pr.drawBoard || !pr.drawGrid) return;
+    var ordered = allCars.slice().sort(function (a, b) { return a.gridPos - b.gridPos; });
+    pr.drawData = [];
+    pr.drawCards = [];
+    var html = "";
+    for (var i = 0; i < ordered.length; i++) {
+      var c = ordered[i];
+      var colHex = (c.liv && c.liv.hex) ? c.liv.hex : "#38bdf8";
+      var isMe = c === focusCar;
+      var isAlly = !!(twoP && c.isPlayer && !isMe);
+      pr.drawData.push({
+        pos: c.gridPos + 1,
+        name: c.name,
+        prVal: calcCarPR(c.upgrades, c.modelIdx),
+        hex: colHex,
+        isMe: isMe,
+        isAlly: isAlly
+      });
+      var dx = ((i % 2 === 0) ? 140 : -140) + Math.round((Math.random() - 0.5) * 60);
+      var dy = (2 - Math.floor(i / 2)) * 42 + Math.round((Math.random() - 0.5) * 26);
+      var rot = Math.round((Math.random() - 0.5) * 24);
+      html += '<div class="draw-slot"><div class="draw-card" style="--dx:' + dx + 'px;--dy:' + dy + 'px;--rot:' + rot + 'deg;--sx:0px;--sy:0px;--srot:0deg">' +
+        '<span class="draw-card-l"><span class="draw-pos">★</span><span class="draw-dot" style="background:#38bdf8"></span><span class="draw-name">ТАСОВКА...</span></span>' +
+        '<span class="draw-pr">F1</span></div></div>';
+    }
+    pr.drawGrid.innerHTML = html;
+    pr.drawCards = pr.drawGrid.querySelectorAll(".draw-card");
+    if (pr.drawTitle) pr.drawTitle.textContent = "🎲 ЖЕРЕБЬЁВКА · " + circName;
+    if (pr.drawPhase) pr.drawPhase.textContent = "ВЫХОД КОЛОДЫ";
+    if (pr.drawVerdict) pr.drawVerdict.classList.remove("visible");
+    pr.drawBoard.classList.remove("fading");
+    pr.drawBoard.classList.add("visible");
+    pr.drawState = { step: -1, dealt: false, shuf: -1, revealed: 0, meRevealed: false, verdict: false, faded: false };
+  }
+
+  function updateGridDrawAnim() {
+    var twoP = !!(career.twoPlayer && padConnected);
+    var pCount = twoP ? 2 : 1;
+    for (var pi = 0; pi < pCount; pi++) {
+      var pr = pRaceUi[pi];
+      if (!pr || !pr.drawBoard || !pr.drawCards || !pr.drawCards.length) continue;
+      var ds = pr.drawState;
+      if (introTimer >= 0.06 && !ds.dealt) {
+        ds.dealt = true;
+        for (var di = 0; di < pr.drawCards.length; di++) pr.drawCards[di].classList.add("dealt");
+        if (pi === 0) playTone(480, 0.08, "triangle", 0.05, 620, "ui");
+      }
+      if (introTimer >= 0.35 && introTimer < 1.85) {
+        var shTick = Math.floor((introTimer - 0.35) / 0.21);
+        if (shTick !== ds.shuf) {
+          ds.shuf = shTick;
+          if (pr.drawPhase) pr.drawPhase.textContent = "ТАСОВКА КОЛОДЫ";
+          for (var si = 0; si < pr.drawCards.length; si++) {
+            var scEl = pr.drawCards[si];
+            var colS = si % 2 === 0 ? 1 : -1;
+            var rowS = si < 4 ? 1 : (si > 5 ? -1 : 0);
+            var waveOn = ((si + shTick) % 2 === 0);
+            if (waveOn) {
+              scEl.style.setProperty("--sx", (colS * (12 + (shTick % 3) * 4)) + "px");
+              scEl.style.setProperty("--sy", (rowS * (6 + (shTick % 2) * 3)) + "px");
+              scEl.style.setProperty("--srot", (colS * (2.6 + (shTick % 2) * 1.2)) + "deg");
+              scEl.classList.add("shuf");
+            } else {
+              scEl.classList.remove("shuf");
+            }
+          }
+          if (pi === 0) playTone(320 + (shTick % 5) * 38, 0.04, "triangle", 0.035, 0, "ui");
+        }
+      }
+      if (introTimer >= 1.85 && ds.revealed < pr.drawData.length) {
+        if (ds.shuf !== -2) {
+          ds.shuf = -2;
+          for (var ci = 0; ci < pr.drawCards.length; ci++) pr.drawCards[ci].classList.remove("shuf");
+        }
+        var targetRev = Math.min(pr.drawData.length, Math.floor((introTimer - 1.85) / 0.24) + 1);
+        while (ds.revealed < targetRev) {
+          var idx = ds.revealed++;
+          var info = pr.drawData[idx];
+          var card = pr.drawCards[idx];
+          if (!info || !card) continue;
+          var posEl = card.querySelector(".draw-pos");
+          var dotEl = card.querySelector(".draw-dot");
+          var nameEl = card.querySelector(".draw-name");
+          var prEl = card.querySelector(".draw-pr");
+          if (posEl) {
+            posEl.textContent = "P" + info.pos;
+            if (info.pos === 1) posEl.classList.add("p1");
+            else if (info.pos === 2) posEl.classList.add("p2");
+            else if (info.pos === 3) posEl.classList.add("p3");
+          }
+          if (dotEl) dotEl.style.background = info.hex;
+          if (nameEl) nameEl.textContent = info.name;
+          if (prEl) prEl.textContent = "PR " + info.prVal;
+          card.classList.add("revealed");
+          card.classList.add("pop");
+          (function (el) { setTimeout(function () { el.classList.remove("pop"); }, 240); })(card);
+          if (info.isMe) {
+            card.classList.add("is-me");
+            ds.meRevealed = true;
+          } else if (info.isAlly) {
+            card.classList.add("is-ally");
+          }
+          if (pr.drawPhase) pr.drawPhase.textContent = "РЕШЁТКА " + ds.revealed + " / 10";
+          if (pi === 0 || info.isMe) {
+            if (info.isMe) playTone(info.pos <= 3 ? 880 : 660, 0.14, "triangle", 0.07, info.pos <= 3 ? 1120 : 780, "ui");
+            else if (pi === 0) playTone(440 + idx * 24, 0.045, "triangle", 0.032, 0, "ui");
+          }
+        }
+      }
+      if (introTimer >= 4.45 && !ds.verdict) {
+        ds.verdict = true;
+        if (pr.drawPhase) pr.drawPhase.textContent = "ВОЗВРАТ К БОЛИДУ";
+        var myInfo = null;
+        for (var mi = 0; mi < pr.drawData.length; mi++) {
+          if (pr.drawData[mi].isMe) { myInfo = pr.drawData[mi]; break; }
+        }
+        if (myInfo && pr.drawVerdict) {
+          var vpTxt = myInfo.pos === 1
+            ? "🏆 ПОУЛ-ПОЗИЦИЯ P1! СТАРТ ВО ГЛАВЕ ПЕЛОТОНА"
+            : (myInfo.pos <= 3
+              ? ("⚡ ПЕРВЫЙ РЯД · P" + myInfo.pos + "! БОРЬБА ЗА ПОДИУМ")
+              : (myInfo.pos <= 7
+                ? ("🔥 СЕРЕДИНА РЕШЁТКИ · P" + myInfo.pos + "! ГОТОВЬ АТАКУ")
+                : ("💥 СТАРТ ИЗ ГЛУБИНЫ · P" + myInfo.pos + "! ВРЕМЯ ПРОРЫВА!")));
+          pr.drawVerdict.textContent = vpTxt;
+          pr.drawVerdict.classList.add("visible");
+        }
+      }
+      if (introTimer >= 5.55 && !ds.faded) {
+        ds.faded = true;
+        if (pr.drawPhase) pr.drawPhase.textContent = "ОБЛЁТ БОЛИДА";
+        pr.drawBoard.classList.add("fading");
+      }
+    }
+  }
+
   var _hud = { t: "", w: "", c: "", p: "", l: "", tm: "", d: "", sp: -1, gr: "", ep: -1, tl: "", tp: -1, hp: -1, sl: -1, lb: "" };
 
   function startRace() {
@@ -9393,14 +9742,17 @@
     spectateBanner.classList.remove("visible");
     if (pRaceUi[0] && pRaceUi[0].introBanner) {
       if (pRaceUi[0].introTitle) pRaceUi[0].introTitle.textContent = circNow.name + (twoP ? " · ИГРОК 1" : (" · " + getTeamName()));
-      if (pRaceUi[0].introSub) pRaceUi[0].introSub.textContent = (twoP ? getTeamName() : "С ОРБИТЫ К ТРАССЕ") + " · ПОЗИЦИЯ P" + (pGrid + 1) + " / 10";
+      if (pRaceUi[0].introSub) pRaceUi[0].introSub.textContent = "ВЫЛЕТ С ОРБИТЫ · ИДЁТ ЖЕРЕБЬЁВКА...";
       pRaceUi[0].introBanner.classList.add("visible");
     }
     if (twoP && pRaceUi[1] && pRaceUi[1].introBanner) {
       if (pRaceUi[1].introTitle) pRaceUi[1].introTitle.textContent = circNow.name + " · ИГРОК 2";
-      if (pRaceUi[1].introSub) pRaceUi[1].introSub.textContent = getP2TeamName() + " · ПОЗИЦИЯ P" + (gridSlots[1] + 1) + " / 10";
+      if (pRaceUi[1].introSub) pRaceUi[1].introSub.textContent = "ВЫЛЕТ С ОРБИТЫ · ИДЁТ ЖЕРЕБЬЁВКА...";
       pRaceUi[1].introBanner.classList.add("visible");
     }
+    buildGridDrawForPane(pRaceUi[0], playerCar, circNow.name, twoP);
+    if (twoP && player2Car) buildGridDrawForPane(pRaceUi[1], player2Car, circNow.name, true);
+    else if (pRaceUi[1] && pRaceUi[1].drawBoard) pRaceUi[1].drawBoard.classList.remove("visible");
     sendPadTelemetry(true);
     crowdBoostTimer = 5.0;
     _hud.lb = "";
@@ -10526,23 +10878,32 @@
 
     if (state === "intro") {
       introTimer += dt;
+      updateGridDrawAnim();
       if (pRaceUi[0] && pRaceUi[0].introSub) {
+        var meRev0 = pRaceUi[0].drawState && pRaceUi[0].drawState.meRevealed;
         if (career.twoPlayer) {
-          pRaceUi[0].introSub.textContent = introTimer < 1.55
-            ? ("С ОРБИТЫ НА ТРАССУ · " + getTeamName())
-            : (introTimer < 3.10 ? ("ОБЗОР РЕШЁТКИ · P1 #" + playerCar.lastRank + " / 10") : "ФОКУС НА БОЛИДЕ P1 · ПРИГОТОВИТЬСЯ!");
-        } else if (introTimer < 1.55) {
-          pRaceUi[0].introSub.textContent = "С ОРБИТЫ НА ТРАССУ · " + getTeamName();
-        } else if (introTimer < 3.10) {
-          pRaceUi[0].introSub.textContent = "ОБЗОР РЕШЁТКИ · 10 БОЛИДОВ · ТЫ P" + playerCar.lastRank;
+          pRaceUi[0].introSub.textContent = introTimer < 1.85
+            ? ("ВЫЛЕТ С ОРБИТЫ · ТАСОВКА КОЛОДЫ · " + getTeamName())
+            : (introTimer < 4.45
+              ? (meRev0 ? ("ПРОЛЁТ ВСЕХ 10 БОЛИДОВ · P1 #" + playerCar.lastRank) : "ПРОЛЁТ ВСЕХ 10 БОЛИДОВ · P1 → P10")
+              : (introTimer < 5.55 ? ("ВОЗВРАТ К БОЛИДУ P1 · #" + playerCar.lastRank) : "ОБЛЁТ БОЛИДА P1 · К СТАРТУ!"));
+        } else if (introTimer < 1.85) {
+          pRaceUi[0].introSub.textContent = "ВЫЛЕТ С ОРБИТЫ · ТАСОВКА КОЛОДЫ · " + getTeamName();
+        } else if (introTimer < 4.45) {
+          pRaceUi[0].introSub.textContent = meRev0 ? ("ПРОЛЁТ ВСЕХ 10 БОЛИДОВ · ТЫ P" + playerCar.lastRank) : "ПРОЛЁТ ВСЕХ 10 БОЛИДОВ · P1 → P10";
+        } else if (introTimer < 5.55) {
+          pRaceUi[0].introSub.textContent = "ВОЗВРАТ К ТВОЕМУ БОЛИДУ · P" + playerCar.lastRank + " / 10";
         } else {
-          pRaceUi[0].introSub.textContent = "ФОКУС НА БОЛИДЕ · ПРИГОТОВИТЬСЯ К СТАРТУ!";
+          pRaceUi[0].introSub.textContent = "ОБЛЁТ БОЛИДА · ПРИГОТОВИТЬСЯ К СТАРТУ!";
         }
       }
       if (career.twoPlayer && pRaceUi[1] && pRaceUi[1].introSub) {
-        pRaceUi[1].introSub.textContent = introTimer < 1.55
-          ? ("С ОРБИТЫ НА ТРАССУ · " + getP2TeamName())
-          : (introTimer < 3.10 ? ("ОБЗОР РЕШЁТКИ · P2 #" + (player2Car ? player2Car.lastRank : "-") + " / 10") : "ФОКУС НА БОЛИДЕ P2 · ПРИГОТОВИТЬСЯ!");
+        var meRev1 = pRaceUi[1].drawState && pRaceUi[1].drawState.meRevealed;
+        pRaceUi[1].introSub.textContent = introTimer < 1.85
+          ? ("ВЫЛЕТ С ОРБИТЫ · ТАСОВКА КОЛОДЫ · " + getP2TeamName())
+          : (introTimer < 4.45
+            ? (meRev1 ? ("ПРОЛЁТ ВСЕХ 10 БОЛИДОВ · P2 #" + (player2Car ? player2Car.lastRank : "-")) : "ПРОЛЁТ ВСЕХ 10 БОЛИДОВ · P1 → P10")
+            : (introTimer < 5.55 ? ("ВОЗВРАТ К БОЛИДУ P2 · #" + (player2Car ? player2Car.lastRank : "-")) : "ОБЛЁТ БОЛИДА P2 · К СТАРТУ!"));
       }
       if (introTimer >= INTRO_DUR) {
         state = "countdown";
@@ -10551,6 +10912,7 @@
           var prI = pRaceUi[ii];
           if (!prI) continue;
           if (prI.introBanner) prI.introBanner.classList.remove("visible");
+          if (prI.drawBoard) { prI.drawBoard.classList.remove("visible"); prI.drawBoard.classList.remove("fading"); }
           if (prI.lightsBox) prI.lightsBox.classList.toggle("visible", ii === 0 || !!career.twoPlayer);
         }
         syncRaceHudVisibility(true);
@@ -11442,18 +11804,37 @@
       var setupIntroCam = function (targetCar, aspect) {
         var distCamI = [7.4, 5.8, 9.2][career.camMode];
         var htCamI = [3.25, 2.55, 3.85][career.camMode];
-        var g1Seg = track[FINISH_IDX - 4] || track[64];
+        var mTr = track.length;
+        var sampleSeg = function (fIdx) {
+          var cl = ((fIdx % mTr) + mTr) % mTr;
+          var i0 = Math.floor(cl), i1 = (i0 + 1) % mTr, fr = cl - i0;
+          var s0 = track[i0], s1 = track[i1];
+          return {
+            x: s0.x + (s1.x - s0.x) * fr,
+            z: s0.z + (s1.z - s0.z) * fr,
+            tx: s0.tx + (s1.tx - s0.tx) * fr,
+            tz: s0.tz + (s1.tz - s0.tz) * fr,
+            nx: s0.nx + (s1.nx - s0.nx) * fr,
+            nz: s0.nz + (s1.nz - s0.nz) * fr
+          };
+        };
         var orbE = [-130, 265, 145];
         var orbT = [215, 0, -20];
-        var headE = [g1Seg.x + g1Seg.nx * 8.5 - g1Seg.tx * 11, 4.4, g1Seg.z + g1Seg.nz * 8.5 - g1Seg.tz * 11];
-        var headT = [g1Seg.x, 0.85, g1Seg.z - 4];
-        var preAng = targetCar.heading - Math.PI * 0.78;
-        var plPreE = [targetCar.x + Math.sin(preAng) * 7.6, targetCar.y + 2.35, targetCar.z + Math.cos(preAng) * 7.6];
+        var headIdx = FINISH_IDX - 1;
+        var tailIdx = FINISH_IDX - 34;
+        var gHead = sampleSeg(headIdx);
+        var gHeadLook = sampleSeg(FINISH_IDX - 10);
+        var gTail = sampleSeg(tailIdx);
+        var headE = [gHead.x + gHead.nx * 7.6, 3.9, gHead.z + gHead.nz * 7.6];
+        var headT = [gHeadLook.x, 0.85, gHeadLook.z];
+        var tailE = [gTail.x - gTail.nx * 7.6, 3.9, gTail.z - gTail.nz * 7.6];
+        var preAng = targetCar.heading - Math.PI * 1.15;
+        var plPreE = [targetCar.x + Math.sin(preAng) * 6.8, targetCar.y + 2.2, targetCar.z + Math.cos(preAng) * 6.8];
         var chT = [targetCar.x - Math.sin(targetCar.heading) * 10.5, targetCar.y + 0.85, targetCar.z - Math.cos(targetCar.heading) * 10.5];
         var es = function (v) { var c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
         var narrowAdd = aspect && aspect < 1.1 ? 6 : 0;
-        if (introTimer < 1.55) {
-          var u1 = es(introTimer / 1.55);
+        if (introTimer < 1.85) {
+          var u1 = es(introTimer / 1.85);
           _eyeArr[0] = orbE[0] + (headE[0] - orbE[0]) * u1;
           _eyeArr[1] = orbE[1] + (headE[1] - orbE[1]) * u1;
           _eyeArr[2] = orbE[2] + (headE[2] - orbE[2]) * u1;
@@ -11461,26 +11842,42 @@
           _tgtArr[1] = orbT[1] + (headT[1] - orbT[1]) * u1;
           _tgtArr[2] = orbT[2] + (headT[2] - orbT[2]) * u1;
           return 64 - 8 * u1 + narrowAdd;
-        } else if (introTimer < 3.10) {
-          var u2 = es((introTimer - 1.55) / 1.55);
-          _eyeArr[0] = headE[0] + (plPreE[0] - headE[0]) * u2;
-          _eyeArr[1] = headE[1] + (plPreE[1] - headE[1]) * u2;
-          _eyeArr[2] = headE[2] + (plPreE[2] - headE[2]) * u2;
-          _tgtArr[0] = headT[0] + (targetCar.x - headT[0]) * u2;
-          _tgtArr[1] = headT[1] + (targetCar.y + 0.85 - headT[1]) * u2;
-          _tgtArr[2] = headT[2] + (targetCar.z - headT[2]) * u2;
-          return 56 - 4 * u2 + narrowAdd;
-        } else {
-          var u3 = es((introTimer - 3.10) / 1.55);
-          var sweepA = targetCar.heading - Math.PI * 0.78 * (1 - u3);
-          var radS = 7.6 + (distCamI - 7.6) * u3;
-          _eyeArr[0] = targetCar.x + Math.sin(sweepA) * radS;
-          _eyeArr[1] = targetCar.y + 2.35 + (htCamI - 2.35) * u3;
-          _eyeArr[2] = targetCar.z + Math.cos(sweepA) * radS;
-          _tgtArr[0] = targetCar.x + (chT[0] - targetCar.x) * u3;
+        } else if (introTimer < 4.45) {
+          var u2 = es((introTimer - 1.85) / 2.60);
+          var fIdx = headIdx + (tailIdx - headIdx) * u2;
+          var sp = sampleSeg(fIdx);
+          var latFly = 7.6 * Math.cos(u2 * Math.PI);
+          _eyeArr[0] = sp.x + sp.nx * latFly;
+          _eyeArr[1] = 3.9 - 0.85 * Math.sin(u2 * Math.PI);
+          _eyeArr[2] = sp.z + sp.nz * latFly;
+          var tPt = sampleSeg(Math.max(FINISH_IDX - 35, fIdx - 9));
+          var focusMix = u2 > 0.82 ? es((u2 - 0.82) / 0.18) : 0;
+          _tgtArr[0] = tPt.x + (targetCar.x - tPt.x) * focusMix;
+          _tgtArr[1] = 0.85 + (targetCar.y + 0.85 - 0.85) * focusMix;
+          _tgtArr[2] = tPt.z + (targetCar.z - tPt.z) * focusMix;
+          return 56 - 2 * Math.sin(u2 * Math.PI) + narrowAdd;
+        } else if (introTimer < 5.55) {
+          var u3 = es((introTimer - 4.45) / 1.10);
+          var arcH = Math.sin(u3 * Math.PI) * 3.0;
+          var arcLat = Math.sin(u3 * Math.PI) * 4.2;
+          _eyeArr[0] = tailE[0] + (plPreE[0] - tailE[0]) * u3 + targetCar.nx * arcLat;
+          _eyeArr[1] = tailE[1] + (plPreE[1] - tailE[1]) * u3 + arcH;
+          _eyeArr[2] = tailE[2] + (plPreE[2] - tailE[2]) * u3 + targetCar.nz * arcLat;
+          _tgtArr[0] = targetCar.x;
           _tgtArr[1] = targetCar.y + 0.85;
-          _tgtArr[2] = targetCar.z + (chT[2] - targetCar.z) * u3;
-          return 52 + 8 * u3 + narrowAdd;
+          _tgtArr[2] = targetCar.z;
+          return 56 - 4 * u3 + narrowAdd;
+        } else {
+          var u4 = es((introTimer - 5.55) / (INTRO_DUR - 5.55));
+          var sweepA = targetCar.heading - Math.PI * 1.15 * (1 - u4);
+          var radS = 6.8 + (distCamI - 6.8) * u4;
+          _eyeArr[0] = targetCar.x + Math.sin(sweepA) * radS;
+          _eyeArr[1] = targetCar.y + 2.2 + (htCamI - 2.2) * u4;
+          _eyeArr[2] = targetCar.z + Math.cos(sweepA) * radS;
+          _tgtArr[0] = targetCar.x + (chT[0] - targetCar.x) * u4;
+          _tgtArr[1] = targetCar.y + 0.85;
+          _tgtArr[2] = targetCar.z + (chT[2] - targetCar.z) * u4;
+          return 52 + 8 * u4 + narrowAdd;
         }
       };
 
