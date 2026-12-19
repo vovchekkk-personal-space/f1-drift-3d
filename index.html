@@ -2969,8 +2969,9 @@
   var _pitSlotCar = [null, null, null, null, null, null, null, null, null, null];
   var _paneStageSize = [{ w: 1280, h: 720 }, { w: 1280, h: 720 }];
   var _sharedLb = [];
+  var _sharedLbCnt = 10;
   for (var _slbi = 0; _slbi < 10; _slbi++) {
-    _sharedLb.push({ car: null, hex: "", name: "", prTxt: "", lapTxt: "" });
+    _sharedLb.push({ car: null, rankStr: "", hex: "", name: "", prTxt: "", lapTxt: "" });
   }
 
   var raceHud = document.getElementById("raceHud");
@@ -7114,7 +7115,8 @@
         var rowEl = document.createElement("div");
         rowEl.className = "board-row";
         var leftSpan = document.createElement("span");
-        var rankTxt = document.createTextNode((rbi + 1) + ". ");
+        var rStr = (rbi + 1) + ". ";
+        var rankTxt = document.createTextNode(rStr);
         var swEl = document.createElement("i");
         swEl.className = "swatch";
         var nmNode = document.createTextNode("");
@@ -7130,7 +7132,7 @@
         rowEl.appendChild(leftSpan);
         rowEl.appendChild(lapEl);
         lbEl.appendChild(rowEl);
-        lbSlots.push({ row: rowEl, swatch: swEl, nameNode: nmNode, prSmall: prSmall, lapEl: lapEl, me: false, hex: "", name: "", prTxt: "", lapTxt: "", shown: true });
+        lbSlots.push({ row: rowEl, rankNode: rankTxt, rankStr: rStr, swatch: swEl, nameNode: nmNode, prSmall: prSmall, lapEl: lapEl, me: false, hex: "", name: "", prTxt: "", lapTxt: "", shown: true });
       }
     }
     return {
@@ -8759,7 +8761,9 @@
     crowdBoostTimer = 5.0;
     _hud.lb = "";
     updateWeatherUI();
-    updateHUD();
+    var initSorted = sortCarsInPlace();
+    for (var isri = 0; isri < initSorted.length; isri++) initSorted[isri].lastRank = isri + 1;
+    updateHUD(initSorted, playerCar ? playerCar.lastRank : 1);
   }
 
   function updateWeatherUI() {
@@ -10092,7 +10096,7 @@
       hc.lbInit = true;
       var slots = pr.lbSlots;
       if (slots && slots.length) {
-        var cnt = Math.min(slots.length, sorted.length);
+        var cnt = Math.min(slots.length, _sharedLbCnt);
         for (var i = 0; i < slots.length; i++) {
           var sl = slots[i];
           if (i >= cnt) {
@@ -10103,6 +10107,7 @@
           var sd = _sharedLb[i];
           var isMe = (sd.car === car);
           if (sl.me !== isMe) { sl.me = isMe; sl.row.classList.toggle("me", isMe); }
+          if (sl.rankStr !== sd.rankStr) { sl.rankStr = sd.rankStr; sl.rankNode.nodeValue = sd.rankStr; }
           if (sl.hex !== sd.hex) { sl.hex = sd.hex; sl.swatch.style.background = sd.hex; }
           if (sl.name !== sd.name) { sl.name = sd.name; sl.nameNode.nodeValue = sd.name; }
           if (sl.prTxt !== sd.prTxt) { sl.prTxt = sd.prTxt; sl.prSmall.textContent = sd.prTxt; }
@@ -10146,12 +10151,31 @@
     }
   }
 
-  function bakeSharedHudSnapshot(sorted) {
+  function bakeSharedHudSnapshot(sorted, twoPOnly) {
+    if (twoPOnly && playerCar && player2Car) {
+      var p1 = playerCar, p2 = player2Car;
+      var p1Ahead = (p1.finished && p2.finished) ? (p1.finishTime <= p2.finishTime) : (p1.finished ? true : (p2.finished ? false : p1.progress >= p2.progress));
+      var pOrder = p1Ahead ? [p1, p2] : [p2, p1];
+      _sharedLbCnt = 2;
+      for (var k = 0; k < 2; k++) {
+        var cr2 = pOrder[k];
+        var s2 = _sharedLb[k];
+        s2.car = cr2;
+        s2.rankStr = (cr2.lastRank || (k + 1)) + ". ";
+        s2.hex = cr2.livery.hex;
+        s2.name = cr2.name;
+        s2.prTxt = "PR " + (cr2.pr || 100);
+        s2.lapTxt = "Кр " + Math.max(1, Math.min(TOTAL_LAPS, cr2.lap));
+      }
+      return;
+    }
     var cnt = Math.min(_sharedLb.length, sorted.length);
+    _sharedLbCnt = cnt;
     for (var i = 0; i < cnt; i++) {
       var cr = sorted[i];
       var s = _sharedLb[i];
       s.car = cr;
+      s.rankStr = (i + 1) + ". ";
       s.hex = cr.livery.hex;
       s.name = cr.name;
       s.prTxt = "PR " + (cr.pr || 100);
@@ -10170,15 +10194,16 @@
   }
 
   function updateHUD(sortedArg, rankArg) {
-    var sorted = sortedArg || sortCarsInPlace();
+    var twoPLite = !!(career.twoPlayer && player2Car);
+    var sorted = sortedArg || (twoPLite ? allCars : sortCarsInPlace());
     var tmTxt = formatTime(raceTime);
-    var slowInt = (career.twoPlayer && player2Car) ? 0.08 : 0.05;
+    var slowInt = twoPLite ? 0.08 : 0.05;
     var doSlowHud = _hudUiAccum >= slowInt || (pRaceUi[0] && !pRaceUi[0].cache.lbInit);
     if (_hudUiAccum >= slowInt) _hudUiAccum = 0;
-    if (doSlowHud) bakeSharedHudSnapshot(sorted);
-    updatePlayerRaceHUD(0, playerCar, sorted, tmTxt, doSlowHud, rankArg);
-    if (career.twoPlayer && player2Car) {
-      updatePlayerRaceHUD(1, player2Car, sorted, tmTxt, doSlowHud, 0);
+    if (doSlowHud) bakeSharedHudSnapshot(sorted, twoPLite);
+    updatePlayerRaceHUD(0, playerCar, sorted, tmTxt, doSlowHud, rankArg || (playerCar ? playerCar.lastRank : 0));
+    if (twoPLite) {
+      updatePlayerRaceHUD(1, player2Car, sorted, tmTxt, doSlowHud, player2Car.lastRank || 0);
     }
   }
 
@@ -10188,7 +10213,8 @@
     var cvs = pr && pr.minimap ? pr.minimap : minimap;
     if (!ctx || !cvs) return;
     ctx.clearRect(0, 0, cvs.width, cvs.height);
-    ctx.drawImage(_miniShared, 0, 0);
+    var twoPLite = !!(career.twoPlayer && player2Car);
+    ctx.drawImage(twoPLite ? _miniBg : _miniShared, 0, 0);
     for (var pi = 0; pi < 2; pi++) {
       var pc = pi === 0 ? playerCar : player2Car;
       if (!pc) continue;
@@ -10208,7 +10234,7 @@
   }
 
   function drawMinimap() {
-    if (allCars.length) bakeSharedHudSnapshot(allCars);
+    if (allCars.length) bakeSharedHudSnapshot(allCars, !!(career.twoPlayer && player2Car));
     drawMinimapForPane(0, playerCar);
   }
 
