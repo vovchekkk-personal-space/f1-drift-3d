@@ -542,27 +542,6 @@
     cursor: pointer;
     z-index: 30;
   }
-  .micro-reset-btn {
-    position: absolute;
-    top: 16px;
-    right: 20px;
-    padding: 5px 10px;
-    border-radius: 9px;
-    background: rgba(127, 29, 29, 0.72);
-    border: 1px solid rgba(248, 113, 113, 0.55);
-    color: #fecaca;
-    font-size: 11px;
-    font-weight: 800;
-    cursor: pointer;
-    pointer-events: auto;
-    z-index: 35;
-    opacity: 0.86;
-  }
-  .micro-reset-btn:hover {
-    opacity: 1;
-    background: rgba(185, 28, 28, 0.92);
-    color: #fff;
-  }
   .hint {
     position: absolute;
     bottom: 1.2vh;
@@ -2070,7 +2049,6 @@
         <p id="mPreviewDesc">Сложность ★☆☆☆☆ · Кругов: 3</p>
       </div>
     </div>
-    <button class="micro-reset-btn" id="resetTokyoBtn" type="button">✕ Сброс Кибер-Токио (6)</button>
   </div>
 
   <div class="screen garage-screen" id="garageScreen">
@@ -3329,7 +3307,6 @@
   var introSub = document.getElementById("introSub");
   var lightsBox = document.getElementById("lightsBox");
   var musicBtn = document.getElementById("musicBtn");
-  var resetTokyoBtn = document.getElementById("resetTokyoBtn");
 
   var mainScreen = document.getElementById("mainScreen");
   var garageScreen = document.getElementById("garageScreen");
@@ -9000,30 +8977,6 @@
     playTone(520, 0.14, "triangle", 0.08, 340);
   }
 
-  function resetCyberTokyoPurchase() {
-    var tokyoIdx = -1;
-    for (var ci = 0; ci < CIRCUITS.length; ci++) {
-      if (CIRCUITS[ci].id === "tokyo") { tokyoIdx = ci; break; }
-    }
-    if (tokyoIdx < 0) return;
-    career.ownedTracks = career.ownedTracks.filter(function (x) { return x !== tokyoIdx; });
-    if (career.trackIdx === tokyoIdx) career.trackIdx = 0;
-    if (career.unlockedTrack >= tokyoIdx) career.unlockedTrack = Math.max(0, tokyoIdx - 1);
-    if (garageTrackCursor === tokyoIdx) garageTrackCursor = career.trackIdx;
-    saveCareer();
-    if (uiScreen === "main" || uiScreen === "garage") {
-      refreshMainUI();
-      applyMenuWorldPreview(mainWorldCursor);
-    }
-    if (resetTokyoBtn) {
-      resetTokyoBtn.textContent = "✓ Кибер-Токио сброшен";
-      setTimeout(function () {
-        if (resetTokyoBtn) resetTokyoBtn.textContent = "✕ Сброс Кибер-Токио (6)";
-      }, 1400);
-    }
-    playTone(380, 0.1, "triangle", 0.07, 260, "ui");
-  }
-
   function openResetPin() {
     resetPinOpen = true;
     resetPinVal = "";
@@ -11878,7 +11831,6 @@
   podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; pStates[0].garageRow = 2; showScreen("garage"); renderGarageUI(0); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
-  if (resetTokyoBtn) resetTokyoBtn.addEventListener("click", function () { ensureAudio(); resetCyberTokyoPurchase(); });
   if (btnTwoPlayer) btnTwoPlayer.addEventListener("click", function () { ensureAudio(); toggleTwoPlayerMode(); });
   if (qrBtnBack) qrBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
 
@@ -11908,9 +11860,6 @@
 
     if (uiScreen === "main" || uiScreen === "garage") {
       var twoPMain = !!(career.twoPlayer && padConnected);
-      if (key === "6" || code === 54 || code === 102) {
-        e.preventDefault(); ensureAudio(); resetCyberTokyoPurchase(); return;
-      }
       if (key === "8" || code === 56 || code === 104) {
         e.preventDefault(); ensureAudio(); toggleTwoPlayerMode(); return;
       }
