@@ -1386,13 +1386,74 @@
   body.two-player.in-race-2p .board {
     display: none;
   }
+  body.two-player.split-v #pauseScreen,
+  body.two-player.split-v #settingsScreen {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: auto;
+    width: 50vw;
+    height: 100vh;
+    padding: 0;
+    overflow: hidden;
+  }
+  body.two-player.split-h #pauseScreen,
+  body.two-player.split-h #settingsScreen {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: auto;
+    width: 100vw;
+    height: 50vh;
+    padding: 0;
+    overflow: hidden;
+  }
+  body.two-player.split-v #pauseScreen > .modal-card,
+  body.two-player.split-v #settingsScreen > .modal-card {
+    transform: scale(0.78);
+    transform-origin: center center;
+  }
+  body.two-player.split-v #settingsScreen > .settings-card {
+    width: min(760px, 118%);
+  }
+  body.two-player.split-v #pauseScreen > .modal-card {
+    width: min(540px, 110%);
+  }
+  body.two-player.split-h #pauseScreen > .modal-card,
+  body.two-player.split-h #settingsScreen > .modal-card {
+    transform: scale(0.73);
+    transform-origin: center center;
+  }
+  body.two-player.split-h #settingsScreen > .settings-card {
+    width: min(1140px, 126%);
+    padding: 12px 22px;
+    gap: 6px;
+  }
+  body.two-player.split-h #settingsScreen .settings-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+  }
+  body.two-player.split-h #settingsScreen .settings-col-title {
+    grid-column: 1 / -1;
+  }
   @media (min-width: 1760px) {
     body.two-player.split-v .main-screen .pane-stage,
     body.two-player.split-v .garage-screen .pane-stage,
-    body.two-player.in-race-2p.split-v .race-stage {
+    body.two-player.in-race-2p.split-v .race-stage,
+    body.two-player.split-v #pauseScreen > .modal-card,
+    body.two-player.split-v #settingsScreen > .modal-card {
       width: 100%;
       height: 100%;
       transform: none;
+    }
+    body.two-player.split-v #settingsScreen > .settings-card {
+      width: min(760px, 92%);
+      height: auto;
+    }
+    body.two-player.split-v #pauseScreen > .modal-card {
+      width: min(540px, 92%);
+      height: auto;
     }
     body.two-player.split-v .main-col {
       width: min(560px, 64%);
@@ -1405,10 +1466,20 @@
   @media (min-height: 920px) {
     body.two-player.split-h .main-screen .pane-stage,
     body.two-player.split-h .garage-screen .pane-stage,
-    body.two-player.in-race-2p.split-h .race-stage {
+    body.two-player.in-race-2p.split-h .race-stage,
+    body.two-player.split-h #pauseScreen > .modal-card,
+    body.two-player.split-h #settingsScreen > .modal-card {
       width: 100%;
       height: 100%;
       transform: none;
+    }
+    body.two-player.split-h #settingsScreen > .settings-card {
+      width: min(1140px, 94%);
+      height: auto;
+    }
+    body.two-player.split-h #pauseScreen > .modal-card {
+      width: min(540px, 92%);
+      height: auto;
     }
   }
   body.hide-all-ui .race-ui-pane {
@@ -7427,7 +7498,8 @@
   function syncPaneStageSize() {
     var winW = window.innerWidth || 1280;
     var winH = window.innerHeight || 720;
-    var twoPRace = !!(career.twoPlayer && padConnected && uiScreen === "race");
+    var inRaceView = (uiScreen === "race" || ((uiScreen === "pause" || (uiScreen === "settings" && returnFromSettings === "pause")) && !!player2Car));
+    var twoPRace = !!(career.twoPlayer && padConnected && inRaceView);
     if (!twoPRace) {
       _paneStageSize[0].w = winW;
       _paneStageSize[0].h = winH;
@@ -7447,13 +7519,15 @@
   function updateSplitBodyClasses() {
     var active2P = !!(career.twoPlayer && padConnected);
     var inHub = (uiScreen === "main" || uiScreen === "garage");
+    var inHubSettings = (uiScreen === "settings" && returnFromSettings !== "pause");
+    var inRaceModal = (uiScreen === "pause" || (uiScreen === "settings" && returnFromSettings === "pause"));
     document.body.classList.toggle("two-player", active2P);
     document.body.classList.toggle("split-v", career.splitLayout !== "h");
     document.body.classList.toggle("split-h", career.splitLayout === "h");
-    document.body.classList.toggle("in-menu-2p", active2P && inHub);
-    document.body.classList.toggle("in-race-2p", active2P && uiScreen === "race");
+    document.body.classList.toggle("in-menu-2p", active2P && (inHub || inHubSettings));
+    document.body.classList.toggle("in-race-2p", active2P && (uiScreen === "race" || (inRaceModal && !!player2Car)));
     var sd = document.getElementById("splitDivider");
-    if (sd) sd.style.display = (active2P && (uiScreen === "race" || inHub)) ? "block" : "none";
+    if (sd) sd.style.display = (active2P && (uiScreen === "race" || inHub || uiScreen === "pause" || uiScreen === "settings")) ? "block" : "none";
     syncPaneStageSize();
   }
 
@@ -7967,12 +8041,16 @@
     skyDirty = true;
     var twoP = !!(career.twoPlayer && padConnected);
     if (scr === "main") {
+      returnFromSettings = "main";
       pStates[0].screen = "main";
       if (!twoP) pStates[1].screen = "main";
       mainWorldCursor = career.trackIdx;
       applyMenuWorldPreview(career.trackIdx);
     } else if (scr === "garage") {
+      returnFromSettings = "main";
       pStates[0].screen = "garage";
+    } else if (scr === "race") {
+      returnFromSettings = "main";
     }
     if (scr !== "race") {
       silenceRaceAudio();
@@ -7998,6 +8076,12 @@
     }
     if (scr === "main" || scr === "garage") {
       syncHubVisibility();
+    } else if (twoP && scr === "settings" && returnFromSettings !== "pause") {
+      if (mainScreen) mainScreen.classList.toggle("active", pStates[0].screen === "main");
+      if (garageScreen) garageScreen.classList.toggle("active", pStates[0].screen === "garage");
+      if (p2MainScreen) p2MainScreen.classList.toggle("active", pStates[1].screen === "main");
+      if (p2GarageScreen) p2GarageScreen.classList.toggle("active", pStates[1].screen === "garage");
+      updateSplitBodyClasses();
     } else {
       if (mainScreen) mainScreen.classList.remove("active");
       if (garageScreen) garageScreen.classList.remove("active");
@@ -8010,7 +8094,8 @@
     podiumScreen.classList.toggle("active", scr === "podium");
     if (qrScreen) qrScreen.classList.toggle("active", scr === "qr");
     var inRace = (scr === "race");
-    var showHud = inRace && state !== "intro";
+    var keepRaceHud = inRace || (twoP && !!player2Car && (scr === "pause" || (scr === "settings" && returnFromSettings === "pause")));
+    var showHud = keepRaceHud && state !== "intro";
     syncRaceHudVisibility(showHud);
     hintBar.innerHTML = inRace
       ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Назад</span><span><b>OK / 1</b> ТУРБО</span><span><b>3 / 0 / C</b> Обзор назад (удерж.)</span><span><b>Пит #' + (getPlayerPitSlot() + 1) + '</b> Справа</span><span><b>7</b> UI · <b>Назад</b> Пауза</span>'
@@ -11303,8 +11388,9 @@
         }
 
         var twoPRnd = !!(career.twoPlayer && padConnected);
-        var isSplitRender = !!(twoPRnd && player2Car && uiScreen === "race");
-        var isSplitMenu = !!(twoPRnd && (uiScreen === "main" || uiScreen === "garage"));
+        var isRaceModalRnd = (uiScreen === "pause" || (uiScreen === "settings" && returnFromSettings === "pause"));
+        var isSplitRender = !!(twoPRnd && player2Car && (uiScreen === "race" || isRaceModalRnd));
+        var isSplitMenu = !!(twoPRnd && (uiScreen === "main" || uiScreen === "garage" || (uiScreen === "settings" && returnFromSettings !== "pause")));
         var hideAllNow = document.body.classList.contains("hide-all-ui");
         if (pRaceUi[0] && pRaceUi[0].lookBackPill) pRaceUi[0].lookBackPill.classList.toggle("visible", uiScreen === "race" && !!keys.lookBack && !hideAllNow);
         if (pRaceUi[1] && pRaceUi[1].lookBackPill) pRaceUi[1].lookBackPill.classList.toggle("visible", isSplitRender && !!keys2.lookBack && !hideAllNow);
