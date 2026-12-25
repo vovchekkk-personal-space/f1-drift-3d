@@ -2819,10 +2819,9 @@
     var sendTopic = isHost ? topicH2C : topicC2H;
     var recvTopic = isHost ? topicC2H : topicH2C;
     var brokers = [
-      { url: "wss://public.cloud.shiftr.io", user: "public", pass: "public" },
-      { url: "wss://broker.emqx.io:8084/mqtt" },
-      { url: "wss://broker.hivemq.com:8884/mqtt" },
-      { url: "wss://broker.freemqtt.com:8084/mqtt", user: "freemqtt", pass: "public" }
+      { url: "wss://broker.hivemq.com:8884/mqtt", prio: 4 },
+      { url: "wss://broker.emqx.io:8084/mqtt", prio: 3 },
+      { url: "wss://broker.freemqtt.com:8084/mqtt", user: "freemqtt", pass: "public", prio: 2 }
     ];
     var slots = [];
     var preferredSlot = null;
@@ -2918,6 +2917,14 @@
         ppngRetryAt = Date.now() + 4000;
       });
     };
+    var bestOpenSlot = function () {
+      var best = (preferredSlot && preferredSlot.open) ? preferredSlot : null;
+      for (var i = 0; i < slots.length; i++) {
+        var s = slots[i];
+        if (s.open && (!best || s.prio > best.prio)) best = s;
+      }
+      return best;
+    };
     var publishMqtt = function (obj) {
       var copy = obj;
       if (!copy._uid) {
@@ -2931,14 +2938,15 @@
       var tBytes = encStr(sendTopic);
       var pkt = buildMqtt(0x30, [tBytes, pBytes]);
       var isHighRate = (copy.t === "in" || copy.t === "tel");
-      if (isHighRate && preferredSlot && preferredSlot.open) {
-        preferredSlot.send(pkt);
+      var txSlot = isHighRate ? bestOpenSlot() : null;
+      if (txSlot) {
+        txSlot.send(pkt);
       } else {
         for (var si = 0; si < slots.length; si++) {
           if (slots[si].open) slots[si].send(pkt);
         }
       }
-      if (!dcOpen && (!anyMqttOpen() || !isHighRate)) {
+      if (!dcOpen && !anyMqttOpen()) {
         sendPpng(copy);
       }
     };
@@ -3043,6 +3051,13 @@
           pc.onicecandidate = function (ev) {
             if (ev.candidate) publishMqtt({ t: "ice", cand: ev.candidate });
           };
+          pc.oniceconnectionstatechange = function () {
+            if (pc && (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "closed")) {
+              dcOpen = false;
+              reportStatus();
+              publishMqtt({ t: "hello" });
+            }
+          };
           pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function () {
             remoteReady = true;
             flushPendingIce();
@@ -3111,9 +3126,11 @@
       var bPass = typeof bSpec === "object" && bSpec.pass ? bSpec.pass : "";
       var slot = {
         url: url,
+        prio: (typeof bSpec === "object" && bSpec.prio) ? bSpec.prio : 1,
         ws: null,
         open: false,
         openGuard: null,
+        pingSentAt: 0,
         rxBuf: new Uint8Array(0),
         send: function (bytes) {
           if (slot.ws && slot.ws.readyState === 1) slot.ws.send(bytes);
@@ -3157,7 +3174,10 @@
               slot.send(buildMqtt(0x30, [tB, pB]));
             }
             reportStatus();
+          } else if (pType === 13) {
+            slot.pingSentAt = 0;
           } else if (pType === 3 && payload.length >= 2) {
+            slot.pingSentAt = 0;
             var tLen = (payload[0] << 8) | payload[1];
             var msgOff = 2 + tLen + ((hdr & 6) ? 2 : 0);
             if (msgOff <= payload.length) {
@@ -3166,7 +3186,7 @@
               for (var bi = 0; bi < pBytes.length; bi++) bin += String.fromCharCode(pBytes[bi]);
               try {
                 var obj = JSON.parse(decodeURIComponent(escape(bin)));
-                if (!preferredSlot || !preferredSlot.open) preferredSlot = slot;
+                if (!preferredSlot || !preferredSlot.open || slot.prio > preferredSlot.prio) preferredSlot = slot;
                 handleIncoming(obj);
               } catch (e) {}
             }
@@ -3215,9 +3235,9 @@
     for (var bsi = 0; bsi < brokers.length; bsi++) spawnBrokerSlot(brokers[bsi], bsi);
 
     var pollPpng = function () {
-      if (closed || dcOpen || typeof fetch !== "function") return;
-      if (Date.now() < ppngRetryAt) {
-        setTimeout(pollPpng, 1500);
+      if (closed || typeof fetch !== "function") return;
+      if (dcOpen || anyMqttOpen() || Date.now() < ppngRetryAt) {
+        setTimeout(pollPpng, 1800);
         return;
       }
       ppngCtrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -3235,26 +3255,36 @@
           var obj = JSON.parse(txt);
           handleIncoming(obj);
         } catch (e) {}
-        if (!closed && !dcOpen) setTimeout(pollPpng, 30);
+        if (!closed) setTimeout(pollPpng, dcOpen ? 1800 : 30);
       }).catch(function () {
         clearTimeout(to);
-        if (closed || dcOpen) return;
-        setTimeout(pollPpng, 1500);
+        if (closed) return;
+        setTimeout(pollPpng, 1800);
       });
     };
-    setTimeout(pollPpng, 800);
+    setTimeout(pollPpng, 2000);
 
     pingTmr = setInterval(function () {
+      var nowT = Date.now();
       for (var pi = 0; pi < slots.length; pi++) {
-        if (slots[pi].open) slots[pi].send(new Uint8Array([0xC0, 0x00]));
+        var sl = slots[pi];
+        if (!sl.open) continue;
+        if (sl.pingSentAt && (nowT - sl.pingSentAt > 6500)) {
+          sl.open = false;
+          if (preferredSlot === sl) preferredSlot = null;
+          try { sl.ws.close(); } catch (e) {}
+          continue;
+        }
+        if (!sl.pingSentAt) sl.pingSentAt = nowT;
+        sl.send(new Uint8Array([0xC0, 0x00]));
       }
       if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
-    }, 10000);
+    }, 5000);
     if (isHost) {
       rtcRetryTmr = setInterval(function () {
         var st = pc ? pc.iceConnectionState : "none";
         var stalled = pc && (st === "new" || st === "checking") && (Date.now() - rtcStartedAt > 6500);
-        if (!closed && clientSeen && anyMqttOpen() && !dcOpen && (!pc || st === "failed" || st === "disconnected" || st === "closed" || stalled)) {
+        if (!closed && clientSeen && (anyMqttOpen() || ppngOpen) && !dcOpen && (!pc || st === "failed" || st === "disconnected" || st === "closed" || stalled)) {
           startWebRtcHost();
         }
       }, 4200);
@@ -3264,10 +3294,16 @@
     return {
       isP2P: function () { return dcOpen || !!bc; },
       isDirectRtc: function () { return dcOpen; },
+      getTier: function () { var s = bestOpenSlot(); return s ? s.prio : 0; },
       send: function (obj) {
-        if (dcOpen && dc && dc.readyState === "open") {
+        if (dcOpen && dc && dc.readyState === "open" && (dc.bufferedAmount || 0) < 4096) {
           try { dc.send(JSON.stringify(obj)); } catch (e) { publishMqtt(obj); }
         } else {
+          if (dcOpen && dc && (dc.bufferedAmount || 0) >= 4096) {
+            dcOpen = false;
+            try { dc.close(); } catch (e) {}
+            reportStatus();
+          }
           publishMqtt(obj);
         }
         if (bc) {
@@ -3282,7 +3318,7 @@
       sendInput: function (seqVal, maskVal, edgeKey) {
         var edIdx = edgeKey ? PAD_EDGE_LIST.indexOf(edgeKey) : 0;
         if (edIdx < 0) edIdx = 0;
-        if (dcOpen && dc && dc.readyState === "open") {
+        if (dcOpen && dc && dc.readyState === "open" && (dc.bufferedAmount || 0) < 4096) {
           try {
             var pkt = new Uint8Array(6);
             pkt[0] = 0x49;
@@ -3296,6 +3332,11 @@
             publishMqtt({ t: "in", s: seqVal, m: maskVal, ed: edgeKey || "" });
           }
         } else {
+          if (dcOpen && dc && (dc.bufferedAmount || 0) >= 4096) {
+            dcOpen = false;
+            try { dc.close(); } catch (e) {}
+            reportStatus();
+          }
           var mqttObj = { t: "in", s: seqVal, m: maskVal };
           if (edgeKey) mqttObj.ed = edgeKey;
           publishMqtt(mqttObj);
@@ -3400,7 +3441,8 @@
         if (retryTmr2) clearTimeout(retryTmr2);
         var releasedAny = (prevM & ~currentMask) !== 0;
         if (releasedAny) {
-          retryTmr1 = setTimeout(function () { sendMaskFrame(""); }, transport.isDirectRtc && transport.isDirectRtc() ? 18 : 38);
+          var rDelay = (transport.isDirectRtc && transport.isDirectRtc()) ? 18 : ((transport.getTier && transport.getTier() <= 1) ? 180 : 45);
+          retryTmr1 = setTimeout(function () { sendMaskFrame(""); }, rDelay);
         }
       }
     };
