@@ -2779,7 +2779,7 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
-  var BUILD_VER = "2p57";
+  var BUILD_VER = "2p58";
 
   function createNostrSigner() {
     try {
@@ -4313,7 +4313,17 @@
     return "НОВИЧОК";
   }
 
-  var FINISH_IDX = 68;
+  var FINISH_IDX = 42;
+  var PIT_SEG_START = 6, PIT_SEG_END = 56, PIT_APPROACH_SEG = 2;
+  var PARK_SEG_START = 44, PARK_SEG_END = 84;
+  function inSegSpan(s, lo, hi, m) {
+    var n = m || track.length || 1;
+    return ((s - lo + n) % n) <= ((hi - lo + n) % n);
+  }
+  function segDistFwd(a, b, m) {
+    var n = m || track.length || 1;
+    return (b - a + n) % n;
+  }
   var track = [];
   var trackLen = 0;
   var ROAD_HALF = 7.6;
@@ -4322,91 +4332,7 @@
   var activeExplosions = [];
   var flyingParts = [];
 
-  function generateProceduralPts(tierIdx, relaxScale) {
-    var rs = typeof relaxScale === "number" ? relaxScale : 1.0;
-    var pts = [[0, 260, 0], [0, 130, 0], [0, 0, 0], [0, -130, 0], [0, -250, 0], [0, -345, 0]];
-    var maxBank = 0.26 + Math.min(0.28, tierIdx * 0.025);
-    var sc = 0.67;
-    var rb = function (lo, hi) { return Math.round(lo + Math.random() * (hi - lo)); };
-    var pushPt = function (x, z, b) {
-      pts.push([Math.round(x), Math.round(z), Number(Math.min(maxBank, Math.max(0, b)).toFixed(2))]);
-    };
-
-    var topPat = Math.floor(Math.random() * 3);
-    if (topPat === 0) {
-      pushPt(0, -415, 0.04);
-      pushPt((175 + rb(-15, 25) * rs) * sc, -680 * sc, 0.09);
-      pushPt((255 + rb(-20, 20) * rs) * sc, -855 * sc, maxBank * 0.85);
-      pushPt((475 + rb(-25, 30) * rs) * sc, -865 * sc, maxBank * 0.9);
-      pushPt((560 + rb(-20, 25) * rs) * sc, -655 * sc, 0.08);
-      pushPt((785 + rb(-25, 30) * rs) * sc, -815 * sc, maxBank);
-      pushPt((975 + rb(-25, 35) * rs) * sc, -650 * sc, maxBank * 0.8);
-    } else if (topPat === 1) {
-      pushPt(18, -440, 0.05);
-      pushPt((185 + rb(-15, 25) * rs) * sc, -795 * sc, maxBank * 0.85);
-      pushPt((365 + rb(-20, 20) * rs) * sc, -640 * sc, 0.07);
-      pushPt((535 + rb(-20, 25) * rs) * sc, -655 * sc, 0.07);
-      pushPt((605 + rb(-20, 25) * rs) * sc, -855 * sc, maxBank * 0.95);
-      pushPt((815 + rb(-25, 30) * rs) * sc, -850 * sc, maxBank);
-      pushPt((985 + rb(-25, 35) * rs) * sc, -655 * sc, maxBank * 0.75);
-    } else {
-      pushPt(0, -425, 0.04);
-      pushPt((170 + rb(-15, 20) * rs) * sc, -760 * sc, maxBank * 0.8);
-      pushPt((335 + rb(-20, 20) * rs) * sc, -700 * sc, 0.06);
-      pushPt((425 + rb(-20, 25) * rs) * sc, -885 * sc, maxBank);
-      pushPt((645 + rb(-25, 30) * rs) * sc, -865 * sc, maxBank * 0.9);
-      pushPt((710 + rb(-20, 25) * rs) * sc, -645 * sc, 0.07);
-      pushPt((965 + rb(-25, 35) * rs) * sc, -650 * sc, maxBank * 0.85);
-    }
-
-    var curZ = Math.round(-495 * sc);
-    var curX = Math.round(955 * sc);
-    pushPt(curX + rb(-24, 18) * rs, curZ, 0.06);
-    var dir = -1;
-    var segBudget = 7 + Math.min(3, Math.floor(tierIdx / 4));
-    for (var k = 0; k < segBudget && curZ < Math.round(455 * sc); k++) {
-      var motif = Math.random();
-      if (motif < 0.30 && k < segBudget - 1) {
-        curZ += rb(84, 104);
-        curX = Math.max(260, Math.min(700, curX + dir * rb(28, 54) * rs));
-        pushPt(curX, curZ, 0.05);
-        curZ += rb(84, 104);
-        curX = Math.max(255, Math.min(700, curX + dir * rb(120, 168) * rs));
-        pushPt(curX, curZ, maxBank * 0.85);
-        dir = -dir;
-        k++;
-      } else {
-        curZ += rb(80, 100);
-        var swingX = dir * rb(96, 150) * rs;
-        var nextX = curX + swingX;
-        if (nextX > 700) { nextX = 700 - rb(20, 55); dir = -1; }
-        else if (nextX < 255) { nextX = 255 + rb(20, 55); dir = 1; }
-        else { dir = -dir; }
-        curX = nextX;
-        var bankedZone = (k % 3 === 1);
-        pushPt(curX, curZ, bankedZone ? maxBank * (0.72 + Math.random() * 0.28) : 0.05 + Math.random() * 0.07);
-      }
-    }
-
-    var botPat = Math.floor(Math.random() * 2);
-    if (botPat === 0) {
-      pushPt((845 + rb(-35, 35) * rs) * sc, 705 * sc, maxBank * 0.85);
-      pushPt((675 + rb(-25, 25) * rs) * sc, 855 * sc, maxBank * 0.9);
-      pushPt((520 + rb(-25, 25) * rs) * sc, 655 * sc, 0.07);
-      pushPt((345 + rb(-25, 25) * rs) * sc, 845 * sc, maxBank * 0.75);
-      pushPt((195 + rb(-20, 20) * rs) * sc, 690 * sc, 0.08);
-      pushPt((115 + rb(-10, 15) * rs) * sc, 545 * sc, 0.05);
-    } else {
-      pushPt((835 + rb(-35, 35) * rs) * sc, 730 * sc, maxBank * 0.85);
-      pushPt((645 + rb(-25, 25) * rs) * sc, 675 * sc, 0.07);
-      pushPt((515 + rb(-25, 25) * rs) * sc, 865 * sc, maxBank);
-      pushPt((305 + rb(-25, 25) * rs) * sc, 825 * sc, maxBank * 0.8);
-      pushPt((220 + rb(-20, 20) * rs) * sc, 610 * sc, 0.07);
-      pushPt((110 + rb(-10, 15) * rs) * sc, 535 * sc, 0.05);
-    }
-    pts.push([0, 385, 0]);
-    return pts;
-  }
+  var _lastTopoName = "";
 
   function segsCross2D(ax, az, bx, bz, cx, cz, dx, dz) {
     var d1 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx);
@@ -4416,36 +4342,451 @@
     return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
   }
 
-  function isTrackValid(tr) {
-    var n = tr.length;
-    var minGap = 34;
-    for (var ci = 0; ci < n; ci++) {
-      if (Math.abs(tr[ci].curv) > 1.62) return false;
-      if (ci >= 10 && ci <= 130 && Math.abs(tr[ci].x) > 2.2) return false;
-      if (ci > 200 && ci < n - 65) {
-        if (tr[ci].x > -42 && tr[ci].x < 64 && tr[ci].z > -290 && tr[ci].z < 290) return false;
+  function generateProceduralPts(tierIdx, relaxScale, forceMode) {
+    var rs = typeof relaxScale === "number" ? relaxScale : 1.0;
+    var maxBank = 0.26 + Math.min(0.28, tierIdx * 0.025);
+    var rb = function (lo, hi) { return lo + Math.random() * (hi - lo); };
+    var mir = Math.random() < 0.5 ? 1 : -1;
+    var modeRoll = Math.random();
+    var mode = (typeof forceMode === "number") ? (forceMode % 4) : (modeRoll < 0.30 ? 0 : (modeRoll < 0.62 ? 1 : (modeRoll < 0.81 ? 2 : 3)));
+    var MODE_NAMES = ["harmonic", "knot", "street", "serpent"];
+    _lastTopoName = MODE_NAMES[mode];
+
+    var rotAll = rb(0, Math.PI * 2);
+    var axSc = rb(0.62, 1.52);
+    var azSc = rb(0.62, 1.52);
+    var shearK = rb(-0.28, 0.28);
+    var rawVerts = [];
+    var pv = function (x, z, b, tag) {
+      rawVerts.push({ x: x, z: z, b: Math.min(maxBank, Math.max(0, b || 0)), m: tag || "auto" });
+    };
+
+    if (mode === 0) {
+      var nV = 12 + Math.floor(Math.random() * 9);
+      var baseR = rb(340, 440);
+      var ph2 = rb(0, 6.28), ph3 = rb(0, 6.28), ph4 = rb(0, 6.28), ph5 = rb(0, 6.28);
+      var a2 = rb(0.08, 0.36), a3 = rb(0.10, 0.34), a4 = rb(0.05, 0.26), a5 = rb(0.04, 0.20);
+      var rads = [], angs = [];
+      for (var i0 = 0; i0 < nV; i0++) {
+        var th = (i0 / nV) * Math.PI * 2 + rb(-0.14, 0.14) * (Math.PI * 2 / nV);
+        var w = 1 + a2 * Math.cos(2 * th + ph2) + a3 * Math.cos(3 * th + ph3) + a4 * Math.cos(4 * th + ph4) + a5 * Math.cos(5 * th + ph5);
+        rads.push(baseR * Math.max(0.28, Math.min(1.85, w)));
+        angs.push(th);
+      }
+      var ops = 1 + Math.floor(Math.random() * 3);
+      for (var op = 0; op < ops; op++) {
+        var pick = Math.floor(Math.random() * nV);
+        var kindOp = Math.floor(Math.random() * 3);
+        if (kindOp === 0) {
+          var spanC = 1 + Math.floor(Math.random() * 2);
+          for (var sC = 0; sC <= spanC; sC++) rads[(pick + sC) % nV] *= rb(0.18, 0.42);
+        } else if (kindOp === 1) {
+          rads[pick] *= rb(1.45, 1.95);
+          rads[(pick + 1) % nV] *= rb(1.30, 1.75);
+        } else {
+          var opp = (pick + Math.floor(nV * 0.5)) % nV;
+          rads[pick] *= rb(0.28, 0.48);
+          rads[opp] *= rb(0.28, 0.48);
+        }
+      }
+      for (var i1 = 0; i1 < nV; i1++) {
+        var cr = rads[i1], ca = angs[i1];
+        pv(Math.cos(ca) * cr, Math.sin(ca) * cr * mir, maxBank * rb(0.55, 0.95), Math.random() < 0.3 ? "straight" : "auto");
+      }
+    } else if (mode === 1) {
+      var a1 = rb(0, Math.PI * 2);
+      var gapA = rb(0.95, 1.72);
+      var a2L = a1 + gapA;
+      var u1x = Math.cos(a1), u1z = Math.sin(a1);
+      var u2x = Math.cos(a2L), u2z = Math.sin(a2L);
+      var crArm = rb(155, 225);
+      var buildSectorLobe = function (angStart, angEnd, nLobe, rMinL, rMaxL) {
+        var dAng = angEnd - angStart;
+        var pinchIdx = Math.random() < 0.55 ? (1 + Math.floor(Math.random() * Math.max(1, nLobe - 2))) : -1;
+        for (var k = 0; k < nLobe; k++) {
+          var frac = (k + 0.5) / nLobe;
+          var thL = angStart + dAng * frac + rb(-0.06, 0.06) * Math.abs(dAng);
+          var rL = rb(rMinL, rMaxL);
+          if (k === pinchIdx) rL *= rb(0.42, 0.65);
+          if (Math.random() < 0.25 && k > 0 && k < nLobe - 1) rL *= rb(1.22, 1.48);
+          pv(Math.cos(thL) * rL, Math.sin(thL) * rL, maxBank * rb(0.65, 0.98), "auto");
+        }
+      };
+      pv(-u1x * crArm, -u1z * crArm, 0.06, "clean");
+      pv(u1x * crArm, u1z * crArm, 0.06, "clean");
+      var nLA = 4 + Math.floor(Math.random() * 4);
+      var lobeAScale = rb(290, 620);
+      buildSectorLobe(a1 + Math.PI * 2, a2L + Math.PI, nLA, lobeAScale * 0.55, lobeAScale * 1.18);
+      pv(-u2x * crArm, -u2z * crArm, 0.06, "clean");
+      pv(u2x * crArm, u2z * crArm, 0.06, "clean");
+      var nLB = 4 + Math.floor(Math.random() * 4);
+      var lobeBScale = rb(290, 620);
+      buildSectorLobe(a2L, a1 + Math.PI, nLB, lobeBScale * 0.55, lobeBScale * 1.18);
+      axSc = rb(0.82, 1.24);
+      azSc = rb(0.82, 1.24);
+      shearK = rb(-0.14, 0.14);
+    } else if (mode === 2) {
+      var nSec = 10 + Math.floor(Math.random() * 8);
+      var sAng = [];
+      for (var si = 0; si < nSec; si++) sAng.push((si / nSec) * Math.PI * 2);
+      var bx = rb(320, 520), bz = rb(260, 480);
+      var curX = bx, curZ = 0;
+      for (var q = 0; q < nSec; q++) {
+        var dirA = (Math.floor(sAng[q] / (Math.PI * 0.25)) * (Math.PI * 0.25)) + ((Math.random() < 0.35) ? (Math.PI * 0.25 * mir) : 0);
+        var radQ = rb(190, 560);
+        if (q % 3 === 1 && Math.random() < 0.5) radQ *= rb(0.45, 0.72);
+        var nxQ = Math.cos(sAng[q]) * radQ * 1.25;
+        var nzQ = Math.sin(sAng[q]) * radQ * 1.25 * mir;
+        if (Math.random() < 0.45) {
+          pv(nxQ, curZ, maxBank * 0.7, "straight");
+          pv(nxQ, nzQ, maxBank * 0.85, "clean");
+        } else {
+          pv(nxQ, nzQ, maxBank * rb(0.65, 0.92), "auto");
+        }
+        curX = nxQ; curZ = nzQ;
+      }
+    } else {
+      var nSp = 5 + Math.floor(Math.random() * 3);
+      var spineX = [], spineZ = [];
+      var spX = -rb(320, 440), spZ = 0, spH = rb(-0.4, 0.4);
+      spineX.push(spX); spineZ.push(spZ);
+      for (var sk = 1; sk < nSp; sk++) {
+        spH += mir * rb(0.45, 1.05) * (sk % 2 === 0 ? 1 : -0.75);
+        var stepL = rb(150, 240);
+        spX += Math.cos(spH) * stepL;
+        spZ += Math.sin(spH) * stepL;
+        spineX.push(spX); spineZ.push(spZ);
+      }
+      var hasSnail = Math.random() < 0.65;
+      if (hasSnail) {
+        var sR0 = rb(140, 210);
+        var baseAngS = spH + mir * Math.PI * 0.5;
+        var cxS = spX + Math.cos(baseAngS) * sR0;
+        var czS = spZ + Math.sin(baseAngS) * sR0;
+        for (var kS = 1; kS <= 4; kS++) {
+          var thS = baseAngS - mir * (kS * 1.12);
+          var rCurS = sR0 * (1 - kS * 0.14);
+          spineX.push(cxS - Math.cos(thS) * rCurS);
+          spineZ.push(czS - Math.sin(thS) * rCurS);
+        }
+      }
+      var halfOff = rb(72, 165);
+      for (var f1 = 0; f1 < spineX.length; f1++) {
+        var tPrev = f1 > 0 ? f1 - 1 : 0, tNext = f1 < spineX.length - 1 ? f1 + 1 : f1;
+        var txF = spineX[tNext] - spineX[tPrev], tzF = spineZ[tNext] - spineZ[tPrev];
+        var tlF = Math.hypot(txF, tzF) || 1;
+        var nxF = -tzF / tlF, nzF = txF / tlF;
+        var wF = halfOff * rb(0.45, 1.55);
+        pv(spineX[f1] + nxF * wF, spineZ[f1] + nzF * wF, maxBank * 0.85, f1 === 0 ? "clean" : "auto");
+      }
+      for (var f2 = spineX.length - 1; f2 >= 0; f2--) {
+        var tPrev2 = f2 > 0 ? f2 - 1 : 0, tNext2 = f2 < spineX.length - 1 ? f2 + 1 : f2;
+        var txF2 = spineX[tNext2] - spineX[tPrev2], tzF2 = spineZ[tNext2] - spineZ[tPrev2];
+        var tlF2 = Math.hypot(txF2, tzF2) || 1;
+        var nxF2 = -tzF2 / tlF2, nzF2 = txF2 / tlF2;
+        var wF2 = halfOff * rb(0.45, 1.55);
+        pv(spineX[f2] - nxF2 * wF2, spineZ[f2] - nzF2 * wF2, maxBank * 0.85, "auto");
       }
     }
-    for (var i = 0; i < n; i += 4) {
-      var a = tr[i], a2 = tr[(i + 4) % n];
-      for (var step = minGap; step <= n - minGap; step += 4) {
+
+    var crRot = Math.cos(rotAll), srRot = Math.sin(rotAll);
+    for (var ti = 0; ti < rawVerts.length; ti++) {
+      var vx = rawVerts[ti].x * axSc;
+      var vz = rawVerts[ti].z * azSc + vx * shearK;
+      rawVerts[ti].x = vx * crRot - vz * srRot;
+      rawVerts[ti].z = vx * srRot + vz * crRot;
+    }
+
+    var dedup = [];
+    for (var di = 0; di < rawVerts.length; di++) {
+      var curV = rawVerts[di];
+      var prvV = dedup.length ? dedup[dedup.length - 1] : null;
+      if (!prvV || Math.hypot(curV.x - prvV.x, curV.z - prvV.z) >= 75) dedup.push(curV);
+    }
+    if (dedup.length > 3 && Math.hypot(dedup[0].x - dedup[dedup.length - 1].x, dedup[0].z - dedup[dedup.length - 1].z) < 75) {
+      dedup.pop();
+    }
+    if (dedup.length < 5) dedup = [{ x: -320, z: -280, b: 0.1, m: "clean" }, { x: 260, z: -320, b: 0.2, m: "auto" }, { x: 380, z: 180, b: 0.2, m: "auto" }, { x: -180, z: 360, b: 0.2, m: "auto" }, { x: -360, z: 80, b: 0.1, m: "clean" }];
+
+    var pts = [];
+    var pushPt = function (x, z, b) {
+      pts.push([Math.round(x), Math.round(z), Number(Math.min(maxBank, Math.max(0, b)).toFixed(2))]);
+    };
+
+    var dn = dedup.length;
+    for (var mi = 0; mi < dn; mi++) {
+      var aM = dedup[mi], bM = dedup[(mi + 1) % dn];
+      pushPt(aM.x, aM.z, aM.b);
+      var dx = bM.x - aM.x, dz = bM.z - aM.z;
+      var segL = Math.hypot(dx, dz);
+      if (segL < 180 || bM.m === "clean" || aM.m === "clean") continue;
+      var ux = dx / segL, uz = dz / segL, px = -uz, pz = ux;
+      var motifRoll = Math.random();
+      if (bM.m === "chicane" || (motifRoll < 0.24 && segL > 260)) {
+        var cSide = Math.random() < 0.5 ? 1 : -1;
+        var cAmp = rb(16, 26) * rs;
+        pushPt(aM.x + dx * 0.28, aM.z + dz * 0.28, 0.06);
+        pushPt(aM.x + dx * 0.44 + px * cAmp * cSide, aM.z + dz * 0.44 + pz * cAmp * cSide, 0.14);
+        pushPt(aM.x + dx * 0.58 - px * cAmp * cSide, aM.z + dz * 0.58 - pz * cAmp * cSide, 0.14);
+        pushPt(aM.x + dx * 0.74, aM.z + dz * 0.74, 0.06);
+      } else if (motifRoll < 0.50 && segL > 300) {
+        var esCnt = segL > 480 ? 4 : 3;
+        var eAmp = rb(24, 42) * rs;
+        var esSign0 = Math.random() < 0.5 ? 1 : -1;
+        for (var ei = 1; ei <= esCnt; ei++) {
+          var tf = ei / (esCnt + 1);
+          var sg = (ei % 2 === 0 ? 1 : -1) * esSign0;
+          pushPt(aM.x + dx * tf + px * eAmp * sg, aM.z + dz * tf + pz * eAmp * sg, maxBank * 0.52);
+        }
+      } else if (motifRoll < 0.72 && segL > 220) {
+        var kAmp = rb(22, 42) * rs * (Math.random() < 0.5 ? 1 : -1);
+        pushPt(aM.x + dx * 0.5 + px * kAmp, aM.z + dz * 0.5 + pz * kAmp, maxBank * 0.36);
+      }
+    }
+
+    var rawPerim = 0;
+    for (var pi = 0; pi < pts.length; pi++) {
+      var pa = pts[pi], pb = pts[(pi + 1) % pts.length];
+      rawPerim += Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+    }
+    var targetPerim = rb(2650, 3950);
+    var kSc = Math.max(0.55, Math.min(1.65, targetPerim / Math.max(1, rawPerim)));
+    var cxG = 0, czG = 0;
+    for (var ci0 = 0; ci0 < pts.length; ci0++) { cxG += pts[ci0][0]; czG += pts[ci0][1]; }
+    cxG /= pts.length || 1; czG /= pts.length || 1;
+    for (var si2 = 0; si2 < pts.length; si2++) {
+      pts[si2][0] = Math.round((pts[si2][0] - cxG) * kSc);
+      pts[si2][1] = Math.round((pts[si2][1] - czG) * kSc);
+    }
+    return pts;
+  }
+
+  function resolveCrossingsAndValidate(tr, wantFlatCross) {
+    var n = tr.length;
+    var BRIDGE_H = 9.4;
+    var FLAT_HALF = 7;
+    var RAMP_SEGS = 24;
+    var TOTAL_HALF = FLAT_HALF + RAMP_SEGS;
+
+    var segDist = function (i, j) {
+      var d = Math.abs(i - j);
+      return Math.min(d, n - d);
+    };
+    var signedDiff = function (a, b) {
+      var d = ((a - b + n) % n);
+      if (d > n * 0.5) d -= n;
+      return d;
+    };
+
+    for (var ci = 0; ci < n; ci++) {
+      var tpNxtC = tr[(ci + 1) % n];
+      if (tr[ci].tx * tpNxtC.tx + tr[ci].tz * tpNxtC.tz < 0.72) return false;
+    }
+
+    var minGap = 24;
+    var rawCross = [];
+    var minSafeDist2 = 25 * 25;
+    for (var i = 0; i < n; i += 2) {
+      var a = tr[i], a2 = tr[(i + 2) % n];
+      for (var step = minGap; step <= n - minGap; step += 2) {
         var j = (i + step) % n;
         if (j <= i) continue;
-        var b = tr[j], b2 = tr[(j + 4) % n];
+        var b = tr[j], b2 = tr[(j + 2) % n];
         var d2 = (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
-        if (d2 < 42 * 42) return false;
-        if (segsCross2D(a.x, a.z, a2.x, a2.z, b.x, b.z, b2.x, b2.z)) return false;
+        var crossed = segsCross2D(a.x, a.z, a2.x, a2.z, b.x, b.z, b2.x, b2.z);
+        if (crossed || d2 < minSafeDist2) {
+          rawCross.push({ i: i, j: j, d2: d2, crossed: crossed });
+        }
       }
+    }
+
+    if (rawCross.length > 0) {
+      var clusters = [];
+      for (var ri = 0; ri < rawCross.length; ri++) {
+        var rc = rawCross[ri];
+        var found = null;
+        for (var cli = 0; cli < clusters.length; cli++) {
+          var cl = clusters[cli];
+          if (segDist(rc.i, cl.iSum / cl.cnt) < 30 && segDist(rc.j, cl.jSum / cl.cnt) < 30) {
+            found = cl;
+            break;
+          }
+        }
+        if (!found) {
+          found = { iSum: 0, jSum: 0, cnt: 0, bestI: rc.i, bestJ: rc.j, bestD2: rc.d2, hasCross: false };
+          clusters.push(found);
+        }
+        found.cnt++;
+        found.iSum += rc.i;
+        found.jSum += rc.j;
+        if (rc.crossed) found.hasCross = true;
+        if (rc.d2 < found.bestD2) {
+          found.bestD2 = rc.d2;
+          found.bestI = rc.i;
+          found.bestJ = rc.j;
+        }
+      }
+
+      if (clusters.length > 2) return false;
+
+      var crossings = [];
+      for (var bci = 0; bci < clusters.length; bci++) {
+        var cObj = clusters[bci];
+        if (!cObj.hasCross && cObj.bestD2 > 22 * 22) return false;
+        var iC = cObj.bestI, jC = cObj.bestJ;
+        var tA = tr[iC], tB = tr[jC];
+        var sinAng = Math.abs(tA.tx * tB.tz - tA.tz * tB.tx);
+        if (sinAng < 0.56) return false;
+        var brCenter = (bci % 2 === 1) ? jC : iC;
+        var lowCenter = (brCenter === iC) ? jC : iC;
+        var isFlat = !!wantFlatCross && cObj.hasCross && sinAng >= 0.62;
+        for (var obi = 0; obi < crossings.length; obi++) {
+          if (segDist(brCenter, crossings[obi].br) < TOTAL_HALF * 2 + 10) return false;
+          if (segDist(brCenter, crossings[obi].low) < TOTAL_HALF + 12) return false;
+        }
+        crossings.push({ br: brCenter, low: lowCenter, flat: isFlat });
+      }
+
+      for (var bi = 0; bi < crossings.length; bi++) {
+        var brC = crossings[bi].br;
+        var loC = crossings[bi].low;
+        if (crossings[bi].flat) {
+          for (var sf = 0; sf < n; sf++) {
+            var sfdB = Math.abs(signedDiff(sf, brC));
+            var sfdL = Math.abs(signedDiff(sf, loC));
+            if (sfdB <= 14 || sfdL <= 14) tr[sf].bank = 0;
+            if (sfdB <= 11 || sfdL <= 11) tr[sf].underpass = true;
+            if (sfdB <= 8 || sfdL <= 8) tr[sf].flatCross = true;
+            if (sfdB <= 6) tr[sf].flatLift = true;
+          }
+        } else {
+          for (var s = 0; s < n; s++) {
+            var sd = Math.abs(signedDiff(s, brC));
+            if (sd <= TOTAL_HALF + 4) tr[s].bank = 0;
+            if (sd <= TOTAL_HALF) {
+              var hVal;
+              if (sd <= FLAT_HALF) hVal = BRIDGE_H;
+              else {
+                var u = 1 - (sd - FLAT_HALF) / RAMP_SEGS;
+                hVal = BRIDGE_H * 0.5 * (1 - Math.cos(Math.PI * u));
+              }
+              if (hVal > tr[s].y) {
+                tr[s].y = hVal;
+                tr[s].overpass = true;
+              }
+            }
+            var ld = Math.abs(signedDiff(s, loC));
+            if (ld <= 12) tr[s].underpass = true;
+          }
+        }
+      }
+
+      for (var vi = 0; vi < n; vi++) {
+        var prevY = tr[(vi - 2 + n) % n].y;
+        var nextY = tr[(vi + 2) % n].y;
+        var dsStep = (trackLen / n) * 4 || 15.6;
+        tr[vi].slope = Math.atan2(nextY - prevY, dsStep);
+      }
+
+      for (var xi = 0; xi < n; xi += 2) {
+        var pA = tr[xi];
+        for (var step2 = minGap; step2 <= n - minGap; step2 += 2) {
+          var xj = (xi + step2) % n;
+          if (xj <= xi) continue;
+          var pB = tr[xj];
+          var dd2 = (pA.x - pB.x) * (pA.x - pB.x) + (pA.z - pB.z) * (pA.z - pB.z);
+          if (dd2 < 24.5 * 24.5) {
+            if (pA.flatCross && pB.flatCross) continue;
+            if (Math.abs(pA.y - pB.y) < 7.2) return false;
+          }
+        }
+      }
+    }
+
+    var zoneScore = function (startIdx, winLen, needRight, needLeft) {
+      var maxC = 0;
+      for (var o = 0; o < winLen; o++) {
+        var si = (startIdx + o) % n;
+        var pt = tr[si];
+        if ((pt.y || 0) > 0.1 || pt.overpass || pt.underpass || pt.flatCross) return -1;
+        var ac = Math.abs(pt.curv || 0);
+        if (ac > maxC) maxC = ac;
+        if (ac > 0.10) return -1;
+      }
+      var rxMin2 = needRight * needRight, lxMin2 = needLeft * needLeft;
+      for (var o2 = 2; o2 < winLen - 2; o2 += 3) {
+        var si2 = (startIdx + o2) % n;
+        var pt2 = tr[si2];
+        for (var k = 0; k < n; k += 4) {
+          var dk = Math.abs(k - si2);
+          if (Math.min(dk, n - dk) < 34) continue;
+          var ddx = pt2.x - tr[k].x, ddz = pt2.z - tr[k].z;
+          var d2C = ddx * ddx + ddz * ddz;
+          if (d2C < 26 * 26) return -1;
+          var latProj = (tr[k].x - pt2.x) * pt2.nx + (tr[k].z - pt2.z) * pt2.nz;
+          if (needRight > 0 && latProj > 0 && d2C < rxMin2) return -1;
+          if (needLeft > 0 && latProj < 0 && d2C < lxMin2) return -1;
+        }
+      }
+      return maxC;
+    };
+
+    var startCands = [];
+    for (var sTry = 0; sTry < n; sTry += 6) {
+      var scZ = zoneScore(sTry, 86, 26, 28);
+      if (scZ >= 0) startCands.push({ idx: sTry, curv: scZ });
+    }
+    if (startCands.length === 0) return false;
+    startCands.sort(function (a, b) { return a.curv - b.curv; });
+    var pickRange = Math.min(startCands.length, Math.max(2, Math.floor(startCands.length * 0.55)));
+    var chosenStart = startCands[Math.floor(Math.random() * pickRange)].idx;
+
+    var rotated = new Array(n);
+    var accS = 0;
+    for (var r = 0; r < n; r++) {
+      var src = tr[(chosenStart + r) % n];
+      rotated[r] = src;
+      if (r > 0) accS += Math.hypot(src.x - rotated[r - 1].x, src.z - rotated[r - 1].z);
+      src.s = accS;
+    }
+    for (var q0 = 0; q0 < n; q0++) tr[q0] = rotated[q0];
+
+    for (var fz = 6; fz <= 84; fz++) {
+      if (fz < n) tr[fz].bank = 0;
     }
     return true;
   }
 
   function sampleTrackFromPts(pts) {
     var n = pts.length;
-    var subs = 46;
+    var subs = 42;
     var m = n * subs;
     var rawX = new Float32Array(m), rawZ = new Float32Array(m), rawB = new Float32Array(m);
     var ri = 0;
+    var evalCentripetal = function (p0x, p0z, p1x, p1z, p2x, p2z, p3x, p3z, u) {
+      var d01 = Math.max(0.5, Math.hypot(p1x - p0x, p1z - p0z));
+      var d12 = Math.max(0.5, Math.hypot(p2x - p1x, p2z - p1z));
+      var d23 = Math.max(0.5, Math.hypot(p3x - p2x, p3z - p2z));
+      var t0 = 0;
+      var t1 = Math.sqrt(d01);
+      var t2 = t1 + Math.sqrt(d12);
+      var t3 = t2 + Math.sqrt(d23);
+      var t = t1 + (t2 - t1) * u;
+      var A1x = ((t1 - t) / (t1 - t0)) * p0x + ((t - t0) / (t1 - t0)) * p1x;
+      var A1z = ((t1 - t) / (t1 - t0)) * p0z + ((t - t0) / (t1 - t0)) * p1z;
+      var A2x = ((t2 - t) / (t2 - t1)) * p1x + ((t - t1) / (t2 - t1)) * p2x;
+      var A2z = ((t2 - t) / (t2 - t1)) * p1z + ((t - t1) / (t2 - t1)) * p2z;
+      var A3x = ((t3 - t) / (t3 - t2)) * p2x + ((t - t2) / (t3 - t2)) * p3x;
+      var A3z = ((t3 - t) / (t3 - t2)) * p2z + ((t - t2) / (t3 - t2)) * p3z;
+      var B1x = ((t2 - t) / (t2 - t0)) * A1x + ((t - t0) / (t2 - t0)) * A2x;
+      var B1z = ((t2 - t) / (t2 - t0)) * A1z + ((t - t0) / (t2 - t0)) * A2z;
+      var B2x = ((t3 - t) / (t3 - t1)) * A2x + ((t - t1) / (t3 - t1)) * A3x;
+      var B2z = ((t3 - t) / (t3 - t1)) * A2z + ((t - t1) / (t3 - t1)) * A3z;
+      return [
+        ((t2 - t) / (t2 - t1)) * B1x + ((t - t1) / (t2 - t1)) * B2x,
+        ((t2 - t) / (t2 - t1)) * B1z + ((t - t1) / (t2 - t1)) * B2z
+      ];
+    };
     for (var i = 0; i < n; i++) {
       var p0 = pts[(i - 1 + n) % n];
       var p1 = pts[i];
@@ -4457,8 +4798,9 @@
       var p3x = p3[0], p3z = p3[1], p3b = p3[2];
       for (var j = 0; j < subs; j++) {
         var t = j / subs, t2 = t * t, t3 = t2 * t;
-        rawX[ri] = 0.5 * ((2 * p1x) + (-p0x + p2x) * t + (2 * p0x - 5 * p1x + 4 * p2x - p3x) * t2 + (-p0x + 3 * p1x - 3 * p2x + p3x) * t3);
-        rawZ[ri] = 0.5 * ((2 * p1z) + (-p0z + p2z) * t + (2 * p0z - 5 * p1z + 4 * p2z - p3z) * t2 + (-p0z + 3 * p1z - 3 * p2z + p3z) * t3);
+        var cp = evalCentripetal(p0x, p0z, p1x, p1z, p2x, p2z, p3x, p3z, t);
+        rawX[ri] = cp[0];
+        rawZ[ri] = cp[1];
         rawB[ri] = 0.5 * ((2 * p1b) + (-p0b + p2b) * t + (2 * p0b - 5 * p1b + 4 * p2b - p3b) * t2 + (-p0b + 3 * p1b - 3 * p2b + p3b) * t3);
         ri++;
       }
@@ -4481,11 +4823,17 @@
       var loN = (lo + 1) % m;
       track.push({
         x: rawX[lo] + (rawX[loN] - rawX[lo]) * frac,
+        y: 0,
         z: rawZ[lo] + (rawZ[loN] - rawZ[lo]) * frac,
         s: targetD,
         tx: 0, tz: -1, nx: 1, nz: 0, curv: 0,
         rawBank: Math.max(0, rawB[lo] + (rawB[loN] - rawB[lo]) * frac),
-        bank: 0
+        bank: 0,
+        slope: 0,
+        overpass: false,
+        underpass: false,
+        flatCross: false,
+        flatLift: false
       });
     }
     for (var ti = 0; ti < segCount; ti++) {
@@ -4504,14 +4852,13 @@
       track[ci].curv = (tNext.tx - tPrev.tx) * track[ci].nx + (tNext.tz - tPrev.tz) * track[ci].nz;
       var sFactor = -Math.max(-1, Math.min(1, track[ci].curv * 7.0));
       track[ci].bank = track[ci].rawBank * sFactor;
-      if (ci >= 8 && ci <= 132) track[ci].bank = 0;
     }
     for (var pass = 0; pass < 3; pass++) {
       var sm = new Float32Array(segCount);
       for (var si = 0; si < segCount; si++) {
         sm[si] = (track[(si - 2 + segCount) % segCount].bank + track[(si - 1 + segCount) % segCount].bank + track[si].bank * 2 + track[(si + 1) % segCount].bank + track[(si + 2) % segCount].bank) / 6;
       }
-      for (var sj = 0; sj < segCount; sj++) track[sj].bank = (sj >= 8 && sj <= 132) ? 0 : sm[sj];
+      for (var sj = 0; sj < segCount; sj++) track[sj].bank = sm[sj];
     }
   }
 
@@ -4547,11 +4894,71 @@
   function buildTrack(circuitIdx) {
     var circ = CIRCUITS[circuitIdx] || CIRCUITS[0];
     TOTAL_LAPS = circ.laps || 3;
-    for (var attempt = 0; attempt < 40; attempt++) {
-      var relax = attempt < 4 ? 1.0 : Math.max(0.32, 1.0 - (attempt - 3) * 0.045);
-      sampleTrackFromPts(generateProceduralPts(circuitIdx, relax));
-      if (isTrackValid(track)) break;
+    var ok = false;
+    for (var attempt = 0; attempt < 48; attempt++) {
+      var relax = attempt < 8 ? 1.0 : Math.max(0.55, 1.0 - (attempt - 7) * 0.02);
+      var forceM = attempt >= 42 ? 0 : undefined;
+      var ptsG = generateProceduralPts(circuitIdx, relax, forceM);
+      var wantFlatC = Math.random() < 0.48;
+      sampleTrackFromPts(ptsG);
+      if (resolveCrossingsAndValidate(track, wantFlatC)) { ok = true; break; }
     }
+    if (!ok) {
+      sampleTrackFromPts(generateProceduralPts(circuitIdx, 0.72, 0));
+      resolveCrossingsAndValidate(track, false);
+    }
+    var n = track.length;
+    FINISH_IDX = 42;
+    PARK_SEG_START = 44;
+    PARK_SEG_END = Math.min(n - 8, 84);
+    PARK_SLOTS = [];
+    for (var pk0 = 0; pk0 < 10; pk0++) PARK_SLOTS.push((46 + pk0 * 4) % n);
+
+    var pitCands = [];
+    for (var ps = 105; ps <= n - 85; ps += 6) {
+      var okP = true;
+      for (var o = -3; o <= 55; o++) {
+        var idxP = (ps + o + n) % n;
+        var pTp = track[idxP];
+        if ((pTp.y || 0) > 0.1 || pTp.overpass || pTp.underpass || pTp.flatCross || Math.abs(pTp.curv || 0) > 0.095) {
+          okP = false;
+          break;
+        }
+        if (o % 3 === 0) {
+          for (var kk = 0; kk < n; kk += 4) {
+            var dk = Math.abs(kk - idxP);
+            if (Math.min(dk, n - dk) < 30) continue;
+            var ddx = pTp.x - track[kk].x, ddz = pTp.z - track[kk].z;
+            if (ddx * ddx + ddz * ddz < 28 * 28) { okP = false; break; }
+          }
+          if (!okP) break;
+        }
+      }
+      if (okP) pitCands.push(ps);
+    }
+
+    var splitPit = pitCands.length > 0 && Math.random() < 0.45;
+    if (splitPit) {
+      var pBase = pitCands[Math.floor(Math.random() * pitCands.length)];
+      PIT_SEG_START = pBase;
+      PIT_SEG_END = (pBase + 52) % n;
+      PIT_APPROACH_SEG = (pBase - 6 + n) % n;
+      PIT_BOX_SEGS = [];
+      for (var pi0 = 0; pi0 < 10; pi0++) PIT_BOX_SEGS.push((pBase + 4 + pi0 * 5) % n);
+      for (var z0 = -2; z0 <= 54; z0++) track[(pBase + z0 + n) % n].bank = 0;
+    } else {
+      PIT_SEG_START = 6;
+      PIT_SEG_END = 58;
+      PIT_APPROACH_SEG = 2;
+      PIT_BOX_SEGS = [9, 14, 19, 24, 29, 34, 39, 44, 49, 54];
+    }
+
+    var sxC = 0, szC = 0;
+    for (var ciC = 0; ciC < n; ciC++) { sxC += track[ciC].x; szC += track[ciC].z; }
+    track._cx = sxC / n;
+    track._cz = szC / n;
+    track._splitPit = splitPit;
+    track._mmRot = Math.random() * Math.PI * 2;
     _trackVer++;
     buildTrackClearGrid();
   }
@@ -4559,28 +4966,38 @@
   function getSurfaceY(tp, lat, segIdx) {
     var curbW = 1.25;
     var bankEdge = ROAD_HALF + curbW;
-    if (segIdx >= 10 && segIdx <= 106 && lat > ROAD_HALF + 1.2 && lat < ROAD_HALF + 9.5 && Math.abs(tp.bank) < 0.04) return 0.05;
-    if (segIdx >= 70 && segIdx <= 130 && lat < -(ROAD_HALF + 1.2) && lat > -(ROAD_HALF + 15.2) && Math.abs(tp.bank) < 0.04) return 0.05;
+    var baseY = tp.y || 0;
+    var m = track.length;
+    if (baseY < 0.05 && inSegSpan(segIdx, PIT_SEG_START, PIT_SEG_END, m) && lat > ROAD_HALF + 1.2 && lat < ROAD_HALF + 9.5 && Math.abs(tp.bank) < 0.04) return 0.05;
+    if (baseY < 0.05 && inSegSpan(segIdx, PARK_SEG_START, PARK_SEG_END, m) && lat < -(ROAD_HALF + 1.2) && lat > -(ROAD_HALF + 15.2) && Math.abs(tp.bank) < 0.04) return 0.05;
     var sb = Math.sin(tp.bank);
     var lift = Math.abs(sb) * bankEdge;
     var absLat = Math.abs(lat);
-    if (absLat <= bankEdge) return lift + lat * sb + 0.03;
+    if (absLat <= bankEdge) return baseY + lift + lat * sb + 0.03;
     var sgn = lat >= 0 ? 1 : -1;
     var edgeY = lift + sgn * bankEdge * sb;
     var t = Math.min(1, (absLat - bankEdge) / (36 - bankEdge));
-    return edgeY * (1 - t) + (-0.08) * t + 0.03;
+    return baseY + edgeY * (1 - t) + (-0.08) * t + 0.03;
   }
 
-  var _miniScale = 0.28, _miniOx = 56, _miniOz = 84;
+  var _miniScale = 0.28, _miniOx = 56, _miniOz = 84, _miniCos = 1, _miniSin = 0;
+  function mmProjX(x, z) { return _miniOx + (x * _miniCos - z * _miniSin) * _miniScale; }
+  function mmProjY(x, z) { return _miniOz + (x * _miniSin + z * _miniCos) * _miniScale; }
+
   function cacheMinimapBg() {
     _mbgCtx.clearRect(0, 0, _miniBg.width, _miniBg.height);
+    var rot = (track && typeof track._mmRot === "number") ? track._mmRot : 0;
+    _miniCos = Math.cos(rot);
+    _miniSin = Math.sin(rot);
     var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-    for (var i = 0; i < track.length; i += 4) {
+    for (var i = 0; i < track.length; i += 2) {
       var t = track[i];
-      if (t.x < minX) minX = t.x;
-      if (t.x > maxX) maxX = t.x;
-      if (t.z < minZ) minZ = t.z;
-      if (t.z > maxZ) maxZ = t.z;
+      var rx = t.x * _miniCos - t.z * _miniSin;
+      var rz = t.x * _miniSin + t.z * _miniCos;
+      if (rx < minX) minX = rx;
+      if (rx > maxX) maxX = rx;
+      if (rz < minZ) minZ = rz;
+      if (rz > maxZ) maxZ = rz;
     }
     var pad = 16;
     var span = Math.max(maxX - minX, maxZ - minZ, 1);
@@ -4591,45 +5008,77 @@
     _miniOx = cx;
     _miniOz = cz;
 
+    _mbgCtx.lineJoin = "round";
+    _mbgCtx.lineCap = "round";
     _mbgCtx.strokeStyle = "#475569";
     _mbgCtx.lineWidth = 6;
     _mbgCtx.beginPath();
-    for (var j = 0; j < track.length; j += 4) {
-      var px = cx + track[j].x * scale;
-      var py = cz + track[j].z * scale;
+    for (var j = 0; j < track.length; j += 2) {
+      var px = mmProjX(track[j].x, track[j].z);
+      var py = mmProjY(track[j].x, track[j].z);
       if (j === 0) _mbgCtx.moveTo(px, py);
       else _mbgCtx.lineTo(px, py);
     }
     _mbgCtx.closePath();
     _mbgCtx.stroke();
 
+    var mLen = track.length;
+    var hasBr = false;
+    for (var bi = 0; bi < mLen; bi += 2) { if (track[bi].y > 3.2) { hasBr = true; break; } }
+    if (hasBr) {
+      var drawBrPass = function (strokeCol, strokeW) {
+        _mbgCtx.strokeStyle = strokeCol;
+        _mbgCtx.lineWidth = strokeW;
+        var openP = false;
+        _mbgCtx.beginPath();
+        for (var bj = 0; bj <= mLen; bj += 2) {
+          var ptB = track[bj % mLen];
+          if (ptB.y > 3.2) {
+            var bpx = mmProjX(ptB.x, ptB.z), bpy = mmProjY(ptB.x, ptB.z);
+            if (!openP) { _mbgCtx.moveTo(bpx, bpy); openP = true; }
+            else _mbgCtx.lineTo(bpx, bpy);
+          } else {
+            openP = false;
+          }
+        }
+        _mbgCtx.stroke();
+      };
+      drawBrPass("#0f172a", 10);
+      drawBrPass("#94a3b8", 6);
+    }
+
     for (var k = 0; k < track.length; k += 4) {
-      if (Math.abs(track[k].bank) > 0.14) {
+      if (track[k].flatLift) {
+        _mbgCtx.fillStyle = "#facc15";
+        _mbgCtx.fillRect(mmProjX(track[k].x, track[k].z) - 2, mmProjY(track[k].x, track[k].z) - 2, 4, 4);
+      } else if (Math.abs(track[k].bank) > 0.14) {
         _mbgCtx.fillStyle = "#c084fc";
-        _mbgCtx.fillRect(cx + track[k].x * scale - 1.5, cz + track[k].z * scale - 1.5, 3, 3);
+        _mbgCtx.fillRect(mmProjX(track[k].x, track[k].z) - 1.5, mmProjY(track[k].x, track[k].z) - 1.5, 3, 3);
       }
     }
     var ft = track[FINISH_IDX];
     _mbgCtx.fillStyle = "#ffffff";
-    _mbgCtx.fillRect(cx + ft.x * scale - 3, cz + ft.z * scale - 3, 6, 6);
+    _mbgCtx.fillRect(mmProjX(ft.x, ft.z) - 3, mmProjY(ft.x, ft.z) - 3, 6, 6);
   }
 
-  function sampleTrackIdx(x, z, hint) {
+  function sampleTrackIdx(x, z, hint, carY) {
     var n = track.length;
     var bestIdx = hint >= 0 ? hint % n : 0;
     var bestD2 = 1e12;
     if (hint >= 0) {
-      for (var off = -28; off <= 36; off++) {
+      for (var off = -26; off <= 34; off++) {
         var idx = (hint + off + n) % n;
         var dx = x - track[idx].x, dz = z - track[idx].z;
         var d2 = dx * dx + dz * dz;
         if (d2 < bestD2) { bestD2 = d2; bestIdx = idx; }
       }
-      if (bestD2 < 280) return bestIdx;
+      if (bestD2 < 720) return bestIdx;
     }
+    var hasY = typeof carY === "number";
     for (var i = 0; i < n; i++) {
       var dx2 = x - track[i].x, dz2 = z - track[i].z;
-      var d22 = dx2 * dx2 + dz2 * dz2;
+      var dy2 = hasY ? (carY - (track[i].y || 0)) : 0;
+      var d22 = dx2 * dx2 + dz2 * dz2 + dy2 * dy2 * 140;
       if (d22 < bestD2) { bestD2 = d22; bestIdx = i; }
     }
     return bestIdx;
@@ -6050,14 +6499,39 @@
     var pkP = [], pkN = [], pkIdx = [];
 
     var m = track.length;
+    var psp = [], psn = [], psIdx = [], psc = [];
+    var pkP = [], pkN = [], pkIdx = [];
+    var stP = [], stN = [], stI = [], stC = [];
+    var crAP = [], crAN = [], crAI = [], crAC = [];
+    var crBP = [], crBN = [], crBI = [], crBC = [];
+    var lpP = [], lpN = [], lpI = [], lpC = [];
+    var lbP = [], lbN = [], lbI = [], lbC = [];
+
+    var isClearOfOtherSeg = function (px, pz, myIdx, minIdxGap, minR2, groundOnly) {
+      for (var k = 0; k < m; k += 4) {
+        var dIdx = Math.abs(k - myIdx);
+        if (Math.min(dIdx, m - dIdx) < minIdxGap) continue;
+        if (groundOnly && (track[k].y || 0) > 1.4) continue;
+        var dx = px - track[k].x, dz = pz - track[k].z;
+        if (dx * dx + dz * dz < minR2) return false;
+      }
+      return true;
+    };
+
     for (var i = 0; i < m; i++) {
       var a = track[i], b = track[(i + 1) % m];
       var sa = Math.sin(a.bank), ca = Math.cos(a.bank);
       var sb = Math.sin(b.bank), cb = Math.cos(b.bank);
-      var sNx = -sa * a.nx, sNy = ca, sNz = -sa * a.nz;
+      var yA = (a.y || 0) + (a.flatLift ? 0.012 : 0), yB = (b.y || 0) + (b.flatLift ? 0.012 : 0);
+      var slA = a.slope || 0;
+      var sNx = -sa * a.nx - Math.sin(slA) * a.tx * ca;
+      var sNy = ca * Math.cos(slA);
+      var sNz = -sa * a.nz - Math.sin(slA) * a.tz * ca;
+      var sNl = Math.hypot(sNx, sNy, sNz) || 1;
+      sNx /= sNl; sNy /= sNl; sNz /= sNl;
       var curbW = 1.25;
-      var liftA = Math.abs(sa) * (ROAD_HALF + curbW);
-      var liftB = Math.abs(sb) * (ROAD_HALF + curbW);
+      var liftA = yA + Math.abs(sa) * (ROAD_HALF + curbW);
+      var liftB = yB + Math.abs(sb) * (ROAD_HALF + curbW);
 
       var axL = a.x - a.nx * ROAD_HALF, ayL = liftA - ROAD_HALF * sa, azL = a.z - a.nz * ROAD_HALF;
       var axR = a.x + a.nx * ROAD_HALF, ayR = liftA + ROAD_HALF * sa, azR = a.z + a.nz * ROAD_HALF;
@@ -6070,16 +6544,46 @@
       var bcxL = b.x - b.nx * (ROAD_HALF + curbW), bcyL = liftB - (ROAD_HALF + curbW) * sb, bczL = b.z - b.nz * (ROAD_HALF + curbW);
       var bcxR = b.x + b.nx * (ROAD_HALF + curbW), bcyR = liftB + (ROAD_HALF + curbW) * sb, bczR = b.z + b.nz * (ROAD_HALF + curbW);
 
-      pushQuadN(gp, gn, null, gidx, null, a.x - a.nx * 36, -0.08, a.z - a.nz * 36, acxL, acyL - 0.01, aczL, bcxL, bcyL - 0.01, bczL, b.x - b.nx * 36, -0.08, b.z - b.nz * 36, 0, 1, 0);
-      pushQuadN(gp, gn, null, gidx, null, acxR, acyR - 0.01, aczR, a.x + a.nx * 36, -0.08, a.z + a.nz * 36, b.x + b.nx * 36, -0.08, b.z + b.nz * 36, bcxR, bcyR - 0.01, bczR, 0, 1, 0);
+      if (yA <= 0.45 && yB <= 0.45 && !a.overpass && !b.overpass) {
+        if (!a.flatCross && !b.flatCross) {
+          if (isClearOfOtherSeg(a.x - a.nx * 22, a.z - a.nz * 22, i, 22, 16 * 16, true)) {
+            pushQuadN(gp, gn, null, gidx, null, a.x - a.nx * 36, -0.08, a.z - a.nz * 36, acxL, acyL - 0.01, aczL, bcxL, bcyL - 0.01, bczL, b.x - b.nx * 36, -0.08, b.z - b.nz * 36, 0, 1, 0);
+          }
+          if (isClearOfOtherSeg(a.x + a.nx * 22, a.z + a.nz * 22, i, 22, 16 * 16, true)) {
+            pushQuadN(gp, gn, null, gidx, null, acxR, acyR - 0.01, aczR, a.x + a.nx * 36, -0.08, a.z + a.nz * 36, b.x + b.nx * 36, -0.08, b.z + b.nz * 36, bcxR, bcyR - 0.01, bczR, 0, 1, 0);
+          }
+        }
+      } else {
+        var dW = ROAD_HALF + curbW + 0.55;
+        var aDxL = a.x - a.nx * dW, aDxR = a.x + a.nx * dW, aDzL = a.z - a.nz * dW, aDzR = a.z + a.nz * dW;
+        var bDxL = b.x - b.nx * dW, bDxR = b.x + b.nx * dW, bDzL = b.z - b.nz * dW, bDzR = b.z + b.nz * dW;
+        var deckBotA = Math.max(-0.25, yA - 1.05), deckBotB = Math.max(-0.25, yB - 1.05);
+        pushQuadN(stP, stN, null, stI, stC, aDxL, deckBotA, aDzL, bDxL, deckBotB, bDzL, bDxR, deckBotB, bDzR, aDxR, deckBotA, aDzR, 0, -1, 0, [0.16, 0.20, 0.26]);
+        pushQuadN(stP, stN, null, stI, stC, aDxL, deckBotA, aDzL, aDxL, yA, aDzL, bDxL, yB, bDzL, bDxL, deckBotB, bDzL, -a.nx, 0, -a.nz, [0.22, 0.26, 0.34]);
+        pushQuadN(stP, stN, null, stI, stC, aDxR, yA, aDzR, aDxR, deckBotA, aDzR, bDxR, deckBotB, bDzR, bDxR, yB, bDzR, a.nx, 0, a.nz, [0.22, 0.26, 0.34]);
+        pushQuadN(stP, stN, null, stI, stC, aDxL, yA - 0.02, aDzL, acxL, acyL - 0.01, aczL, bcxL, bcyL - 0.01, bczL, bDxL, yB - 0.02, bDzL, 0, 1, 0, [0.24, 0.28, 0.36]);
+        pushQuadN(stP, stN, null, stI, stC, acxR, acyR - 0.01, aczR, aDxR, yA - 0.02, aDzR, bDxR, yB - 0.02, bDzR, bcxR, bcyR - 0.01, bczR, 0, 1, 0, [0.24, 0.28, 0.36]);
+        if (i % 10 === 0 && yA > 2.3) {
+          var pRyBr = Math.atan2(-a.tx, -a.tz);
+          for (var pSide = -1; pSide <= 1; pSide += 2) {
+            var pxB = a.x + a.nx * pSide * (ROAD_HALF + curbW - 0.25);
+            var pzB = a.z + a.nz * pSide * (ROAD_HALF + curbW - 0.25);
+            if (isClearOfOtherSeg(pxB, pzB, i, 35, 16 * 16, true)) {
+              pushBoxTo(stP, stN, null, stI, stC, pxB, (yA - 1.0) * 0.5 - 0.15, pzB, pRyBr, 1.5, yA - 0.7, 1.5, [0.24, 0.28, 0.36]);
+            }
+          }
+        }
+      }
 
       var targetP = (i % 2 === 0) ? crp : cwp;
       var targetN = (i % 2 === 0) ? crn : cwn;
       var targetIdx = (i % 2 === 0) ? cridx : cwidx;
-      pushQuadN(targetP, targetN, null, targetIdx, null, acxL, acyL + 0.02, aczL, axL, ayL + 0.02, azL, bxL, byL + 0.02, bzL, bcxL, bcyL + 0.02, bczL, sNx, sNy, sNz);
-      pushQuadN(targetP, targetN, null, targetIdx, null, axR, ayR + 0.02, azR, acxR, acyR + 0.02, aczR, bcxR, bcyR + 0.02, bczR, bxR, byR + 0.02, bzR, sNx, sNy, sNz);
+      var drawCurbL = !(a.flatCross || b.flatCross) || isClearOfOtherSeg((acxL + bcxL) * 0.5, (aczL + bczL) * 0.5, i, 22, 13.2 * 13.2, true);
+      var drawCurbR = !(a.flatCross || b.flatCross) || isClearOfOtherSeg((acxR + bcxR) * 0.5, (aczR + bczR) * 0.5, i, 22, 13.2 * 13.2, true);
+      if (drawCurbL) pushQuadN(targetP, targetN, null, targetIdx, null, acxL, acyL + 0.02, aczL, axL, ayL + 0.02, azL, bxL, byL + 0.02, bzL, bcxL, bcyL + 0.02, bczL, sNx, sNy, sNz);
+      if (drawCurbR) pushQuadN(targetP, targetN, null, targetIdx, null, axR, ayR + 0.02, azR, acxR, acyR + 0.02, aczR, bcxR, bcyR + 0.02, bczR, bxR, byR + 0.02, bzR, sNx, sNy, sNz);
 
-      if (i >= 10 && i <= 106) {
+      if (inSegSpan(i, PIT_SEG_START, PIT_SEG_END, m)) {
         pushQuadN(pp, pn, pu, pidx, null,
           a.x + a.nx * (ROAD_HALF + 1.4), 0.025, a.z + a.nz * (ROAD_HALF + 1.4),
           a.x + a.nx * (ROAD_HALF + 9.2), 0.025, a.z + a.nz * (ROAD_HALF + 9.2),
@@ -6101,7 +6605,7 @@
         }
       }
 
-      if (i >= 70 && i <= 130) {
+      if (inSegSpan(i, PARK_SEG_START, PARK_SEG_END, m)) {
         pushQuadN(pkP, pkN, null, pkIdx, null,
           a.x - a.nx * (ROAD_HALF + 14.6), 0.025, a.z - a.nz * (ROAD_HALF + 14.6),
           a.x - a.nx * (ROAD_HALF + 1.4), 0.025, a.z - a.nz * (ROAD_HALF + 1.4),
@@ -6130,37 +6634,35 @@
     };
 
     _barSegCache = [];
-    var buildBarrierRail = function (sideSign) {
-      var pts = [];
-      for (var i = 0; i < m; i += 2) {
-        var bTp = track[i];
-        pts.push({ x: bTp.x + sideSign * bTp.nx * 25.8, z: bTp.z + sideSign * bTp.nz * 25.8 });
-      }
+    var emitRailChain = function (rawPts, isClosed) {
+      var pts = rawPts.slice();
       var changed = true, guard = 0;
-      while (changed && guard++ < 48) {
+      while (changed && guard++ < 40) {
         changed = false;
         var plen = pts.length;
-        if (plen < 10) break;
-        var maxWin = Math.min(90, Math.floor(plen * 0.25));
-        for (var bi = 0; bi < plen && !changed; bi++) {
+        if (plen < 6) break;
+        var maxIdx = isClosed ? plen : plen - 3;
+        for (var bi = 0; bi < maxIdx && !changed; bi++) {
           var pa = pts[bi], pb = pts[(bi + 1) % plen];
           var aMinX = pa.x < pb.x ? pa.x : pb.x, aMaxX = pa.x > pb.x ? pa.x : pb.x;
           var aMinZ = pa.z < pb.z ? pa.z : pb.z, aMaxZ = pa.z > pb.z ? pa.z : pb.z;
-          for (var off = 2; off <= maxWin; off++) {
+          var maxOff = Math.min(26, isClosed ? Math.floor(plen * 0.25) : plen - 2 - bi);
+          for (var off = 2; off <= maxOff; off++) {
             var bj = (bi + off) % plen;
             var pc = pts[bj], pd = pts[(bj + 1) % plen];
             if ((pc.x < aMinX && pd.x < aMinX) || (pc.x > aMaxX && pd.x > aMaxX) || (pc.z < aMinZ && pd.z < aMinZ) || (pc.z > aMaxZ && pd.z > aMaxZ)) continue;
             var hit = barSegHit(pa.x, pa.z, pb.x, pb.z, pc.x, pc.z, pd.x, pd.z);
             if (hit) {
+              var avgY = (pa.y + pb.y + pc.y + pd.y) * 0.25;
               var nextPts = [];
               if (bi + off < plen) {
                 for (var k = 0; k <= bi; k++) nextPts.push(pts[k]);
-                nextPts.push({ x: hit.x, z: hit.z });
+                nextPts.push({ x: hit.x, z: hit.z, y: avgY });
                 for (var k2 = bj + 1; k2 < plen; k2++) nextPts.push(pts[k2]);
-              } else {
+              } else if (isClosed) {
                 var keepStart = (bi + off + 1) % plen;
                 for (var k3 = keepStart; k3 <= bi; k3++) nextPts.push(pts[k3]);
-                nextPts.push({ x: hit.x, z: hit.z });
+                nextPts.push({ x: hit.x, z: hit.z, y: avgY });
               }
               pts = nextPts;
               changed = true;
@@ -6174,15 +6676,19 @@
         var prevD = clean.length ? clean[clean.length - 1] : pts[pts.length - 1];
         if (clean.length === 0 || Math.hypot(pts[di].x - prevD.x, pts[di].z - prevD.z) >= 1.2) clean.push(pts[di]);
       }
-      if (clean.length > 2 && Math.hypot(clean[0].x - clean[clean.length - 1].x, clean[0].z - clean[clean.length - 1].z) < 1.2) clean.pop();
+      if (isClosed && clean.length > 2 && Math.hypot(clean[0].x - clean[clean.length - 1].x, clean[0].z - clean[clean.length - 1].z) < 1.2) clean.pop();
       var rLen = clean.length;
-      if (rLen < 3) return;
+      if (rLen < (isClosed ? 3 : 2)) return;
       var hw = 0.28;
       var inPts = [], outPts = [];
       for (var vi = 0; vi < rLen; vi++) {
-        var vp0 = clean[(vi - 1 + rLen) % rLen], vp1 = clean[vi], vp2 = clean[(vi + 1) % rLen];
+        var vp0 = isClosed ? clean[(vi - 1 + rLen) % rLen] : clean[Math.max(0, vi - 1)];
+        var vp1 = clean[vi];
+        var vp2 = isClosed ? clean[(vi + 1) % rLen] : clean[Math.min(rLen - 1, vi + 1)];
         var dx0 = vp1.x - vp0.x, dz0 = vp1.z - vp0.z, l0 = Math.sqrt(dx0 * dx0 + dz0 * dz0) || 1;
         var dx1 = vp2.x - vp1.x, dz1 = vp2.z - vp1.z, l1 = Math.sqrt(dx1 * dx1 + dz1 * dz1) || 1;
+        if (!isClosed && vi === 0) { dx0 = dx1; dz0 = dz1; l0 = l1; }
+        if (!isClosed && vi === rLen - 1) { dx1 = dx0; dz1 = dz0; l1 = l0; }
         var n0x = -dz0 / l0, n0z = dx0 / l0;
         var n1x = -dz1 / l1, n1z = dx1 / l1;
         var bx = n0x + n1x, bz = n0z + n1z, bl = Math.sqrt(bx * bx + bz * bz);
@@ -6190,11 +6696,12 @@
         var bnz = bl > 1e-4 ? bz / bl : n0z;
         var dotN = bnx * n0x + bnz * n0z;
         var mLen = dotN > 0.42 ? Math.min(hw * 2.2, hw / dotN) : hw * 2.2;
-        inPts.push({ x: vp1.x - bnx * mLen, z: vp1.z - bnz * mLen });
-        outPts.push({ x: vp1.x + bnx * mLen, z: vp1.z + bnz * mLen });
+        inPts.push({ x: vp1.x - bnx * mLen, z: vp1.z - bnz * mLen, y: vp1.y });
+        outPts.push({ x: vp1.x + bnx * mLen, z: vp1.z + bnz * mLen, y: vp1.y });
       }
       var arcS = 0;
-      for (var ei = 0; ei < rLen; ei++) {
+      var segLimit = isClosed ? rLen : rLen - 1;
+      for (var ei = 0; ei < segLimit; ei++) {
         var eNext = (ei + 1) % rLen;
         var ai = inPts[ei], ao = outPts[ei], biPt = inPts[eNext], boPt = outPts[eNext];
         var edx = clean[eNext].x - clean[ei].x, edz = clean[eNext].z - clean[ei].z;
@@ -6212,20 +6719,57 @@
             ai.x + (biPt.x - ai.x) * t1, ai.z + (biPt.z - ai.z) * t1,
             ao.x + (boPt.x - ao.x) * t1, ao.z + (boPt.z - ao.z) * t1,
             fnx, fnz,
-            (Math.floor(segMidS / 8.0) % 2 === 0) ? 1 : 0
+            (Math.floor(segMidS / 8.0) % 2 === 0) ? 1 : 0,
+            ai.y + (biPt.y - ai.y) * t0,
+            ai.y + (biPt.y - ai.y) * t1
           );
         }
         arcS += eLen;
       }
     };
+    var buildBarrierRail = function (sideSign) {
+      var pts = [];
+      for (var i = 0; i < m; i += 2) {
+        var bTp = track[i];
+        var yP = bTp.y || 0;
+        var brT = Math.max(0, Math.min(1, yP / 1.4));
+        var latD = 25.8 * (1 - brT) + (ROAD_HALF + 1.55) * brT;
+        var px = bTp.x + sideSign * bTp.nx * latD;
+        var pz = bTp.z + sideSign * bTp.nz * latD;
+        var blocked = false;
+        if (yP < 2.2) {
+          for (var ck = 0; ck < m; ck += 4) {
+            var dI = Math.abs(ck - i);
+            if (Math.min(dI, m - dI) < 28) continue;
+            if ((track[ck].y || 0) >= 3.2) continue;
+            var dx = px - track[ck].x, dz = pz - track[ck].z;
+            var clrR = track[ck].flatCross ? 24.8 : 14;
+            if (dx * dx + dz * dz < clrR * clrR) { blocked = true; break; }
+          }
+        }
+        pts.push(blocked ? null : { x: px, z: pz, y: yP });
+      }
+      var hasBreaks = false;
+      for (var hi = 0; hi < pts.length; hi++) { if (!pts[hi]) { hasBreaks = true; break; } }
+      if (!hasBreaks) {
+        emitRailChain(pts, true);
+      } else {
+        var curChain = [];
+        for (var ci = 0; ci < pts.length; ci++) {
+          if (pts[ci]) {
+            curChain.push(pts[ci]);
+          } else if (curChain.length >= 2) {
+            emitRailChain(curChain, false);
+            curChain = [];
+          } else {
+            curChain = [];
+          }
+        }
+        if (curChain.length >= 2) emitRailChain(curChain, false);
+      }
+    };
     buildBarrierRail(-1);
     buildBarrierRail(1);
-
-    var stP = [], stN = [], stI = [], stC = [];
-    var crAP = [], crAN = [], crAI = [], crAC = [];
-    var crBP = [], crBN = [], crBI = [], crBC = [];
-    var lpP = [], lpN = [], lpI = [], lpC = [];
-    var lbP = [], lbN = [], lbI = [], lbC = [];
 
     var ft = track[FINISH_IDX];
     var fRy = Math.atan2(-ft.tx, -ft.tz);
@@ -6242,7 +6786,12 @@
       }
     }
 
-    pushBoxTo(stP, stN, null, stI, stC, track[54].x + track[54].nx * 20.4, 2.0, track[54].z + track[54].nz * 20.4, fRy, 4.4, 4.0, 265, [0.16, 0.21, 0.29]);
+    for (var pw = 0; pw < segDistFwd(PIT_SEG_START, PIT_SEG_END, m); pw += 3) {
+      var pwSeg = (PIT_SEG_START + pw) % m;
+      var pwTp = track[pwSeg];
+      var pwRy = Math.atan2(-pwTp.tx, -pwTp.tz);
+      pushBoxTo(stP, stN, null, stI, stC, pwTp.x + pwTp.nx * 20.4, 2.0, pwTp.z + pwTp.nz * 20.4, pwRy, 4.4, 4.0, 12.2, [0.16, 0.21, 0.29]);
+    }
 
     for (var pbi = 0; pbi < PIT_BOX_SEGS.length; pbi++) {
       var pbTp = track[PIT_BOX_SEGS[pbi]];
@@ -6275,7 +6824,7 @@
     }
 
     var standConfigs = [
-      { idx: 56, side: -1, len: 30, bannerCol: [0.92, 0.16, 0.20] },
+      { idx: 26, side: -1, len: 30, bannerCol: [0.92, 0.16, 0.20] },
       { idx: Math.round(m * 0.20), side: -1, len: 28, bannerCol: [0.14, 0.65, 0.96] },
       { idx: Math.round(m * 0.38), side: -1, len: 28, bannerCol: [0.98, 0.72, 0.12] },
       { idx: Math.round(m * 0.56), side: 1, len: 28, bannerCol: [0.16, 0.82, 0.48] },
@@ -6294,7 +6843,7 @@
       pushBoxTo(stP, stN, null, stI, stC, pkX + dRx * 1.9, 0.04, pkZ + dRz * 1.9, pkRy, 0.16, 0.03, 5.4, [0.96, 0.82, 0.18]);
       pushBoxTo(stP, stN, null, stI, stC, pkX + dFx * 2.7, 0.04, pkZ + dFz * 2.7, pkRy, 3.9, 0.03, 0.18, [0.96, 0.82, 0.18]);
     }
-    var pfTp = track[78];
+    var pfTp = track[PARK_SLOTS[0] % m];
     var pfRy = Math.atan2(-pfTp.tx, -pfTp.tz);
     pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 14.2), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 14.2), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
     pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 2.0), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 2.0), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
@@ -6303,9 +6852,13 @@
     for (var sci = 0; sci < standConfigs.length; sci++) {
       var sc = standConfigs[sci];
       var sTp = track[sc.idx];
+      if ((sTp.y || 0) > 0.6 || sTp.underpass) continue;
+      if (sc.side > 0 && inSegSpan(sc.idx, (PIT_SEG_START - 6 + m) % m, (PIT_SEG_END + 6) % m, m)) continue;
+      if (sc.side < 0 && inSegSpan(sc.idx, (PARK_SEG_START - 6 + m) % m, (PARK_SEG_END + 6) % m, m)) continue;
       var ry = Math.atan2(-sTp.tx, -sTp.tz);
       var outDist = 14.5 * sc.side;
       var sx = sTp.x + sTp.nx * outDist, sz = sTp.z + sTp.nz * outDist;
+      if (!isClearOfOtherSeg(sx, sz, sc.idx, 30, 32 * 32, false)) continue;
       var baseY = Math.max(0, Math.abs(Math.sin(sTp.bank)) * 8.85 + sc.side * Math.sin(sTp.bank) * 10.5);
       standColliders.push({
         x: sx + sTp.nx * sc.side * 1.45,
@@ -6340,9 +6893,12 @@
     }
 
     for (var gi = 0; gi < 20; gi++) {
-      var lTp = track[(gi * 32) % m];
-      var ly = Math.max(0, Math.abs(Math.sin(lTp.bank)) * 8.85 - Math.sin(lTp.bank) * 9.5);
+      var lSegIdx = Math.round((gi * m) / 20) % m;
+      var lTp = track[lSegIdx];
+      var ly = (lTp.y || 0) + Math.max(0, Math.abs(Math.sin(lTp.bank)) * 8.85 - Math.sin(lTp.bank) * 9.5);
       var lx = lTp.x - lTp.nx * 13.5, lz = lTp.z - lTp.nz * 13.5;
+      if (!isClearOfOtherSeg(lx, lz, lSegIdx, 28, 18 * 18, false)) continue;
+      if ((lTp.y || 0) > 0.6 || lTp.underpass) continue;
       pushBoxTo(lpP, lpN, null, lpI, lpC, lx, ly + 3.2, lz, 0, 0.25, 6.4, 0.25, [0.46, 0.52, 0.62]);
       pushBoxTo(lbP, lbN, null, lbI, lbC, lx, ly + 6.5, lz, 0, 1.2, 0.4, 1.2, [0.98, 0.94, 0.72]);
     }
@@ -6370,16 +6926,18 @@
     var barColA = barKey === "space" ? [0.16, 0.78, 0.98] : (barKey === "quantum" ? [0.20, 0.94, 0.80] : (barKey === "ocean" ? [0.10, 0.88, 0.92] : (barKey === "dunes" ? [0.92, 0.44, 0.14] : (barKey === "sun" ? [1.0, 0.74, 0.16] : [0.88, 0.22, 0.22]))));
     var barColB = barKey === "space" ? [0.16, 0.22, 0.30] : (barKey === "quantum" ? [0.46, 0.18, 0.84] : (barKey === "ocean" ? [0.08, 0.22, 0.34] : (barKey === "dunes" ? [0.96, 0.96, 0.98] : (barKey === "sun" ? [0.18, 0.06, 0.04] : [0.92, 0.94, 0.97]))));
     var barP = [], barN = [], barI = [], barC = [];
-    for (var bi = 0; bi < _barSegCache.length; bi += 11) {
+    for (var bi = 0; bi < _barSegCache.length; bi += 13) {
       var p0ix = _barSegCache[bi], p0iz = _barSegCache[bi + 1];
       var p0ox = _barSegCache[bi + 2], p0oz = _barSegCache[bi + 3];
       var p1ix = _barSegCache[bi + 4], p1iz = _barSegCache[bi + 5];
       var p1ox = _barSegCache[bi + 6], p1oz = _barSegCache[bi + 7];
       var fnx = _barSegCache[bi + 8], fnz = _barSegCache[bi + 9];
       var bCol = _barSegCache[bi + 10] ? barColA : barColB;
-      pushQuadN(barP, barN, null, barI, barC, p0ix, 1.1, p0iz, p0ox, 1.1, p0oz, p1ox, 1.1, p1oz, p1ix, 1.1, p1iz, 0, 1, 0, bCol);
-      pushQuadN(barP, barN, null, barI, barC, p0ix, 0, p0iz, p0ix, 1.1, p0iz, p1ix, 1.1, p1iz, p1ix, 0, p1iz, -fnx, 0, -fnz, bCol);
-      pushQuadN(barP, barN, null, barI, barC, p0ox, 0, p0oz, p1ox, 0, p1oz, p1ox, 1.1, p1oz, p0ox, 1.1, p0oz, fnx, 0, fnz, bCol);
+      var yB0 = _barSegCache[bi + 11] || 0;
+      var yB1 = _barSegCache[bi + 12] || 0;
+      pushQuadN(barP, barN, null, barI, barC, p0ix, yB0 + 1.1, p0iz, p0ox, yB0 + 1.1, p0oz, p1ox, yB1 + 1.1, p1oz, p1ix, yB1 + 1.1, p1iz, 0, 1, 0, bCol);
+      pushQuadN(barP, barN, null, barI, barC, p0ix, yB0, p0iz, p0ix, yB0 + 1.1, p0iz, p1ix, yB1 + 1.1, p1iz, p1ix, yB1, p1iz, -fnx, 0, -fnz, bCol);
+      pushQuadN(barP, barN, null, barI, barC, p0ox, yB0, p0oz, p1ox, yB1, p1oz, p1ox, yB1 + 1.1, p1oz, p0ox, yB0 + 1.1, p0oz, fnx, 0, fnz, bCol);
     }
     barriersMesh = buildSpatialChunks(barP, barN, null, barI, barC, false, 3);
     _builtBarKey = barKey;
@@ -6433,6 +6991,7 @@
 
     var addSpanArch = function (p, n, u, idx, c, segIdx, height, span, thick, col, rxTilt) {
       var tpA = track[segIdx % m];
+      if ((tpA.y || 0) > 0.6 || tpA.underpass) return;
       var ryA = Math.atan2(-tpA.tx, -tpA.tz);
       pushShapeTo(archMesh, p, n, u, idx, c, tpA.x, 0, tpA.z, rxTilt || 0, ryA, 0, span, height, thick, col);
     };
@@ -6457,7 +7016,7 @@
       for (var nb = 0; nb < m; nb += 7) {
         var bTp = track[nb];
         for (var sd = -1; sd <= 1; sd += 2) {
-          var bDist = (sd > 0 && nb >= 10 && nb <= 112) ? 27.5 : (21.0 + ((nb * 5 + (sd > 0 ? 3 : 0)) % 7));
+          var bDist = (sd > 0 && inSegSpan(nb, PIT_SEG_START, PIT_SEG_END, m)) ? 27.5 : (21.0 + ((nb * 5 + (sd > 0 ? 3 : 0)) % 7));
           var bx = bTp.x + bTp.nx * sd * bDist;
           var bz = bTp.z + bTp.nz * sd * bDist;
           if (!clearOfTrack(bx, bz, 19.5)) continue;
@@ -6496,6 +7055,7 @@
       for (var ggi = 0; ggi < 8; ggi++) {
         var gSeg = (ggi * 58 + 25) % m;
         var gTp = track[gSeg];
+        if ((gTp.y || 0) > 0.6 || gTp.underpass) continue;
         var gRy = Math.atan2(-gTp.tx, -gTp.tz);
         var gCol = isNyc ? [0.98, 0.82, 0.22] : ((ggi % 2 === 0) ? [0.96, 0.20, 0.74] : [0.14, 0.94, 0.98]);
         pushShapeTo(cubeMesh, eSP, eSN, eSU, eSI, eSC, gTp.x - gTp.nx * 14, 7.5, gTp.z - gTp.nz * 14, 0, gRy, 0, 0.9, 15, 0.9, [0.16, 0.20, 0.26]);
@@ -6505,6 +7065,7 @@
     } else if (themeId === "sun") {
       for (var sg = 0; sg < 4; sg++) {
         var sgTp = track[Math.round(((sg + 0.12) * m) / 4) % m];
+        if ((sgTp.y || 0) > 0.6 || sgTp.underpass) continue;
         var sgRy = Math.atan2(-sgTp.tx, -sgTp.tz);
         pushBoxTo(eSP, eSN, eSU, eSI, eSC, sgTp.x - sgTp.nx * 14.5, 6.8, sgTp.z - sgTp.nz * 14.5, sgRy, 1.1, 13.6, 1.4, [0.16, 0.05, 0.03]);
         pushBoxTo(eSP, eSN, eSU, eSI, eSC, sgTp.x + sgTp.nx * 14.5, 6.8, sgTp.z + sgTp.nz * 14.5, sgRy, 1.1, 13.6, 1.4, [0.16, 0.05, 0.03]);
@@ -6682,14 +7243,16 @@
     } else if (themeId === "volcano") {
       for (var vi = 0; vi < m; vi += 4) {
         var vTp = track[vi], vTpN = track[(vi + 4) % m];
-        for (var vsd = -1; vsd <= 1; vsd += 2) {
-          var rIn = 15.5, rOut = 24.0;
-          if (vsd > 0 && vi >= 10 && vi <= 112) { rIn = 23.5; rOut = 31.0; }
-          pushQuadN(eShP, eShN, eShU, eShI, eShC,
-            vTp.x + vTp.nx * vsd * rIn, 0.06, vTp.z + vTp.nz * vsd * rIn,
-            vTp.x + vTp.nx * vsd * rOut, 0.06, vTp.z + vTp.nz * vsd * rOut,
-            vTpN.x + vTpN.nx * vsd * rOut, 0.06, vTpN.z + vTpN.nz * vsd * rOut,
-            vTpN.x + vTpN.nx * vsd * rIn, 0.06, vTpN.z + vTpN.nz * vsd * rIn, 0, 1, 0, [1.0, 0.48, 0.08]);
+        if ((vTp.y || 0) <= 0.45 && (vTpN.y || 0) <= 0.45 && !vTp.underpass && !vTpN.underpass) {
+          for (var vsd = -1; vsd <= 1; vsd += 2) {
+            var rIn = 15.5, rOut = 24.0;
+            if (vsd > 0 && inSegSpan(vi, PIT_SEG_START, PIT_SEG_END, m)) { rIn = 23.5; rOut = 31.0; }
+            pushQuadN(eShP, eShN, eShU, eShI, eShC,
+              vTp.x + vTp.nx * vsd * rIn, 0.06, vTp.z + vTp.nz * vsd * rIn,
+              vTp.x + vTp.nx * vsd * rOut, 0.06, vTp.z + vTp.nz * vsd * rOut,
+              vTpN.x + vTpN.nx * vsd * rOut, 0.06, vTpN.z + vTpN.nz * vsd * rOut,
+              vTpN.x + vTpN.nx * vsd * rIn, 0.06, vTpN.z + vTpN.nz * vsd * rIn, 0, 1, 0, [1.0, 0.48, 0.08]);
+          }
         }
         if (vi % 12 === 0) {
           var vSide = ((vi / 12) % 2 === 0) ? 1 : -1;
@@ -6712,13 +7275,17 @@
       for (var dck = 0; dck < m; dck += 6) {
         var dTpS = track[dck];
         var dRyS = Math.atan2(-dTpS.tx, -dTpS.tz);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, dTpS.x, -1.35, dTpS.z, dRyS, 19.5, 1.8, 5.2, [0.14, 0.18, 0.26]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, dTpS.x - dTpS.nx * 10.2, -0.45, dTpS.z - dTpS.nz * 10.2, dRyS, 0.5, 0.5, 11.5, [0.18, 0.84, 1.0]);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, dTpS.x + dTpS.nx * 10.2, -0.45, dTpS.z + dTpS.nz * 10.2, dRyS, 0.5, 0.5, 11.5, [0.18, 0.84, 1.0]);
+        var dYS = dTpS.y || 0;
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, dTpS.x, dYS - 1.35, dTpS.z, dRyS, dYS > 0.5 ? 18.2 : 19.5, 1.8, 5.2, [0.14, 0.18, 0.26]);
+        if (dYS < 0.5) {
+          pushBoxTo(eGP, eGN, eGU, eGI, eGC, dTpS.x - dTpS.nx * 10.2, dYS - 0.45, dTpS.z - dTpS.nz * 10.2, dRyS, 0.5, 0.5, 11.5, [0.18, 0.84, 1.0]);
+          pushBoxTo(eGP, eGN, eGU, eGI, eGC, dTpS.x + dTpS.nx * 10.2, dYS - 0.45, dTpS.z + dTpS.nz * 10.2, dRyS, 0.5, 0.5, 11.5, [0.18, 0.84, 1.0]);
+        }
       }
       for (var sa = 0; sa < 8; sa++) {
         var sgIdx = Math.round((sa + 0.22) * (m / 8)) % m;
         var sgTp = track[sgIdx];
+        if ((sgTp.y || 0) > 0.6 || sgTp.underpass) continue;
         var sgRy = Math.atan2(-sgTp.tx, -sgTp.tz);
         addSpanArch(eGP, eGN, eGU, eGI, eGC, sgIdx, 16, 17, 5.5, (sa % 2 === 0) ? [0.22, 0.88, 1.0] : [0.58, 0.36, 0.98], 0);
         pushBoxTo(eSP, eSN, eSU, eSI, eSC, sgTp.x - sgTp.nx * 18.2, 7.5, sgTp.z - sgTp.nz * 18.2, sgRy, 2.2, 16, 2.8, [0.22, 0.28, 0.38]);
@@ -6776,14 +7343,18 @@
       for (var qd = 0; qd < m; qd += 6) {
         var qdTp = track[qd];
         var qdRy = Math.atan2(-qdTp.tx, -qdTp.tz);
-        pushBoxTo(eSP, eSN, eSU, eSI, eSC, qdTp.x, -1.25, qdTp.z, qdRy, 18.8, 1.5, 4.8, [0.12, 0.06, 0.24]);
+        var qdY = qdTp.y || 0;
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, qdTp.x, qdY - 1.25, qdTp.z, qdRy, qdY > 0.5 ? 17.8 : 18.8, 1.5, 4.8, [0.12, 0.06, 0.24]);
         var qrCol = (qd % 12 === 0) ? qPal[0] : qPal[1];
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, qdTp.x - qdTp.nx * 9.8, -0.35, qdTp.z - qdTp.nz * 9.8, qdRy, 0.45, 0.45, 11.0, qrCol);
-        pushBoxTo(eGP, eGN, eGU, eGI, eGC, qdTp.x + qdTp.nx * 9.8, -0.35, qdTp.z + qdTp.nz * 9.8, qdRy, 0.45, 0.45, 11.0, qrCol);
+        if (qdY < 0.5) {
+          pushBoxTo(eGP, eGN, eGU, eGI, eGC, qdTp.x - qdTp.nx * 9.8, qdY - 0.35, qdTp.z - qdTp.nz * 9.8, qdRy, 0.45, 0.45, 11.0, qrCol);
+          pushBoxTo(eGP, eGN, eGU, eGI, eGC, qdTp.x + qdTp.nx * 9.8, qdY - 0.35, qdTp.z + qdTp.nz * 9.8, qdRy, 0.45, 0.45, 11.0, qrCol);
+        }
       }
       for (var qa = 0; qa < 8; qa++) {
         var qSeg = Math.round((qa + 0.25) * (m / 8)) % m;
         var qTpA = track[qSeg];
+        if ((qTpA.y || 0) > 0.6 || qTpA.underpass) continue;
         var qRyA = Math.atan2(-qTpA.tx, -qTpA.tz);
         var qcA = qPal[qa % qPal.length];
         var qcB = qPal[(qa + 1) % qPal.length];
@@ -6796,7 +7367,7 @@
       for (var qi = 0; qi < m; qi += stepQ) {
         var qTp = track[qi];
         for (var qsd = -1; qsd <= 1; qsd += 2) {
-          var qDist = (qsd > 0 && qi >= 10 && qi <= 114) ? 29.5 : (23.5 + (qi % 16));
+          var qDist = (qsd > 0 && inSegSpan(qi, PIT_SEG_START, PIT_SEG_END, m)) ? 29.5 : (23.5 + (qi % 16));
           var qx = qTp.x + qTp.nx * qsd * qDist, qz = qTp.z + qTp.nz * qsd * qDist;
           if (!clearOfTrack(qx, qz, 21.5)) continue;
           var qcM = qPal[(qi + (qsd > 0 ? 1 : 0)) % qPal.length];
@@ -6854,15 +7425,17 @@
           var sIdx = k * stepC;
           var sNext = ((k + 1) % nC) * stepC;
           var tpC = track[sIdx], tpN = track[sNext];
-          var pitOff = (sd > 0 && sIdx >= 6 && sIdx <= 114) ? 2.5 : 0;
+          var pitOff = (sd > 0 && inSegSpan(sIdx, PIT_SEG_START, PIT_SEG_END, m)) ? 2.5 : 0;
           var dMin = 26.2 + pitOff;
           var safeR = 0;
-          for (var dT = dMin + 6; dT <= 68; dT += 6) {
-            var tx0 = tpC.x + tpC.nx * sd * dT, tz0 = tpC.z + tpC.nz * sd * dT;
-            var tx1 = tpN.x + tpN.nx * sd * dT, tz1 = tpN.z + tpN.nz * sd * dT;
-            if (!clearOfTrack(tx0, tz0, 24.4)) break;
-            if ((tx1 - tx0) * tpC.tx + (tz1 - tz0) * tpC.tz <= 1.2) break;
-            safeR = dT;
+          if ((tpC.y || 0) <= 0.6 && !tpC.underpass && (tpN.y || 0) <= 0.6 && !tpN.underpass) {
+            for (var dT = dMin + 6; dT <= 68; dT += 6) {
+              var tx0 = tpC.x + tpC.nx * sd * dT, tz0 = tpC.z + tpC.nz * sd * dT;
+              var tx1 = tpN.x + tpN.nx * sd * dT, tz1 = tpN.z + tpN.nz * sd * dT;
+              if (!clearOfTrack(tx0, tz0, 24.4)) break;
+              if ((tx1 - tx0) * tpC.tx + (tz1 - tz0) * tpC.tz <= 1.2) break;
+              safeR = dT;
+            }
           }
           if (safeR < dMin + 8) {
             cSafe[csd].push(false);
@@ -6930,13 +7503,14 @@
       for (var ca = 0; ca < 2; ca++) {
         var cArchSeg = Math.round((ca + 0.32) * (m / 2)) % m;
         var aTp = track[cArchSeg];
+        if ((aTp.y || 0) > 0.6 || aTp.underpass) continue;
         var aRy = Math.atan2(-aTp.tx, -aTp.tz);
         pushShapeTo(archMesh, eSP, eSN, eSU, eSI, eSC, aTp.x, 0, aTp.z, 0, aRy, 0, 27.5, 25, 34, [0.64, 0.26, 0.12]);
       }
       for (var cb = 0; cb < m; cb += 9) {
         var bTpC = track[cb];
         for (var bsd = -1; bsd <= 1; bsd += 2) {
-          var bOff = (bsd > 0 && cb >= 10 && cb <= 114) ? 28.5 : (26.6 + (cb % 3));
+          var bOff = (bsd > 0 && inSegSpan(cb, PIT_SEG_START, PIT_SEG_END, m)) ? 28.5 : (26.6 + (cb % 3));
           var bxC = bTpC.x + bTpC.nx * bsd * bOff, bzC = bTpC.z + bTpC.nz * bsd * bOff;
           if (!clearOfTrack(bxC, bzC, 24.5)) continue;
           if (cb % 27 === 0) {
@@ -7009,6 +7583,7 @@
       for (var ta = 0; ta < 7; ta++) {
         var tSeg = (ta * 66 + 18) % m;
         var tTp = track[tSeg];
+        if ((tTp.y || 0) > 0.6 || tTp.underpass) continue;
         var tRy = Math.atan2(-tTp.tx, -tTp.tz);
         pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, tTp.x - tTp.nx * 13.2, 6.5, tTp.z - tTp.nz * 13.2, 0, tRy, 0, 1.1, 13, 1.1, [0.88, 0.16, 0.18]);
         pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, tTp.x + tTp.nx * 13.2, 6.5, tTp.z + tTp.nz * 13.2, 0, tRy, 0, 1.1, 13, 1.1, [0.88, 0.16, 0.18]);
@@ -7039,18 +7614,27 @@
         pushBoxTo(eGP, eGN, eGU, eGI, eGC, nx0, nh * 0.65, nz0, 0, 5.4, 1.4, 5.4, nc);
       }
     } else if (themeId === "dunes") {
-      var dMinX = 1e9;
+      var dMinX = 1e9, dMaxX = -1e9, dMinZ = 1e9, dMaxZ = -1e9;
       for (var dxi = 0; dxi < m; dxi++) {
-        if (track[dxi].x < dMinX) dMinX = track[dxi].x;
+        var dxt = track[dxi];
+        if (dxt.x < dMinX) dMinX = dxt.x;
+        if (dxt.x > dMaxX) dMaxX = dxt.x;
+        if (dxt.z < dMinZ) dMinZ = dxt.z;
+        if (dxt.z > dMaxZ) dMaxZ = dxt.z;
       }
       var shoreX = Math.min(-46, dMinX - 28);
+      var dZLo = Math.min(-1850, dMinZ - 800);
+      var dZHi = Math.max(1850, dMaxZ + 800);
+      var dZMid = (dMinZ + dMaxZ) * 0.5;
       track._shoreX = shoreX;
-      pushQuadN(eShP, eShN, eShU, eShI, eShC, shoreX - 1050, -0.04, -1250, shoreX - 1050, -0.04, 1250, shoreX - 14, -0.04, 1250, shoreX - 14, -0.04, -1250, 0, 1, 0, [0.03, 0.44, 0.76]);
-      pushQuadN(eShP, eShN, eShU, eShI, eShC, shoreX - 24, -0.02, -1250, shoreX - 24, -0.02, 1250, shoreX + 2, -0.02, 1250, shoreX + 2, -0.02, -1250, 0, 1, 0, [0.08, 0.66, 0.84]);
-      pushQuadN(eSP, eSN, eSU, eSI, eSC, shoreX - 3, 0.015, -1250, shoreX - 3, 0.015, 1250, shoreX + 5, 0.015, 1250, shoreX + 5, 0.015, -1250, 0, 1, 0, [0.92, 0.97, 1.0]);
-      pushQuadN(eSP, eSN, eSU, eSI, eSC, shoreX - 12, 0.005, -1250, shoreX - 12, 0.005, 1250, shoreX - 7, 0.005, 1250, shoreX - 7, 0.005, -1250, 0, 1, 0, [0.88, 0.96, 1.0]);
-      for (var gxW = -460; gxW <= -45; gxW += 55) {
-        for (var gzW = -700; gzW <= 700; gzW += 55) {
+      pushQuadN(eShP, eShN, eShU, eShI, eShC, shoreX - 1850, -0.04, dZLo, shoreX - 1850, -0.04, dZHi, shoreX - 14, -0.04, dZHi, shoreX - 14, -0.04, dZLo, 0, 1, 0, [0.03, 0.44, 0.76]);
+      pushQuadN(eShP, eShN, eShU, eShI, eShC, shoreX - 24, -0.02, dZLo, shoreX - 24, -0.02, dZHi, shoreX + 2, -0.02, dZHi, shoreX + 2, -0.02, dZLo, 0, 1, 0, [0.08, 0.66, 0.84]);
+      pushQuadN(eSP, eSN, eSU, eSI, eSC, shoreX - 3, 0.015, dZLo, shoreX - 3, 0.015, dZHi, shoreX + 5, 0.015, dZHi, shoreX + 5, 0.015, dZLo, 0, 1, 0, [0.92, 0.97, 1.0]);
+      pushQuadN(eSP, eSN, eSU, eSI, eSC, shoreX - 12, 0.005, dZLo, shoreX - 12, 0.005, dZHi, shoreX - 7, 0.005, dZHi, shoreX - 7, 0.005, dZLo, 0, 1, 0, [0.88, 0.96, 1.0]);
+      var gxW0 = Math.floor(shoreX + 20), gxW1 = Math.ceil(dMaxX + 240);
+      var gzW0 = Math.floor(dMinZ - 140), gzW1 = Math.ceil(dMaxZ + 140);
+      for (var gxW = gxW0; gxW <= gxW1; gxW += 55) {
+        for (var gzW = gzW0; gzW <= gzW1; gzW += 55) {
           if (gxW < shoreX + 4) continue;
           if (!clearOfTrack(gxW, gzW, 56)) continue;
           pushQuadN(eShP, eShN, eShU, eShI, eShC, gxW - 28, -0.03, gzW - 28, gxW - 28, -0.03, gzW + 28, gxW + 28, -0.03, gzW + 28, gxW + 28, -0.03, gzW - 28, 0, 1, 0, [0.05, 0.56, 0.80]);
@@ -7059,6 +7643,7 @@
 
       for (var dg = 0; dg < 4; dg++) {
         var dgTp = track[Math.round(((dg + 0.25) * m) / 4) % m];
+        if ((dgTp.y || 0) > 0.6 || dgTp.underpass) continue;
         var dgRy = Math.atan2(-dgTp.tx, -dgTp.tz);
         pushBoxTo(eSP, eSN, eSU, eSI, eSC, dgTp.x - dgTp.nx * 14, 6.2, dgTp.z - dgTp.nz * 14, dgRy, 0.85, 12.4, 0.85, [0.22, 0.26, 0.34]);
         pushBoxTo(eSP, eSN, eSU, eSI, eSC, dgTp.x + dgTp.nx * 14, 6.2, dgTp.z + dgTp.nz * 14, dgRy, 0.85, 12.4, 0.85, [0.22, 0.26, 0.34]);
@@ -7102,15 +7687,17 @@
           var sIdxD = k * stepD;
           var sNextD = ((k + 1) % nD) * stepD;
           var tpD = track[sIdxD], tpDN = track[sNextD];
-          var dMin = (sdD > 0 && sIdxD >= 6 && sIdxD <= 114) ? 29.8 : 27.6;
+          var dMin = (sdD > 0 && inSegSpan(sIdxD, PIT_SEG_START, PIT_SEG_END, m)) ? 29.8 : 27.6;
           var maxReach = 0;
-          for (var dTest = dMin + 6; dTest <= 66; dTest += 5) {
-            var px0 = tpD.x + tpD.nx * sdD * dTest, pz0 = tpD.z + tpD.nz * sdD * dTest;
-            var px1 = tpDN.x + tpDN.nx * sdD * dTest, pz1 = tpDN.z + tpDN.nz * sdD * dTest;
-            if (!clearOfTrack(px0, pz0, 26.8)) break;
-            if ((px1 - px0) * tpD.tx + (pz1 - pz0) * tpD.tz <= 2.0) break;
-            if (px0 < shoreX + 8) break;
-            maxReach = dTest;
+          if ((tpD.y || 0) <= 0.6 && !tpD.underpass && (tpDN.y || 0) <= 0.6 && !tpDN.underpass) {
+            for (var dTest = dMin + 6; dTest <= 66; dTest += 5) {
+              var px0 = tpD.x + tpD.nx * sdD * dTest, pz0 = tpD.z + tpD.nz * sdD * dTest;
+              var px1 = tpDN.x + tpDN.nx * sdD * dTest, pz1 = tpDN.z + tpDN.nz * sdD * dTest;
+              if (!clearOfTrack(px0, pz0, 26.8)) break;
+              if ((px1 - px0) * tpD.tx + (pz1 - pz0) * tpD.tz <= 2.0) break;
+              if (px0 < shoreX + 8) break;
+              maxReach = dTest;
+            }
           }
           rawMin.push(dMin);
           rawSpan.push(maxReach >= dMin + 8 ? (maxReach - dMin) : 0);
@@ -7259,13 +7846,13 @@
       }
       for (var wtP = 0; wtP < 4; wtP++) {
         var wtX = shoreX - 92;
-        var wtZ = -540 + wtP * 360;
+        var wtZ = dZMid - 540 + wtP * 360;
         pushShapeTo(cylMesh, eSP, eSN, eSU, eSI, eSC, wtX, 20, wtZ, 0, 0, 0, 1.6, 40, 1.6, [0.92, 0.95, 0.98]);
         pushBoxTo(eSP, eSN, eSU, eSI, eSC, wtX + 1.2, 40, wtZ, 0, 4.0, 2.2, 2.2, [0.88, 0.92, 0.96]);
       }
       var umbCols = [[0.96, 0.36, 0.16], [0.16, 0.72, 0.96], [0.98, 0.80, 0.18], [0.96, 0.24, 0.48]];
       for (var bp = 0; bp < 6; bp++) {
-        var bpZ = -420 + bp * 185;
+        var bpZ = dZMid - 420 + bp * 185;
         var bpX = shoreX + 14;
         if (!clearOfTrack(bpX, bpZ, 28)) continue;
         pushBoxTo(eSP, eSN, eSU, eSI, eSC, bpX, 0.4, bpZ, 0, 9.5, 0.8, 12.0, [0.64, 0.48, 0.30]);
@@ -7280,7 +7867,7 @@
       for (var mg = 0; mg < m; mg += 14) {
         var mTpD = track[mg];
         for (var msd = -1; msd <= 1; msd += 2) {
-          var mDistD = (msd > 0 && mg >= 10 && mg <= 114) ? 31 : 28.2;
+          var mDistD = (msd > 0 && inSegSpan(mg, PIT_SEG_START, PIT_SEG_END, m)) ? 31 : 28.2;
           var mgX = mTpD.x + mTpD.nx * msd * mDistD, mgZ = mTpD.z + mTpD.nz * msd * mDistD;
           if (!clearOfTrack(mgX, mgZ, 26.8) || mgX < shoreX + 6) continue;
           pushShapeTo(coneMesh, eSP, eSN, eSU, eSI, eSC, mgX, 1.1, mgZ, 0, mg, 0, 3.8, 2.2, 3.8, [0.28, 0.48, 0.18]);
@@ -7792,9 +8379,9 @@
     cylMesh = makeCylMesh(10);
     archMesh = makeArchMesh(14, 6, 1.0, 0.11);
     wheelMesh = makeWheelMesh();
-    baseGroundMesh = makePlaneMesh(-950, 1450, -1050, 1050, -0.18, 6, 6);
-    plasmaFloorMesh = makePlaneMesh(-950, 1450, -1050, 1050, -0.34, 6, 6);
-    waterRoofMesh = makePlaneMesh(-950, 1450, -1050, 1050, 42.0, 6, 6);
+    baseGroundMesh = makePlaneMesh(-1850, 1850, -1850, 1850, -0.18, 6, 6);
+    plasmaFloorMesh = makePlaneMesh(-1850, 1850, -1850, 1850, -0.34, 6, 6);
+    waterRoofMesh = makePlaneMesh(-1850, 1850, -1850, 1850, 42.0, 6, 6);
     drsFlapMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 1.5, sy: 0.07, sz: 0.24, col: [1, 1, 1] }]);
     tailMesh = mergeMeshes([{ mesh: cubeMesh, x: 0, y: 0, z: 0, sx: 0.14, sy: 0.18, sz: 0.1, col: [1, 1, 1] }]);
     pitBeaconMesh = mergeMeshes([
@@ -8130,8 +8717,8 @@
     var yaw = car.heading + car.driftAngle + car.spinYaw;
     var fDot = -Math.sin(yaw) * tp.nx - Math.cos(yaw) * tp.nz;
     var rDot = Math.cos(yaw) * tp.nx - Math.sin(yaw) * tp.nz;
-    var bankRoll = tp.bank * rDot - car.driftAngle * 0.14;
-    var bankPitch = tp.bank * fDot;
+    var bankRoll = tp.bank * rDot - car.driftAngle * 0.14 + (tp.slope || 0) * (Math.cos(yaw) * tp.tx - Math.sin(yaw) * tp.tz);
+    var bankPitch = tp.bank * fDot + (tp.slope || 0) * (-Math.sin(yaw) * tp.tx - Math.cos(yaw) * tp.tz);
 
     if (overrideMat) {
       for (var mi = 0; mi < 16; mi++) _bodyMat[mi] = overrideMat[mi];
@@ -9163,7 +9750,7 @@
   }
 
   function createCar(name, isPlayer, liveryIdx, gridPos, tireIdx, pitBoxIdx, ups, modelOverride, isP2) {
-    var segIdx = FINISH_IDX - 4 - gridPos * 3;
+    var segIdx = (FINISH_IDX - 4 - gridPos * 3 + track.length) % track.length;
     var lat = (gridPos % 2 === 0 ? -2.2 : 2.2);
     var tp = track[segIdx];
     var h = Math.atan2(-tp.tx, -tp.tz);
@@ -10732,7 +11319,9 @@
 
   function resolveWorldCollisions(car, latAfter) {
     var tp = track[car.segIdx];
-    var barrierLimit = 24.8;
+    var brH = tp.y || 0;
+    var brBlend = brH > 0.05 ? Math.min(1, brH / 1.4) : 0;
+    var barrierLimit = 24.8 * (1 - brBlend) + (ROAD_HALF + 0.55) * brBlend;
     if (car.finished) {
       if (latAfter > barrierLimit || latAfter < -barrierLimit) {
         var boundF = latAfter > barrierLimit ? barrierLimit : -barrierLimit;
@@ -10871,7 +11460,7 @@
     car.frontSpin -= stepDist * 0.7;
     car.rearSpin -= stepDist * 0.7;
     car.wheelSpin = car.frontSpin;
-    car.segIdx = sampleTrackIdx(car.x, car.z, car.segIdx);
+    car.segIdx = sampleTrackIdx(car.x, car.z, car.segIdx, car.y);
     var curTp = track[car.segIdx];
     var latAfter = (car.x - curTp.x) * curTp.nx + (car.z - curTp.z) * curTp.nz;
     car.y = getSurfaceY(curTp, latAfter, car.segIdx);
@@ -10918,7 +11507,7 @@
       c.x += c.vxKnock * dt; c.z += c.vzKnock * dt;
       c.vxKnock *= Math.pow(0.04, dt); c.vzKnock *= Math.pow(0.04, dt);
       if (Math.random() < 0.6) spawnSmoke(c.x, c.y + 0.3, c.z, [0.22, 0.22, 0.25], 1, 3.5);
-      var wIdxP = sampleTrackIdx(c.x, c.z, c.segIdx);
+      var wIdxP = sampleTrackIdx(c.x, c.z, c.segIdx, c.y);
       c.segIdx = wIdxP;
       var wTpP = track[wIdxP];
       var wLatP = (c.x - wTpP.x) * wTpP.nx + (c.z - wTpP.z) * wTpP.nz;
@@ -10962,10 +11551,11 @@
     c.pitAnim = Math.max(0, c.pitAnim - dt * 3.0);
 
     var tp = track[c.segIdx];
+    var mLenH = track.length;
     var lateral = (c.x - tp.x) * tp.nx + (c.z - tp.z) * tp.nz;
     var myBoxSeg = PIT_BOX_SEGS[c.pitBoxIdx];
-    var inPitLane = c.lap >= 1 && (c.segIdx >= 10 && c.segIdx <= 106) && lateral > ROAD_HALF + 1.5 && lateral < ROAD_HALF + 9.4;
-    var inMyBox = inPitLane && Math.abs(c.segIdx - myBoxSeg) <= 4 && lateral >= ROAD_HALF + 2.2 && lateral <= ROAD_HALF + 8.6;
+    var inPitLane = c.lap >= 1 && inSegSpan(c.segIdx, PIT_SEG_START, PIT_SEG_END, mLenH) && lateral > ROAD_HALF + 1.5 && lateral < ROAD_HALF + 9.4;
+    var inMyBox = inPitLane && Math.min(segDistFwd(c.segIdx, myBoxSeg, mLenH), segDistFwd(myBoxSeg, c.segIdx, mLenH)) <= 4 && lateral >= ROAD_HALF + 2.2 && lateral <= ROAD_HALF + 8.6;
 
     var steerInput = (ctrl.left ? 1 : 0) - (ctrl.right ? 1 : 0);
     c.steer += (steerInput - c.steer) * Math.min(1, dt * 11);
@@ -10998,7 +11588,7 @@
         } else {
           showCarAlert(c, "ПРИТОРМОЗИТЕ (▼) В СВОЁМ БОКСЕ!", "#facc15");
         }
-      } else if (c.segIdx < myBoxSeg + 4) {
+      } else if (segDistFwd(c.segIdx, myBoxSeg, mLenH) <= 55 && segDistFwd(c.segIdx, myBoxSeg, mLenH) > 0) {
         showCarAlert(c, "БОКС #" + (c.pitBoxIdx + 1) + " КОМАНДЫ ВПЕРЕДИ!", c.livery.hex);
       }
     }
@@ -11020,7 +11610,7 @@
     var tireSpdFactor = Math.exp(-1.72 * wear * (0.45 + 0.55 * wear));
     var wearMult = 0.62 + 0.38 * (c.tireHealth / 100);
     var bankGripBonus = 1 + Math.abs(tp.bank) * 1.45 * suspBonus;
-    var onGrass = Math.abs(lateral) > ROAD_HALF + 1.5 && !inPitLane && !(c.segIdx >= 70 && c.segIdx <= 130 && lateral < -(ROAD_HALF + 1.2));
+    var onGrass = Math.abs(lateral) > ROAD_HALF + 1.5 && !inPitLane && !(inSegSpan(c.segIdx, PARK_SEG_START, PARK_SEG_END, mLenH) && lateral < -(ROAD_HALF + 1.2));
     var surfGrip = onGrass ? 0.56 : 1.0;
     var totalGrip = aeroGrip * weatherMult * wearMult * bankGripBonus * surfGrip * (hasAWD ? 1.08 : 0.96);
 
@@ -11112,7 +11702,7 @@
     }
     c.wheelSpin = c.frontSpin;
 
-    var newIdx = sampleTrackIdx(c.x, c.z, c.segIdx);
+    var newIdx = sampleTrackIdx(c.x, c.z, c.segIdx, c.y);
     var lapFrac = stepCarProgress(c, c.segIdx, newIdx, stepDist);
     c.tireHealth = Math.max(0, c.tireHealth - lapFrac * tireDef.lapWear * (sliding ? 1.25 : 1.0) * tireUpMult);
 
@@ -11176,7 +11766,7 @@
       bot.x += bot.vxKnock * dt; bot.z += bot.vzKnock * dt;
       bot.vxKnock *= Math.pow(0.04, dt); bot.vzKnock *= Math.pow(0.04, dt);
       if (Math.random() < 0.5) spawnSmoke(bot.x, bot.y + 0.3, bot.z, [0.22, 0.22, 0.24], 1, 3.0);
-      var wIdx = sampleTrackIdx(bot.x, bot.z, bot.segIdx);
+      var wIdx = sampleTrackIdx(bot.x, bot.z, bot.segIdx, bot.y);
       bot.segIdx = wIdx;
       var wTp = track[wIdx];
       var wLat = (bot.x - wTp.x) * wTp.nx + (bot.z - wTp.z) * wTp.nz;
@@ -11271,8 +11861,9 @@
       }
     }
 
+    var mLenB = track.length;
     var targetLat = Math.max(-5.8, Math.min(5.8, bot.botLine * (1 - smartIQ * 0.65) + apexLine + bot.botDodge + bot.botDriftSlip));
-    if (bot.wantPit && bot.segIdx >= 6 && bot.segIdx <= myBoxSegB + 2) {
+    if (bot.wantPit && inSegSpan(bot.segIdx, PIT_APPROACH_SEG, (myBoxSegB + 2) % mLenB, mLenB)) {
       targetLat = ROAD_HALF + 5.1;
     }
 
@@ -11312,7 +11903,7 @@
     var targetSpd = Math.max(13.34, ((bRawMax * drsBoostB) + rubber - cornerBrake + bankAid) * driftDrag * bTireFactor * (0.86 + bWMult * 0.14));
     if (weatherState === "rain" && bot.tire !== "wet") targetSpd = Math.max(13.34, targetSpd * 0.78);
     if (bot.spinOutTimer > 0) targetSpd = 16;
-    if (bot.wantPit && bot.segIdx >= 10 && bot.segIdx <= myBoxSegB + 2) targetSpd = Math.abs(bot.segIdx - myBoxSegB) < 6 ? 12 : 24;
+    if (bot.wantPit && inSegSpan(bot.segIdx, PIT_SEG_START, (myBoxSegB + 2) % mLenB, mLenB)) targetSpd = segDistFwd(bot.segIdx, myBoxSegB, mLenB) < 6 ? 12 : 24;
     targetSpd = Math.max(12, Math.min(86, targetSpd));
 
     bot.speed += (targetSpd - bot.speed) * Math.min(1, dt * (bHasAWD ? 2.85 : 2.35));
@@ -11323,7 +11914,7 @@
     bot.rearSteerVis = bot.steer * 0.07 * (bot.speed < 34 ? -1 : 0.6);
 
     var bLatNow = (bot.x - curTp.x) * curTp.nx + (bot.z - curTp.z) * curTp.nz;
-    if (bot.wantPit && Math.abs(bot.segIdx - myBoxSegB) <= 2 && bLatNow > ROAD_HALF + 2.5) {
+    if (bot.wantPit && Math.min(segDistFwd(bot.segIdx, myBoxSegB, mLenB), segDistFwd(myBoxSegB, bot.segIdx, mLenB)) <= 2 && bLatNow > ROAD_HALF + 2.5) {
       var btTp = track[myBoxSegB];
       bot.x = btTp.x + btTp.nx * (ROAD_HALF + 5.1);
       bot.z = btTp.z + btTp.nz * (ROAD_HALF + 5.1);
@@ -11344,7 +11935,7 @@
     bot.wheelSpin = bot.frontSpin;
 
     var prevFinishState = bot.finished;
-    var newIdx = sampleTrackIdx(bot.x, bot.z, bot.segIdx);
+    var newIdx = sampleTrackIdx(bot.x, bot.z, bot.segIdx, bot.y);
     var lapFrac = stepCarProgress(bot, bot.segIdx, newIdx, stepDist);
     if (!prevFinishState && bot.finished) triggerBotSpeech(bot, "finish", true);
     bot.tireHealth = Math.max(0, bot.tireHealth - lapFrac * bTireDef.lapWear * (botSlide ? 1.18 : 1.0) * bTireUpMult);
@@ -11366,6 +11957,7 @@
       for (var j = i + 1; j < allCars.length; j++) {
         var a = allCars[i], b = allCars[j];
         if (a.finished || b.finished || a.pitTimer > 0 || b.pitTimer > 0) continue;
+        if (Math.abs(a.y - b.y) > 2.6) continue;
         var dx = b.x - a.x, dz = b.z - a.z;
         var dist = Math.hypot(dx, dz);
         if (dist > 0.001 && dist < 2.38) {
@@ -12151,7 +12743,7 @@
       if (pr.pitNav && track.length > 0) {
         var plTpNow = track[car.segIdx];
         var plLatNow = (car.x - plTpNow.x) * plTpNow.nx + (car.z - plTpNow.z) * plTpNow.nz;
-        var inPitNow = car.lap >= 1 && car.segIdx >= 10 && car.segIdx <= 106 && plLatNow > ROAD_HALF + 1.5;
+        var inPitNow = car.lap >= 1 && inSegSpan(car.segIdx, PIT_SEG_START, PIT_SEG_END, track.length) && plLatNow > ROAD_HALF + 1.5;
         var needPitNav = car.tireHealth < 42 || car.hp < 55 || (weatherState === "rain" && car.tire !== "wet") || inPitNow;
         if (state === "racing" && uiScreen === "race" && !car.finished && car.pitTimer <= 0 && car.lap >= 1 && needPitNav && !document.body.classList.contains("hide-all-ui")) {
           var slotIdx = getPlayerPitSlotByIdx(pIdx);
@@ -12203,7 +12795,7 @@
       if (bot.isPlayer) continue;
       _mShCtx.fillStyle = bot.livery.hex;
       _mShCtx.beginPath();
-      _mShCtx.arc(_miniOx + bot.x * _miniScale, _miniOz + bot.z * _miniScale, 3.5, 0, Math.PI * 2);
+      _mShCtx.arc(mmProjX(bot.x, bot.z), mmProjY(bot.x, bot.z), 3.5, 0, Math.PI * 2);
       _mShCtx.fill();
     }
   }
@@ -12232,8 +12824,8 @@
     if (twoPLite) {
       ctx.drawImage(_miniBg, 0, 0);
       if (focusCar) {
-        var mx1 = _miniOx + focusCar.x * _miniScale;
-        var mz1 = _miniOz + focusCar.z * _miniScale;
+        var mx1 = mmProjX(focusCar.x, focusCar.z);
+        var mz1 = mmProjY(focusCar.x, focusCar.z);
         ctx.fillStyle = "#facc15";
         ctx.beginPath();
         ctx.arc(mx1, mz1, 5, 0, Math.PI * 2);
@@ -12243,8 +12835,8 @@
     }
     ctx.drawImage(_miniShared, 0, 0);
     if (playerCar) {
-      var mx = _miniOx + playerCar.x * _miniScale;
-      var mz = _miniOz + playerCar.z * _miniScale;
+      var mx = mmProjX(playerCar.x, playerCar.z);
+      var mz = mmProjY(playerCar.x, playerCar.z);
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
       ctx.arc(mx, mz, 5, 0, Math.PI * 2);
@@ -12713,6 +13305,7 @@
         var hI0 = Math.floor(heliF), hI1 = (hI0 + 1) % tLen, hFr = heliF - hI0;
         var hP0 = track[hI0] || track[0], hP1 = track[hI1] || hP0;
         var hX = hP0.x + (hP1.x - hP0.x) * hFr;
+        var hY = (hP0.y || 0) + ((hP1.y || 0) - (hP0.y || 0)) * hFr;
         var hZ = hP0.z + (hP1.z - hP0.z) * hFr;
         var hTx = hP0.tx + (hP1.tx - hP0.tx) * hFr;
         var hTz = hP0.tz + (hP1.tz - hP0.tz) * hFr;
@@ -12721,12 +13314,13 @@
         var lookF = (heliF + 26) % tLen;
         var lI0 = Math.floor(lookF), lI1 = (lI0 + 1) % tLen, lFr = lookF - lI0;
         var lP0 = track[lI0] || hP0, lP1 = track[lI1] || lP0;
+        var lY = (lP0.y || 0) + ((lP1.y || 0) - (lP0.y || 0)) * lFr;
         var heliSway = Math.sin(tSec * 0.32) * 14.0;
         var cEx = hX + hNx * heliSway - hTx * 10.0;
-        var cEy = 22.0 + Math.sin(tSec * 0.45) * 3.5;
+        var cEy = hY + 22.0 + Math.sin(tSec * 0.45) * 3.5;
         var cEz = hZ + hNz * heliSway - hTz * 10.0;
         var cTx = lP0.x + (lP1.x - lP0.x) * lFr;
-        var cTy = 2.2;
+        var cTy = lY + 2.2;
         var cTz = lP0.z + (lP1.z - lP0.z) * lFr;
 
         var ftS = track[FINISH_IDX] || track[60] || hP0;
@@ -12747,9 +13341,9 @@
         var bTz = cTz + (sTz - cTz) * sb;
 
         var pitSlotF = Math.max(0, Math.min(PIT_BOX_SEGS.length - 1, pitSlotIn));
-        var segF = PIT_BOX_SEGS[0] + pitSlotF * 9;
-        var sF0 = Math.floor(segF), sF1 = Math.min(tLen - 1, sF0 + 1), sFf = segF - sF0;
-        var ptF0 = track[sF0] || track[50], ptF1 = track[sF1] || ptF0;
+        var pB0 = Math.floor(pitSlotF), pB1 = Math.min(PIT_BOX_SEGS.length - 1, pB0 + 1), sFf = pitSlotF - pB0;
+        var sF0 = PIT_BOX_SEGS[pB0] % tLen, sF1 = PIT_BOX_SEGS[pB1] % tLen;
+        var ptF0 = track[sF0] || track[40], ptF1 = track[sF1] || ptF0;
         var mPx = ptF0.x + (ptF1.x - ptF0.x) * sFf;
         var mPz = ptF0.z + (ptF1.z - ptF0.z) * sFf;
         var mNx = ptF0.nx + (ptF1.nx - ptF0.nx) * sFf;
@@ -12814,12 +13408,15 @@
         var narrowAdd = aspect && aspect < 1.1 ? 6 : 0;
         if (introTimer < 1.85) {
           var u1 = es(introTimer / 1.85);
-          _eyeArr[0] = -130 + (headEx + 130) * u1;
+          var cMidX = track._cx || 0, cMidZ = track._cz || 0;
+          var skyX = cMidX - _iSeg.nx * 190 - _iSeg.tx * 140;
+          var skyZ = cMidZ - _iSeg.nz * 190 - _iSeg.tz * 140;
+          _eyeArr[0] = skyX + (headEx - skyX) * u1;
           _eyeArr[1] = 265 + (headEy - 265) * u1;
-          _eyeArr[2] = 145 + (headEz - 145) * u1;
-          _tgtArr[0] = 215 + (headTx - 215) * u1;
+          _eyeArr[2] = skyZ + (headEz - skyZ) * u1;
+          _tgtArr[0] = cMidX + (headTx - cMidX) * u1;
           _tgtArr[1] = 0.85 * u1;
-          _tgtArr[2] = -20 + (headTz + 20) * u1;
+          _tgtArr[2] = cMidZ + (headTz - cMidZ) * u1;
           return 64 - 8 * u1 + narrowAdd;
         } else if (introTimer < 4.35) {
           var u2 = es((introTimer - 1.85) / 2.50);
