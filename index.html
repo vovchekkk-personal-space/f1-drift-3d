@@ -14256,11 +14256,13 @@
   }
 
   function applyGlCanvasScale() {
+    if (career.gfxQuality >= 3) { _dynResScale = 1.0; _fpsAccum = 0; _fpsFrames = 0; }
     var twoRes = !!(career.twoPlayer && padConnected);
     var maxW = twoRes ? ([640, 960, 1280, 1440][career.gfxQuality] || 1280) : ([640, 960, 1280, 1920][career.gfxQuality] || 1280);
     var dpr = (!twoRes && career.gfxQuality >= 3) ? Math.min(1.5, window.devicePixelRatio || 1) : 1;
     var baseCw = Math.max(480, Math.min(maxW, Math.round(window.innerWidth * dpr)));
-    var cw = Math.max(440, Math.round(baseCw * _dynResScale));
+    var resScale = career.gfxQuality >= 3 ? 1.0 : _dynResScale;
+    var cw = Math.max(440, Math.round(baseCw * resScale));
     var ch = Math.max(250, Math.round(cw * (window.innerHeight / Math.max(1, window.innerWidth))));
     glCanvas.width = cw; glCanvas.height = ch;
     if (gl) gl.viewport(0, 0, cw, ch);
@@ -14289,7 +14291,7 @@
     var dt = _introFirstFrame ? 0 : Math.min(0.05, rawDt);
     _introFirstFrame = false;
     lastTs = ts;
-    if (uiScreen === "race" && state === "racing" && rawDt > 0 && rawDt < 0.25) {
+    if (career.gfxQuality < 3 && uiScreen === "race" && state === "racing" && rawDt > 0 && rawDt < 0.25) {
       _fpsAccum += rawDt;
       _fpsFrames++;
       if (_fpsFrames >= 45) {
@@ -14303,7 +14305,7 @@
           applyGlCanvasScale();
         }
       }
-    } else if (uiScreen !== "race" && _dynResScale !== 1.0) {
+    } else if ((career.gfxQuality >= 3 || uiScreen !== "race" || state !== "racing") && _dynResScale !== 1.0) {
       _dynResScale = 1.0;
       _fpsAccum = 0; _fpsFrames = 0;
       applyGlCanvasScale();
