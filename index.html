@@ -2779,7 +2779,7 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
-  var BUILD_VER = "2p59";
+  var BUILD_VER = "2p60";
 
   function createNostrSigner() {
     try {
@@ -5111,7 +5111,7 @@
   var skyProgram = null, skyGlTex = null, skyVao = null, skyBuf = null, skyPosLoc = -1, skyRectLoc = null, skyTexLoc = null, skyTexDirty = false;
   var _fPlanes = new Float32Array(16), _cullEnabled = false, _cullMaxDist2 = 1e9, _lastModelIdent = false;
   var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, pitStripMesh = null, pitBeaconMesh = null, parkLotMesh = null;
-  var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null;
+  var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null, startGantryLightMeshes = [];
   var envSolidMesh = null, envFarMesh = null, envShaderMesh = null, envWaterMesh = null, envGlowMesh = null;
   var worldAnimList = [], ambientParticles = [], MAX_AMBIENT = 135, lightningFlash = 0;
   var worldOverlay = document.getElementById("worldOverlay");
@@ -5153,6 +5153,10 @@
   var _scQuantDimEm = [0.12, 0.05, 0.25];
   var _scBeacEm = [0, 0, 0];
   var _scRingEm = [0, 0, 0];
+  var _scGantryOff = [0.12, 0.05, 0.05];
+  var _scGantryRed = [1.0, 0.10, 0.12];
+  var _scGantryGrn = [0.12, 0.96, 0.36];
+  var _scGantryWhite = [0.92, 0.94, 0.96];
   var _scRainC = [0.76, 0.90, 1.0];
   var _scRainE = [0.22, 0.34, 0.45];
   var _scWaterRoofC = [0.14, 0.74, 0.90];
@@ -6486,6 +6490,8 @@
   function buildTrackBaseMeshes() {
     disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(pitStripMesh); disposeMesh(parkLotMesh);
     disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh);
+    for (var sgl = 0; sgl < startGantryLightMeshes.length; sgl++) disposeMesh(startGantryLightMeshes[sgl]);
+    startGantryLightMeshes = [];
     for (var tc = 0; tc < teamCrewLeft.length; tc++) { disposeMesh(teamCrewLeft[tc]); disposeMesh(teamCrewRight[tc]); }
     teamCrewLeft = []; teamCrewRight = [];
     standColliders = [];
@@ -6727,9 +6733,252 @@
         arcS += eLen;
       }
     };
+    var crowdColors = [[0.96,0.22,0.24],[0.98,0.82,0.16],[0.22,0.78,0.98],[0.98,0.98,1.0],[0.22,0.88,0.48],[0.98,0.52,0.14]];
+    var placedStands = [];
+    var standMask = new Uint8Array(m);
+
+    var isStandSegClear = function (seg, sideSign) {
+      var tp = track[seg];
+      if ((tp.y || 0) > 0.25 || tp.underpass || tp.overpass || tp.flatCross) return false;
+      if (sideSign > 0 && inSegSpan(seg, (PIT_SEG_START - 6 + m) % m, (PIT_SEG_END + 6) % m, m)) return false;
+      if (sideSign < 0 && inSegSpan(seg, (PARK_SEG_START - 5 + m) % m, (PARK_SEG_END + 5) % m, m)) return false;
+      var bit = sideSign > 0 ? 2 : 1;
+      if (standMask[seg] & bit) return false;
+      var midX = tp.x + tp.nx * (sideSign * 31.8), midZ = tp.z + tp.nz * (sideSign * 31.8);
+      if (!isClearOfOtherSeg(midX, midZ, seg, 22, 24 * 24, false)) return false;
+      var backX = tp.x + tp.nx * (sideSign * 38.2), backZ = tp.z + tp.nz * (sideSign * 38.2);
+      if (!isClearOfOtherSeg(backX, backZ, seg, 22, 21 * 21, false)) return false;
+      for (var pi = 0; pi < placedStands.length; pi++) {
+        var ps = placedStands[pi];
+        var dPx = midX - ps.x, dPz = midZ - ps.z;
+        if (dPx * dPx + dPz * dPz < 16 * 16) return false;
+      }
+      return true;
+    };
+
+    var emitMiterQuad = function (p, nArr, idx, cArr, aPt, bPt, latA0, yA0, latA1, yA1, latB1, yB1, latB0, yB0, frontLat, sideSign, col, nxH, nyH, nzH) {
+      var dA0 = latA0 - frontLat, dA1 = latA1 - frontLat, dB1 = latB1 - frontLat, dB0 = latB0 - frontLat;
+      var ax0 = aPt.x + aPt.ox * dA0, az0 = aPt.z + aPt.oz * dA0;
+      var ax1 = aPt.x + aPt.ox * dA1, az1 = aPt.z + aPt.oz * dA1;
+      var bx1 = bPt.x + bPt.ox * dB1, bz1 = bPt.z + bPt.oz * dB1;
+      var bx0 = bPt.x + bPt.ox * dB0, bz0 = bPt.z + bPt.oz * dB0;
+      if (sideSign > 0) {
+        pushQuadN(p, nArr, null, idx, cArr, ax0, yA0, az0, ax1, yA1, az1, bx1, yB1, bz1, bx0, yB0, bz0, nxH, nyH, nzH, col);
+      } else {
+        pushQuadN(p, nArr, null, idx, cArr, ax0, yA0, az0, bx0, yB0, bz0, bx1, yB1, bz1, ax1, yA1, az1, nxH, nyH, nzH, col);
+      }
+    };
+
+    var placeLongGrandstand = function (startIdx, maxBays, prefSide, rowsCount, hasVip, bannerCol, standSeed) {
+      var stepS = 2;
+      var alignedStart = ((startIdx % m) + m) % m;
+      if (alignedStart % 2 === 1) alignedStart = (alignedStart + 1) % m;
+      var chosenSide = 0, bestBays = [];
+      for (var tryS = 0; tryS < 2; tryS++) {
+        var sideCand = tryS === 0 ? prefSide : -prefSide;
+        var run = [];
+        for (var b = 0; b <= maxBays; b++) {
+          var sg = (alignedStart + b * stepS) % m;
+          if (!isStandSegClear(sg, sideCand)) {
+            if (run.length >= 6) break;
+            run = [];
+          } else {
+            run.push(sg);
+          }
+        }
+        if (run.length > bestBays.length) {
+          bestBays = run;
+          chosenSide = sideCand;
+        }
+        if (bestBays.length >= Math.min(12, maxBays)) break;
+      }
+      if (bestBays.length < 6 || chosenSide === 0) return null;
+
+      var frontLat = 25.8;
+      var rowD = 1.60;
+      var rowH = 0.85;
+      var podiumH = 1.65;
+      var backLat = frontLat + rowsCount * rowD + (hasVip ? 1.8 : 0.9);
+      var depthTotal = backLat - frontLat;
+
+      var sPts = [];
+      for (var si0 = 0; si0 < bestBays.length; si0++) {
+        var sTp0 = track[bestBays[si0]];
+        var sx0 = sTp0.x + chosenSide * sTp0.nx * frontLat;
+        var sz0 = sTp0.z + chosenSide * sTp0.nz * frontLat;
+        var sy0 = (sTp0.y || 0) <= 0.15 ? 0 : (sTp0.y || 0);
+        if (sPts.length > 0) {
+          var pPrev = sPts[sPts.length - 1];
+          if (Math.hypot(sx0 - pPrev.x, sz0 - pPrev.z) < 1.2) continue;
+        }
+        sPts.push({ x: sx0, z: sz0, y: sy0, seg: bestBays[si0], tx: sTp0.tx, tz: sTp0.tz, nx: sTp0.nx, nz: sTp0.nz });
+      }
+      for (var vi = 0; vi < sPts.length; vi++) {
+        var vp0 = sPts[Math.max(0, vi - 1)];
+        var vp1 = sPts[vi];
+        var vp2 = sPts[Math.min(sPts.length - 1, vi + 1)];
+        var dx0 = vp1.x - vp0.x, dz0 = vp1.z - vp0.z, l0 = Math.hypot(dx0, dz0) || 1;
+        var dx1 = vp2.x - vp1.x, dz1 = vp2.z - vp1.z, l1 = Math.hypot(dx1, dz1) || 1;
+        if (vi === 0) { dx0 = dx1; dz0 = dz1; l0 = l1; }
+        if (vi === sPts.length - 1) { dx1 = dx0; dz1 = dz0; l1 = l0; }
+        var n0x = -dz0 / l0, n0z = dx0 / l0;
+        var n1x = -dz1 / l1, n1z = dx1 / l1;
+        if (n0x * (chosenSide * vp1.nx) + n0z * (chosenSide * vp1.nz) < 0) { n0x = -n0x; n0z = -n0z; }
+        if (n1x * (chosenSide * vp1.nx) + n1z * (chosenSide * vp1.nz) < 0) { n1x = -n1x; n1z = -n1z; }
+        var bx = n0x + n1x, bz = n0z + n1z, bl = Math.hypot(bx, bz);
+        var bnx = bl > 1e-4 ? bx / bl : n0x;
+        var bnz = bl > 1e-4 ? bz / bl : n0z;
+        var dotN = bnx * n0x + bnz * n0z;
+        var mScale = dotN > 0.42 ? Math.min(2.0, 1 / dotN) : 1.0;
+        vp1.bnx = bnx; vp1.bnz = bnz;
+        vp1.ox = bnx * mScale; vp1.oz = bnz * mScale;
+      }
+
+      var validEnd = 1;
+      while (validEnd < sPts.length) {
+        var pa = sPts[validEnd - 1], pb = sPts[validEnd];
+        var fdx = pb.x - pa.x, fdz = pb.z - pa.z;
+        var bdx = (pb.x + pb.ox * depthTotal) - (pa.x + pa.ox * depthTotal);
+        var bdz = (pb.z + pb.oz * depthTotal) - (pa.z + pa.oz * depthTotal);
+        if (fdx * bdx + fdz * bdz <= (fdx * fdx + fdz * fdz) * 0.12) break;
+        validEnd++;
+      }
+      if (validEnd < 6) return null;
+      sPts.length = validEnd;
+
+      var sBit = chosenSide > 0 ? 2 : 1;
+      for (var mk = 1; mk < sPts.length - 1; mk++) {
+        var mkS = sPts[mk].seg;
+        standMask[mkS] |= sBit;
+        standMask[(mkS + 1) % m] |= sBit;
+      }
+
+      var topSeatY = podiumH + rowsCount * rowH;
+      var roofRearY = topSeatY + (hasVip ? 3.5 : 2.8);
+      var roofFrontY = roofRearY + 1.45;
+      var roofFrontLat = frontLat - 1.3;
+      var roofBackLat = backLat + 0.9;
+
+      for (var bi = 0; bi < sPts.length - 1; bi++) {
+        var aPt = sPts[bi], bPt = sPts[bi + 1];
+        var yBaseA = aPt.y, yBaseB = bPt.y;
+        var yBotA = yBaseA - 0.12, yBotB = yBaseB - 0.12;
+        var midLatD = depthTotal * 0.5;
+        var colPos = ((aPt.x + aPt.ox * midLatD) + (bPt.x + bPt.ox * midLatD)) * 0.5;
+        var colPosZ = ((aPt.z + aPt.oz * midLatD) + (bPt.z + bPt.oz * midLatD)) * 0.5;
+        placedStands.push({ x: colPos, z: colPosZ });
+
+        var bayDx = bPt.x - aPt.x, bayDz = bPt.z - aPt.z;
+        var bayLen = Math.hypot(bayDx, bayDz) || 1;
+        var bayTx = bayDx / bayLen, bayTz = bayDz / bayLen;
+        var bayRy = Math.atan2(-bayDx, -bayDz);
+        standColliders.push({
+          x: colPos, z: colPosZ,
+          tx: bayTx, tz: bayTz, nx: aPt.bnx, nz: aPt.bnz,
+          halfW: depthTotal * 0.5 + 0.6,
+          halfL: bayLen * 0.55 + 0.5
+        });
+
+        emitMiterQuad(stP, stN, stI, stC, aPt, bPt, frontLat, yBotA, frontLat, yBaseA + podiumH, frontLat, yBaseB + podiumH, frontLat, yBotB, frontLat, chosenSide, [0.24, 0.28, 0.36], -aPt.bnx, 0, -aPt.bnz);
+        emitMiterQuad(stP, stN, stI, stC, aPt, bPt, backLat, yBaseA + roofRearY, backLat, yBotA, backLat, yBotB, backLat, yBaseB + roofRearY, frontLat, chosenSide, [0.16, 0.20, 0.27], aPt.bnx, 0, aPt.bnz);
+        emitMiterQuad(stP, stN, stI, stC, aPt, bPt, frontLat, yBaseA + podiumH, frontLat + 0.55, yBaseA + podiumH, frontLat + 0.55, yBaseB + podiumH, frontLat, yBaseB + podiumH, frontLat, chosenSide, bannerCol, 0, 1, 0);
+
+        for (var trI = 0; trI < rowsCount; trI++) {
+          var l0 = frontLat + trI * rowD;
+          var l1 = l0 + rowD;
+          var yR0 = yBaseA + podiumH + trI * rowH;
+          var yR1 = yR0 + rowH;
+          var yB0 = yBaseB + podiumH + trI * rowH;
+          var yB1 = yB0 + rowH;
+          var riserCol = [0.20 - trI * 0.01, 0.24 - trI * 0.01, 0.32 - trI * 0.01];
+          var seatBand = (trI % 2 === 0) ? [0.28, 0.34, 0.43] : [bannerCol[0] * 0.68 + 0.16, bannerCol[1] * 0.68 + 0.16, bannerCol[2] * 0.68 + 0.16];
+          emitMiterQuad(stP, stN, stI, stC, aPt, bPt, l0, yR0, l0, yR1, l0, yB1, l0, yB0, frontLat, chosenSide, riserCol, -aPt.bnx, 0, -aPt.bnz);
+          emitMiterQuad(stP, stN, stI, stC, aPt, bPt, l0, yR1, l1, yR1, l1, yB1, l0, yB1, frontLat, chosenSide, seatBand, 0, 1, 0);
+
+          if ((bi + trI) % 2 === 0 || rowsCount >= 7) {
+            var fanBayCnt = (rowsCount >= 7 && bi % 2 === 0) ? 2 : 1;
+            for (var spI = 0; spI < fanBayCnt; spI++) {
+              var spU = (spI + 0.5) / fanBayCnt + ((trI % 2 === 0) ? -0.10 : 0.10);
+              var spD = l0 + rowD * 0.52 - frontLat;
+              var saX = aPt.x + aPt.ox * spD, saZ = aPt.z + aPt.oz * spD;
+              var sbX = bPt.x + bPt.ox * spD, sbZ = bPt.z + bPt.oz * spD;
+              var spX = saX + (sbX - saX) * spU;
+              var spZ = saZ + (sbZ - saZ) * spU;
+              var spY = (yR1 + (yB1 - yR1) * spU) + 0.28;
+              var jCol = crowdColors[(bi * 3 + trI * 5 + spI + standSeed) % crowdColors.length];
+              var evenF = (bi + trI + spI) % 2 === 0;
+              var cp = evenF ? crAP : crBP, cn = evenF ? crAN : crBN, ciF = evenF ? crAI : crBI, cc = evenF ? crAC : crBC;
+              pushBoxTo(cp, cn, null, ciF, cc, spX, spY, spZ, bayRy, 0.48, 0.54, 0.36, jCol);
+              pushBoxTo(cp, cn, null, ciF, cc, spX, spY + 0.40, spZ, bayRy, 0.30, 0.30, 0.30, [0.96, 0.82, 0.68]);
+            }
+          }
+        }
+
+        if (bi % 4 === 2) {
+          var stMidY = (yBaseA + yBaseB) * 0.5;
+          for (var ais = 0; ais < rowsCount; ais++) {
+            var aOff = (ais + 0.5) * rowD;
+            var aaX = aPt.x + aPt.ox * aOff, aaZ = aPt.z + aPt.oz * aOff;
+            var abX = bPt.x + bPt.ox * aOff, abZ = bPt.z + bPt.oz * aOff;
+            pushBoxTo(stP, stN, null, stI, stC, (aaX + abX) * 0.5, stMidY + podiumH + (ais + 1) * rowH + 0.05, (aaZ + abZ) * 0.5, bayRy, rowD * 0.96, 0.08, 0.85, [0.84, 0.78, 0.28]);
+          }
+        }
+
+        if (hasVip) {
+          var vipL0 = frontLat + rowsCount * rowD + 0.15;
+          emitMiterQuad(stP, stN, stI, stC, aPt, bPt, vipL0, yBaseA + topSeatY, vipL0, yBaseA + roofRearY - 0.15, vipL0, yBaseB + roofRearY - 0.15, vipL0, yBaseB + topSeatY, frontLat, chosenSide, [0.10, 0.22, 0.36], -aPt.bnx, 0, -aPt.bnz);
+          emitMiterQuad(lbP, lbN, lbI, lbC, aPt, bPt, vipL0 - 0.06, yBaseA + topSeatY + 1.15, vipL0 - 0.06, yBaseA + topSeatY + 1.75, vipL0 - 0.06, yBaseB + topSeatY + 1.75, vipL0 - 0.06, yBaseB + topSeatY + 1.15, frontLat, chosenSide, [0.96, 0.88, 0.68], -aPt.bnx, 0, -aPt.bnz);
+        }
+
+        if (bi % 2 === 0) {
+          var pOff = depthTotal + 0.25;
+          var postX = aPt.x + aPt.ox * pOff, postZ = aPt.z + aPt.oz * pOff;
+          pushBoxTo(stP, stN, null, stI, stC, postX, yBaseA + (podiumH + roofRearY) * 0.5, postZ, bayRy, 0.55, roofRearY - podiumH + 0.8, 0.55, [0.30, 0.36, 0.45]);
+        }
+
+        emitMiterQuad(stP, stN, stI, stC, aPt, bPt, roofFrontLat, yBaseA + roofFrontY + 0.38, roofBackLat, yBaseA + roofRearY + 0.38, roofBackLat, yBaseB + roofRearY + 0.38, roofFrontLat, yBaseB + roofFrontY + 0.38, frontLat, chosenSide, [0.88, 0.91, 0.95], -aPt.bnx * 0.1, 0.99, -aPt.bnz * 0.1);
+        emitMiterQuad(stP, stN, stI, stC, aPt, bPt, roofBackLat, yBaseA + roofRearY, roofFrontLat, yBaseA + roofFrontY, roofFrontLat, yBaseB + roofFrontY, roofBackLat, yBaseB + roofRearY, frontLat, chosenSide, [0.18, 0.22, 0.30], aPt.bnx * 0.1, -0.99, aPt.bnz * 0.1);
+        emitMiterQuad(stP, stN, stI, stC, aPt, bPt, roofFrontLat, yBaseA + roofFrontY - 0.25, roofFrontLat, yBaseA + roofFrontY + 0.42, roofFrontLat, yBaseB + roofFrontY + 0.42, roofFrontLat, yBaseB + roofFrontY - 0.25, frontLat, chosenSide, bannerCol, -aPt.bnx, 0, -aPt.bnz);
+        emitMiterQuad(lbP, lbN, lbI, lbC, aPt, bPt, roofFrontLat - 0.06, yBaseA + roofFrontY - 0.20, roofFrontLat - 0.06, yBaseA + roofFrontY + 0.02, roofFrontLat - 0.06, yBaseB + roofFrontY + 0.02, roofFrontLat - 0.06, yBaseB + roofFrontY - 0.20, frontLat, chosenSide, [0.98, 0.98, 1.0], -aPt.bnx, 0, -aPt.bnz);
+      }
+
+      for (var endK = 0; endK < 2; endK++) {
+        var eIdx = endK === 0 ? 0 : (sPts.length - 1);
+        var eAdj = endK === 0 ? 1 : (sPts.length - 2);
+        var ePt = sPts[eIdx], eNextPt = sPts[eAdj];
+        var eTanX = endK === 0 ? (eNextPt.x - ePt.x) : (ePt.x - eNextPt.x);
+        var eTanZ = endK === 0 ? (eNextPt.z - ePt.z) : (ePt.z - eNextPt.z);
+        var eRy = Math.atan2(-eTanX, -eTanZ);
+        var eBaseY = ePt.y;
+        var eMidOff = depthTotal * 0.5;
+        pushBoxTo(stP, stN, null, stI, stC, ePt.x + ePt.ox * eMidOff, eBaseY + (roofRearY - 0.12) * 0.5, ePt.z + ePt.oz * eMidOff, eRy, depthTotal, roofRearY + 0.12, 0.55, [0.22, 0.26, 0.34]);
+        var roofMidOff = ((roofFrontLat + roofBackLat) * 0.5) - frontLat;
+        pushBoxTo(stP, stN, null, stI, stC, ePt.x + ePt.ox * roofMidOff, eBaseY + (roofRearY + roofFrontY) * 0.5 + 0.12, ePt.z + ePt.oz * roofMidOff, eRy, roofBackLat - roofFrontLat, 0.42, 0.45, bannerCol);
+      }
+
+      return { midSeg: sPts[Math.floor(sPts.length * 0.5)].seg, side: chosenSide, topY: roofFrontY, backLat: backLat };
+    };
+
+    var standBlueprints = [
+      { idx: (FINISH_IDX - 58 + m) % m, bays: 28, side: -1, rows: 7, vip: true, col: [0.92, 0.14, 0.18] },
+      { idx: Math.round(m * 0.16), bays: 30, side: -1, rows: 6, vip: true, col: [0.14, 0.65, 0.96] },
+      { idx: Math.round(m * 0.38), bays: 26, side: 1, rows: 6, vip: false, col: [0.96, 0.72, 0.12] },
+      { idx: Math.round(m * 0.60), bays: 28, side: -1, rows: 6, vip: true, col: [0.16, 0.82, 0.48] },
+      { idx: Math.round(m * 0.80), bays: 24, side: 1, rows: 6, vip: false, col: [0.76, 0.32, 0.96] }
+    ];
+    for (var sti = 0; sti < standBlueprints.length; sti++) {
+      var sb = standBlueprints[sti];
+      placeLongGrandstand(sb.idx, sb.bays, sb.side, sb.rows, sb.vip, sb.col, sti);
+    }
+
     var buildBarrierRail = function (sideSign) {
       var pts = [];
+      var sBitR = sideSign > 0 ? 2 : 1;
       for (var i = 0; i < m; i += 2) {
+        if (standMask[i] & sBitR) {
+          pts.push(null);
+          continue;
+        }
         var bTp = track[i];
         var yP = bTp.y || 0;
         var brT = Math.max(0, Math.min(1, yP / 1.4));
@@ -6785,8 +7034,10 @@
       var slLat = (slPod - 2) * 2.15;
       var slX = ft.x + ft.nx * slLat, slZ = ft.z + ft.nz * slLat;
       pushBoxTo(stP, stN, null, stI, stC, slX, 4.95, slZ, fRy, 0.95, 0.92, 0.72, [0.08, 0.09, 0.12]);
-      pushBoxTo(lbP, lbN, null, lbI, lbC, slX + ft.tx * 0.39, 4.78, slZ + ft.tz * 0.39, fRy, 0.72, 0.22, 0.08, [0.96, 0.14, 0.14]);
-      pushBoxTo(lbP, lbN, null, lbI, lbC, slX - ft.tx * 0.39, 4.78, slZ - ft.tz * 0.39, fRy, 0.72, 0.22, 0.08, [0.96, 0.14, 0.14]);
+      var lgP = [], lgN = [], lgI = [], lgC = [];
+      pushBoxTo(lgP, lgN, null, lgI, lgC, slX + ft.tx * 0.39, 4.78, slZ + ft.tz * 0.39, fRy, 0.72, 0.34, 0.08, [1.0, 1.0, 1.0]);
+      pushBoxTo(lgP, lgN, null, lgI, lgC, slX - ft.tx * 0.39, 4.78, slZ - ft.tz * 0.39, fRy, 0.72, 0.34, 0.08, [1.0, 1.0, 1.0]);
+      startGantryLightMeshes.push(createMesh(lgP, lgN, null, lgI, lgC, false, true));
     }
 
     for (var ch = 0; ch < 10; ch++) {
@@ -6822,10 +7073,9 @@
       var boxCenterLat = ROAD_HALF + 5.1;
       var bx = pbTp.x + pbTp.nx * boxCenterLat, bz = pbTp.z + pbTp.nz * boxCenterLat;
 
-      pushBoxTo(stP, stN, null, stI, stC, bx, 0.035, bz, pbRy, 3.6, 0.02, 7.6, [0.13, 0.16, 0.22]);
-      pushBoxTo(stP, stN, null, stI, stC, bx - pbTp.nx * 1.85, 0.045, bz - pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
-      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.nx * 1.85, 0.045, bz + pbTp.nz * 1.85, pbRy, 0.28, 0.03, 7.6, boxCol);
-      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.tx * 3.8, 0.05, bz + pbTp.tz * 3.8, pbRy, 3.9, 0.035, 0.4, boxCol);
+      pushBoxTo(stP, stN, null, stI, stC, bx - pbTp.nx * 1.85, 0.04, bz - pbTp.nz * 1.85, pbRy, 0.22, 0.02, 7.6, [0.84, 0.86, 0.90]);
+      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.nx * 1.85, 0.04, bz + pbTp.nz * 1.85, pbRy, 0.22, 0.02, 7.6, [0.84, 0.86, 0.90]);
+      pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.tx * 3.8, 0.042, bz + pbTp.tz * 3.8, pbRy, 3.9, 0.025, 0.35, [0.92, 0.82, 0.22]);
       pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.nx * 3.6, 2.2, bz + pbTp.nz * 3.6, pbRy, 0.35, 4.4, 0.35, [0.28, 0.32, 0.40]);
       pushBoxTo(stP, stN, null, stI, stC, bx + pbTp.nx * 1.2, 4.2, bz + pbTp.nz * 1.2, pbRy, 5.2, 0.45, 0.55, boxCol);
 
@@ -6844,9 +7094,6 @@
       teamCrewRight.push(createMesh(crP, crN, null, crI, crC, false, true));
     }
 
-    var crowdColors = [[0.96,0.22,0.24],[0.98,0.82,0.16],[0.22,0.78,0.98],[0.98,0.98,1.0],[0.22,0.88,0.48],[0.98,0.52,0.14]];
-    var placedStands = [];
-
     for (var pk = 0; pk < PARK_SLOTS.length; pk++) {
       var pkTp = track[PARK_SLOTS[pk]];
       var pkRy = Math.atan2(-pkTp.tx, -pkTp.tz) + PARK_ANGLE;
@@ -6862,168 +7109,6 @@
     pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 14.2), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 14.2), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
     pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 2.0), 1.4, pfTp.z - pfTp.nz * (ROAD_HALF + 2.0), pfRy, 0.35, 2.8, 0.35, [0.22, 0.26, 0.34]);
     pushBoxTo(stP, stN, null, stI, stC, pfTp.x - pfTp.nx * (ROAD_HALF + 8.1), 2.8, pfTp.z - pfTp.nz * (ROAD_HALF + 8.1), pfRy, 12.6, 0.55, 0.45, [0.14, 0.65, 0.96]);
-
-    var isStandSegClear = function (seg, sideSign) {
-      var tp = track[seg];
-      if ((tp.y || 0) > 0.6 || tp.underpass || tp.overpass || tp.flatCross) return false;
-      if (sideSign > 0 && inSegSpan(seg, (PIT_SEG_START - 6 + m) % m, (PIT_SEG_END + 6) % m, m)) return false;
-      if (sideSign < 0 && inSegSpan(seg, (PARK_SEG_START - 5 + m) % m, (PARK_SEG_END + 5) % m, m)) return false;
-      var midX = tp.x + tp.nx * (sideSign * 34.5), midZ = tp.z + tp.nz * (sideSign * 34.5);
-      if (!isClearOfOtherSeg(midX, midZ, seg, 24, 30 * 30, false)) return false;
-      for (var pi = 0; pi < placedStands.length; pi++) {
-        var ps = placedStands[pi];
-        var dPx = midX - ps.x, dPz = midZ - ps.z;
-        if (dPx * dPx + dPz * dPz < 18 * 18) return false;
-      }
-      return true;
-    };
-
-    var emitSegQuad = function (p, nArr, idx, cArr, aTp, bTp, latA0, yA0, latA1, yA1, latB1, yB1, latB0, yB0, sideSign, col, nxH, nyH, nzH) {
-      var ax0 = aTp.x + aTp.nx * sideSign * latA0, az0 = aTp.z + aTp.nz * sideSign * latA0;
-      var ax1 = aTp.x + aTp.nx * sideSign * latA1, az1 = aTp.z + aTp.nz * sideSign * latA1;
-      var bx1 = bTp.x + bTp.nx * sideSign * latB1, bz1 = bTp.z + bTp.nz * sideSign * latB1;
-      var bx0 = bTp.x + bTp.nx * sideSign * latB0, bz0 = bTp.z + bTp.nz * sideSign * latB0;
-      if (sideSign > 0) {
-        pushQuadN(p, nArr, null, idx, cArr, ax0, yA0, az0, ax1, yA1, az1, bx1, yB1, bz1, bx0, yB0, bz0, nxH, nyH, nzH, col);
-      } else {
-        pushQuadN(p, nArr, null, idx, cArr, ax0, yA0, az0, bx0, yB0, bz0, bx1, yB1, bz1, ax1, yA1, az1, nxH, nyH, nzH, col);
-      }
-    };
-
-    var placeLongGrandstand = function (startIdx, maxBays, prefSide, rowsCount, hasVip, bannerCol, standSeed) {
-      var stepS = 2;
-      var chosenSide = 0, bestBays = [];
-      for (var tryS = 0; tryS < 2; tryS++) {
-        var sideCand = tryS === 0 ? prefSide : -prefSide;
-        var run = [];
-        for (var b = 0; b <= maxBays; b++) {
-          var sg = (startIdx + b * stepS + m) % m;
-          if (!isStandSegClear(sg, sideCand)) {
-            if (run.length >= 5) break;
-            run = [];
-          } else {
-            run.push(sg);
-          }
-        }
-        if (run.length > bestBays.length) {
-          bestBays = run;
-          chosenSide = sideCand;
-        }
-        if (bestBays.length >= Math.min(8, maxBays)) break;
-      }
-      if (bestBays.length < 5 || chosenSide === 0) return null;
-
-      var frontLat = 26.8;
-      var rowD = 1.62;
-      var rowH = 0.86;
-      var podiumH = 1.95;
-      var backLat = frontLat + rowsCount * rowD + (hasVip ? 1.8 : 0.9);
-      var topSeatY = podiumH + rowsCount * rowH;
-      var roofRearY = topSeatY + (hasVip ? 3.55 : 2.85);
-      var roofFrontY = roofRearY + 1.45;
-      var roofFrontLat = frontLat - 1.5;
-      var roofBackLat = backLat + 0.9;
-
-      for (var bi = 0; bi < bestBays.length - 1; bi++) {
-        var sA = bestBays[bi], sB = bestBays[bi + 1];
-        var aTp = track[sA], bTp = track[sB];
-        var yBaseA = Math.max(0, Math.abs(Math.sin(aTp.bank)) * 8.85 + chosenSide * Math.sin(aTp.bank) * 10.5);
-        var yBaseB = Math.max(0, Math.abs(Math.sin(bTp.bank)) * 8.85 + chosenSide * Math.sin(bTp.bank) * 10.5);
-        var midTpX = (aTp.x + bTp.x) * 0.5, midTpZ = (aTp.z + bTp.z) * 0.5;
-        var colPos = midTpX + aTp.nx * (chosenSide * (frontLat + backLat) * 0.5);
-        var colPosZ = midTpZ + aTp.nz * (chosenSide * (frontLat + backLat) * 0.5);
-        placedStands.push({ x: colPos, z: colPosZ });
-
-        var bayLen = Math.hypot(bTp.x - aTp.x, bTp.z - aTp.z);
-        var bayRy = Math.atan2(-(bTp.x - aTp.x), -(bTp.z - aTp.z));
-        standColliders.push({
-          x: colPos, z: colPosZ,
-          tx: aTp.tx, tz: aTp.tz, nx: aTp.nx, nz: aTp.nz,
-          halfW: (backLat - frontLat) * 0.5 + 0.6,
-          halfL: bayLen * 0.55 + 0.5
-        });
-
-        emitSegQuad(stP, stN, stI, stC, aTp, bTp, frontLat, yBaseA, frontLat, yBaseA + podiumH, frontLat, yBaseB + podiumH, frontLat, yBaseB, chosenSide, [0.24, 0.28, 0.36], -aTp.nx * chosenSide, 0, -aTp.nz * chosenSide);
-        emitSegQuad(stP, stN, stI, stC, aTp, bTp, backLat, yBaseA + roofRearY, backLat, yBaseA, backLat, yBaseB, backLat, yBaseB + roofRearY, chosenSide, [0.16, 0.20, 0.27], aTp.nx * chosenSide, 0, aTp.nz * chosenSide);
-        emitSegQuad(stP, stN, stI, stC, aTp, bTp, frontLat, yBaseA + podiumH, frontLat + 0.6, yBaseA + podiumH, frontLat + 0.6, yBaseB + podiumH, frontLat, yBaseB + podiumH, chosenSide, bannerCol, 0, 1, 0);
-
-        for (var trI = 0; trI < rowsCount; trI++) {
-          var l0 = frontLat + trI * rowD;
-          var l1 = l0 + rowD;
-          var yR0 = yBaseA + podiumH + trI * rowH;
-          var yR1 = yR0 + rowH;
-          var yB0 = yBaseB + podiumH + trI * rowH;
-          var yB1 = yB0 + rowH;
-          var riserCol = [0.20 - trI * 0.01, 0.24 - trI * 0.01, 0.32 - trI * 0.01];
-          var seatBand = (trI % 2 === 0) ? [0.28, 0.34, 0.43] : [bannerCol[0] * 0.68 + 0.16, bannerCol[1] * 0.68 + 0.16, bannerCol[2] * 0.68 + 0.16];
-          emitSegQuad(stP, stN, stI, stC, aTp, bTp, l0, yR0, l0, yR1, l0, yB1, l0, yB0, chosenSide, riserCol, -aTp.nx * chosenSide, 0, -aTp.nz * chosenSide);
-          emitSegQuad(stP, stN, stI, stC, aTp, bTp, l0, yR1, l1, yR1, l1, yB1, l0, yB1, chosenSide, seatBand, 0, 1, 0);
-
-          var fanBayCnt = rowsCount >= 7 ? 3 : 2;
-          for (var spI = 0; spI < fanBayCnt; spI++) {
-            var spU = (spI + 0.5) / fanBayCnt + ((trI % 2 === 0) ? -0.05 : 0.05);
-            var spL = l0 + rowD * 0.52;
-            var spX = aTp.x + (bTp.x - aTp.x) * spU + aTp.nx * (chosenSide * spL);
-            var spZ = aTp.z + (bTp.z - aTp.z) * spU + aTp.nz * (chosenSide * spL);
-            var spY = (yR1 + (yB1 - yR1) * spU) + 0.28;
-            var jCol = crowdColors[(bi * 3 + trI * 5 + spI + standSeed) % crowdColors.length];
-            var evenF = (bi + trI + spI) % 2 === 0;
-            var cp = evenF ? crAP : crBP, cn = evenF ? crAN : crBN, ciF = evenF ? crAI : crBI, cc = evenF ? crAC : crBC;
-            pushBoxTo(cp, cn, null, ciF, cc, spX, spY, spZ, bayRy, 0.48, 0.54, 0.36, jCol);
-            pushBoxTo(cp, cn, null, ciF, cc, spX, spY + 0.40, spZ, bayRy, 0.30, 0.30, 0.30, [0.96, 0.82, 0.68]);
-          }
-        }
-
-        if (bi % 3 === 1) {
-          var stMidX = (aTp.x + bTp.x) * 0.5, stMidZ = (aTp.z + bTp.z) * 0.5;
-          var stMidY = (yBaseA + yBaseB) * 0.5;
-          for (var ais = 0; ais < rowsCount; ais++) {
-            var aLat = frontLat + (ais + 0.5) * rowD;
-            pushBoxTo(stP, stN, null, stI, stC, stMidX + aTp.nx * (chosenSide * aLat), stMidY + podiumH + (ais + 1) * rowH + 0.05, stMidZ + aTp.nz * (chosenSide * aLat), bayRy, rowD * 0.96, 0.08, 0.85, [0.84, 0.78, 0.28]);
-          }
-        }
-
-        if (hasVip) {
-          var vipL0 = frontLat + rowsCount * rowD + 0.15;
-          emitSegQuad(stP, stN, stI, stC, aTp, bTp, vipL0, yBaseA + topSeatY, vipL0, yBaseA + roofRearY - 0.15, vipL0, yBaseB + roofRearY - 0.15, vipL0, yBaseB + topSeatY, chosenSide, [0.10, 0.22, 0.36], -aTp.nx * chosenSide, 0, -aTp.nz * chosenSide);
-          emitSegQuad(lbP, lbN, lbI, lbC, aTp, bTp, vipL0 - 0.06, yBaseA + topSeatY + 1.15, vipL0 - 0.06, yBaseA + topSeatY + 1.75, vipL0 - 0.06, yBaseB + topSeatY + 1.75, vipL0 - 0.06, yBaseB + topSeatY + 1.15, chosenSide, [0.96, 0.88, 0.68], -aTp.nx * chosenSide, 0, -aTp.nz * chosenSide);
-        }
-
-        var postX = aTp.x + aTp.nx * (chosenSide * (backLat + 0.25)), postZ = aTp.z + aTp.nz * (chosenSide * (backLat + 0.25));
-        pushBoxTo(stP, stN, null, stI, stC, postX, yBaseA + (podiumH + roofRearY) * 0.5, postZ, bayRy, 0.55, roofRearY - podiumH + 0.8, 0.55, [0.30, 0.36, 0.45]);
-
-        emitSegQuad(stP, stN, stI, stC, aTp, bTp, roofFrontLat, yBaseA + roofFrontY + 0.38, roofBackLat, yBaseA + roofRearY + 0.38, roofBackLat, yBaseB + roofRearY + 0.38, roofFrontLat, yBaseB + roofFrontY + 0.38, chosenSide, [0.88, 0.91, 0.95], -aTp.nx * chosenSide * 0.1, 0.99, -aTp.nz * chosenSide * 0.1);
-        emitSegQuad(stP, stN, stI, stC, aTp, bTp, roofBackLat, yBaseA + roofRearY, roofFrontLat, yBaseA + roofFrontY, roofFrontLat, yBaseB + roofFrontY, roofBackLat, yBaseB + roofRearY, chosenSide, [0.18, 0.22, 0.30], aTp.nx * chosenSide * 0.1, -0.99, aTp.nz * chosenSide * 0.1);
-        emitSegQuad(stP, stN, stI, stC, aTp, bTp, roofFrontLat, yBaseA + roofFrontY - 0.25, roofFrontLat, yBaseA + roofFrontY + 0.42, roofFrontLat, yBaseB + roofFrontY + 0.42, roofFrontLat, yBaseB + roofFrontY - 0.25, chosenSide, bannerCol, -aTp.nx * chosenSide, 0, -aTp.nz * chosenSide);
-        emitSegQuad(lbP, lbN, lbI, lbC, aTp, bTp, roofFrontLat - 0.06, yBaseA + roofFrontY - 0.20, roofFrontLat - 0.06, yBaseA + roofFrontY + 0.02, roofFrontLat - 0.06, yBaseB + roofFrontY + 0.02, roofFrontLat - 0.06, yBaseB + roofFrontY - 0.20, chosenSide, [0.98, 0.98, 1.0], -aTp.nx * chosenSide, 0, -aTp.nz * chosenSide);
-      }
-
-      for (var endK = 0; endK < 2; endK++) {
-        var eSeg = endK === 0 ? bestBays[0] : bestBays[bestBays.length - 1];
-        var eTp = track[eSeg];
-        var eRy = Math.atan2(-eTp.tx, -eTp.tz);
-        var eBaseY = Math.max(0, Math.abs(Math.sin(eTp.bank)) * 8.85 + chosenSide * Math.sin(eTp.bank) * 10.5);
-        var eMidLat = (frontLat + backLat) * 0.5;
-        pushBoxTo(stP, stN, null, stI, stC, eTp.x + eTp.nx * (chosenSide * eMidLat), eBaseY + roofRearY * 0.5, eTp.z + eTp.nz * (chosenSide * eMidLat), eRy, backLat - frontLat, roofRearY, 0.55, [0.22, 0.26, 0.34]);
-        pushBoxTo(stP, stN, null, stI, stC, eTp.x + eTp.nx * (chosenSide * (roofFrontLat + roofBackLat) * 0.5), eBaseY + (roofRearY + roofFrontY) * 0.5 + 0.12, eTp.z + eTp.nz * (chosenSide * (roofFrontLat + roofBackLat) * 0.5), eRy, roofBackLat - roofFrontLat, 0.42, 0.45, bannerCol);
-      }
-
-      return { midSeg: bestBays[Math.floor(bestBays.length * 0.5)], side: chosenSide, topY: roofFrontY, backLat: backLat };
-    };
-
-    var standBlueprints = [
-      { idx: (FINISH_IDX - 30 + m) % m, bays: 14, side: 1, rows: 7, vip: true, col: [0.92, 0.14, 0.18] },
-      { idx: Math.round(m * 0.22), bays: 12, side: -1, rows: 6, vip: true, col: [0.14, 0.65, 0.96] },
-      { idx: Math.round(m * 0.44), bays: 11, side: 1, rows: 6, vip: false, col: [0.96, 0.72, 0.12] },
-      { idx: Math.round(m * 0.66), bays: 11, side: -1, rows: 6, vip: false, col: [0.16, 0.82, 0.48] },
-      { idx: Math.round(m * 0.84), bays: 10, side: 1, rows: 6, vip: false, col: [0.76, 0.32, 0.96] }
-    ];
-    var builtStands = [];
-    for (var sti = 0; sti < standBlueprints.length; sti++) {
-      var sb = standBlueprints[sti];
-      var resSt = placeLongGrandstand(sb.idx, sb.bays, sb.side, sb.rows, sb.vip, sb.col, sti);
-      if (resSt) builtStands.push(resSt);
-    }
 
     var findSpotNear = function (baseSeg, latDist, prefSide, allowPitSide) {
       var offs = [0, 3, -3, 6, -6, 10, -10];
@@ -7052,7 +7137,7 @@
       if (!spot) return;
       var tp = spot.tp, ry = Math.atan2(-tp.tx, -tp.tz), sd = spot.side;
       var x = spot.x, z = spot.z;
-      var baseY = Math.max(0, Math.abs(Math.sin(tp.bank)) * 8.85 + sd * Math.sin(tp.bank) * 10.5);
+      var baseY = (tp.y || 0) <= 0.15 ? 0 : (tp.y || 0);
       placedStands.push({ x: x, z: z });
       standColliders.push({ x: x, z: z, tx: tp.tx, tz: tp.tz, nx: tp.nx, nz: tp.nz, halfW: 3.4, halfL: 3.8 });
       if (isMain) {
@@ -7092,7 +7177,7 @@
       if (!spot) return;
       var tp = spot.tp, ry = Math.atan2(-tp.tx, -tp.tz), sd = spot.side;
       var x = spot.x, z = spot.z;
-      var baseY = Math.max(0, Math.abs(Math.sin(tp.bank)) * 8.85 + sd * Math.sin(tp.bank) * 10.5);
+      var baseY = (tp.y || 0) <= 0.15 ? 0 : (tp.y || 0);
       placedStands.push({ x: x, z: z });
       pushBoxTo(stP, stN, null, stI, stC, x, baseY + 8.6, z, ry, 1.5, 17.2, 2.2, [0.10, 0.12, 0.16]);
       pushBoxTo(stP, stN, null, stI, stC, x, baseY + 17.6, z, ry, 1.7, 1.0, 2.4, [0.90, 0.14, 0.16]);
@@ -7107,7 +7192,7 @@
       if (!spot) return;
       var tp = spot.tp, ry = Math.atan2(-tp.tx, -tp.tz), sd = spot.side;
       var x = spot.x, z = spot.z;
-      var baseY = Math.max(0, Math.abs(Math.sin(tp.bank)) * 8.85 + sd * Math.sin(tp.bank) * 10.5);
+      var baseY = (tp.y || 0) <= 0.15 ? 0 : (tp.y || 0);
       placedStands.push({ x: x, z: z });
       pushBoxTo(stP, stN, null, stI, stC, x + tp.tx * 2.8, baseY + 3.4, z + tp.tz * 2.8, ry, 0.6, 6.8, 0.6, [0.26, 0.31, 0.40]);
       pushBoxTo(stP, stN, null, stI, stC, x - tp.tx * 2.8, baseY + 3.4, z - tp.tz * 2.8, ry, 0.6, 6.8, 0.6, [0.26, 0.31, 0.40]);
@@ -7127,7 +7212,7 @@
       var mSpot = findSpotNear(mSeg, 26.8, (miPost % 2 === 0 ? 1 : -1));
       if (!mSpot) continue;
       var mpTp = mSpot.tp, mpRy = Math.atan2(-mpTp.tx, -mpTp.tz);
-      var mBy = Math.max(0, Math.abs(Math.sin(mpTp.bank)) * 8.85 + mSpot.side * Math.sin(mpTp.bank) * 10.5);
+      var mBy = (mpTp.y || 0) <= 0.15 ? 0 : (mpTp.y || 0);
       pushBoxTo(stP, stN, null, stI, stC, mSpot.x, mBy + 1.5, mSpot.z, mpRy, 1.8, 3.0, 2.2, [0.94, 0.94, 0.96]);
       pushBoxTo(stP, stN, null, stI, stC, mSpot.x, mBy + 3.1, mSpot.z, mpRy, 2.2, 0.32, 2.6, [0.94, 0.50, 0.12]);
       pushBoxTo(lbP, lbN, null, lbI, lbC, mSpot.x - mpTp.nx * mSpot.side * 0.92, mBy + 2.55, mSpot.z - mpTp.nz * mSpot.side * 0.92, mpRy, 0.12, 0.68, 0.85, (miPost % 3 === 0) ? [0.98, 0.84, 0.14] : [0.16, 0.92, 0.44]);
@@ -13856,14 +13941,9 @@
           var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
           _scRoad[0] = circR.roadCol[0] * rainDim; _scRoad[1] = circR.roadCol[1] * rainDim; _scRoad[2] = circR.roadCol[2] * rainDim;
           drawStaticMesh(roadMesh, vp, _scRoad, null, true, 1.0, roadEnv);
-          var pTCol = getPlayerTeamSwatchByIdx(viewIdx).col;
-          var pGlow = 0.42 + 0.32 * Math.sin(tSec * 4.5);
           _scPit[0] = _scRoad[0] * 0.94; _scPit[1] = _scRoad[1] * 0.94; _scPit[2] = _scRoad[2] * 0.94;
           drawStaticMesh(pitMesh, vp, _scPit, null, true, 1.0, roadEnv);
-          if (pitStripMesh) {
-            _scPitEm[0] = pTCol[0] * pGlow; _scPitEm[1] = pTCol[1] * pGlow; _scPitEm[2] = pTCol[2] * pGlow;
-            drawStaticMesh(pitStripMesh, vp, pTCol, _scPitEm, false);
-          }
+          if (pitStripMesh) drawStaticMesh(pitStripMesh, vp, _scGantryWhite, null, false);
           drawStaticMesh(parkLotMesh, vp, _scPark, _scParkEm, false);
 
           var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
@@ -13874,6 +13954,11 @@
             }
             drawStaticMesh(standsMesh, vp, _whiteCol, null, false);
             drawStaticMesh(lightsBulbsMesh, vp, _whiteCol, _scBulbsEm, false);
+            for (var gli = 0; gli < startGantryLightMeshes.length; gli++) {
+              var gLitGrn = (state === "countdown") && !!curLightsGo;
+              var gLitRed = (state === "countdown") && !curLightsGo && (gli < curLightsLit);
+              drawStaticMesh(startGantryLightMeshes[gli], vp, gLitGrn ? _scGantryGrn : (gLitRed ? _scGantryRed : _scGantryOff), gLitGrn ? _scGantryGrn : (gLitRed ? _scGantryRed : null), false);
+            }
             drawStaticMesh(lightsPolesMesh, vp, _whiteCol, null, false);
             if (envSolidMesh) drawStaticMesh(envSolidMesh, vp, _whiteCol, null, false);
             if (envShaderMesh) drawStaticMesh(envShaderMesh, vp, _whiteCol, shMode === 2 ? _scSunEm : (shMode === 3 ? _scVolcEm : null), false, 1.0, shMode);
