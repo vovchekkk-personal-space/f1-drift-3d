@@ -2779,7 +2779,7 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
-  var BUILD_VER = "2p61";
+  var BUILD_VER = "2p62";
 
   function createNostrSigner() {
     try {
@@ -5109,13 +5109,15 @@
   var pCarCore = null, pCarFw = null, pCarRw = null, pCarSide = null, pCarWreck = null, pCarIntact = null, pWheelMeshes = [];
   var p2CarCore = null, p2CarFw = null, p2CarRw = null, p2CarSide = null, p2CarWreck = null, p2CarIntact = null, p2WheelMeshes = [];
   var skyProgram = null, skyGlTex = null, skyVao = null, skyBuf = null, skyPosLoc = -1, skyRectLoc = null, skyTexLoc = null, skyTexDirty = false;
-  var _fPlanes = new Float32Array(16), _cullEnabled = false, _cullMaxDist2 = 1e9, _lastModelIdent = false;
+  var _fPlanes = new Float32Array(16), _cullEnabled = false, _cullMaxDist2 = 1e9, _lastModelIdent = false, _vpMatUploaded = false;
   var roadMesh = null, grassMesh = null, curbRedMesh = null, curbWhiteMesh = null, pitMesh = null, pitStripMesh = null, pitBeaconMesh = null, parkLotMesh = null;
-  var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null, startGantryLightMeshes = [];
+  var standsMesh = null, crowdMeshA = null, crowdMeshB = null, lightsPolesMesh = null, lightsBulbsMesh = null, baseGroundMesh = null, startGantryLightMeshes = [], startGantryOffMesh = null;
   var envSolidMesh = null, envFarMesh = null, envShaderMesh = null, envWaterMesh = null, envGlowMesh = null;
   var worldAnimList = [], ambientParticles = [], MAX_AMBIENT = 135, lightningFlash = 0;
   var worldOverlay = document.getElementById("worldOverlay");
-  var teamCrewLeft = [], teamCrewRight = [];
+  var teamCrewLeft = [], teamCrewRight = [], teamCrewBoth = [], teamCrewAllIdleMesh = null;
+  var _curbCacheA = null, _curbCacheB = null, _standColGroups = [];
+  var _audioMixAccum = 0, _dynResScale = 1.0, _fpsAccum = 0, _fpsFrames = 0;
 
   var _mBuf = new Float32Array(16);
   var _nBuf = new Float32Array(16);
@@ -5538,6 +5540,7 @@
     if (!indices || !indices.length) return null;
     if (rawCheck === true) fixTriWinding(positions, normals, indices);
     var gN = gridN || 4;
+    if (gN > 2 && indices.length < 18000) gN = 2;
     var vTotal = (positions.length / 3) | 0;
     var gMinX = 1e9, gMinY = 1e9, gMinZ = 1e9, gMaxX = -1e9, gMaxY = -1e9, gMaxZ = -1e9;
     for (var vi = 0; vi < positions.length; vi += 3) {
@@ -5706,7 +5709,7 @@
 
   function makeWheelMesh() {
     var p = [], n = [], idx = [];
-    var segs = 16;
+    var segs = 12;
     for (var i = 0; i < segs; i++) {
       var a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
       var y0 = Math.cos(a0) * 0.5, z0 = Math.sin(a0) * 0.5;
@@ -6490,23 +6493,24 @@
   function buildTrackBaseMeshes() {
     disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(pitStripMesh); disposeMesh(parkLotMesh);
     disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh);
+    disposeMesh(startGantryOffMesh); startGantryOffMesh = null;
     for (var sgl = 0; sgl < startGantryLightMeshes.length; sgl++) disposeMesh(startGantryLightMeshes[sgl]);
     startGantryLightMeshes = [];
-    for (var tc = 0; tc < teamCrewLeft.length; tc++) { disposeMesh(teamCrewLeft[tc]); disposeMesh(teamCrewRight[tc]); }
-    teamCrewLeft = []; teamCrewRight = [];
+    disposeMesh(teamCrewAllIdleMesh); teamCrewAllIdleMesh = null;
+    for (var tc = 0; tc < teamCrewLeft.length; tc++) { disposeMesh(teamCrewLeft[tc]); disposeMesh(teamCrewRight[tc]); disposeMesh(teamCrewBoth[tc]); }
+    teamCrewLeft = []; teamCrewRight = []; teamCrewBoth = [];
     standColliders = [];
+    _standColGroups = [];
 
     var rp = [], rn = [], ru = [], ridx = [];
     var gp = [], gn = [], gidx = [];
     var crp = [], crn = [], cridx = [];
     var cwp = [], cwn = [], cwidx = [];
     var pp = [], pn = [], pu = [], pidx = [];
-    var psp = [], psn = [], psIdx = [], psc = [];
-    var pkP = [], pkN = [], pkIdx = [];
 
     var m = track.length;
     var psp = [], psn = [], psIdx = [], psc = [];
-    var pkP = [], pkN = [], pkIdx = [];
+    var pkP = [], pkN = [], pkIdx = [], pkC = [];
     var stP = [], stN = [], stI = [], stC = [];
     var crAP = [], crAN = [], crAI = [], crAC = [];
     var crBP = [], crBN = [], crBI = [], crBC = [];
@@ -6599,34 +6603,43 @@
           a.x + a.nx * (ROAD_HALF + 1.35), 0.042, a.z + a.nz * (ROAD_HALF + 1.35),
           a.x + a.nx * (ROAD_HALF + 1.95), 0.042, a.z + a.nz * (ROAD_HALF + 1.95),
           b.x + b.nx * (ROAD_HALF + 1.95), 0.042, b.z + b.nz * (ROAD_HALF + 1.95),
-          b.x + b.nx * (ROAD_HALF + 1.35), 0.042, b.z + b.nz * (ROAD_HALF + 1.35), 0, 1, 0, [1, 1, 1]);
+          b.x + b.nx * (ROAD_HALF + 1.35), 0.042, b.z + b.nz * (ROAD_HALF + 1.35), 0, 1, 0, _scGantryWhite);
         pushQuadN(psp, psn, null, psIdx, psc,
           a.x + a.nx * (ROAD_HALF + 8.65), 0.042, a.z + a.nz * (ROAD_HALF + 8.65),
           a.x + a.nx * (ROAD_HALF + 9.25), 0.042, a.z + a.nz * (ROAD_HALF + 9.25),
           b.x + b.nx * (ROAD_HALF + 9.25), 0.042, b.z + b.nz * (ROAD_HALF + 9.25),
-          b.x + b.nx * (ROAD_HALF + 8.65), 0.042, b.z + b.nz * (ROAD_HALF + 8.65), 0, 1, 0, [1, 1, 1]);
+          b.x + b.nx * (ROAD_HALF + 8.65), 0.042, b.z + b.nz * (ROAD_HALF + 8.65), 0, 1, 0, _scGantryWhite);
         if (i % 3 === 0) {
           var chevAng = Math.atan2(-a.tx, -a.tz);
-          pushBoxTo(psp, psn, null, psIdx, psc, a.x + a.nx * (ROAD_HALF + 5.2), 0.048, a.z + a.nz * (ROAD_HALF + 5.2), chevAng, 2.2, 0.02, 0.7, [1, 1, 1]);
+          pushBoxTo(psp, psn, null, psIdx, psc, a.x + a.nx * (ROAD_HALF + 5.2), 0.048, a.z + a.nz * (ROAD_HALF + 5.2), chevAng, 2.2, 0.02, 0.7, _scGantryWhite);
         }
       }
 
       if (inSegSpan(i, PARK_SEG_START, PARK_SEG_END, m)) {
-        pushQuadN(pkP, pkN, null, pkIdx, null,
+        pushQuadN(pkP, pkN, null, pkIdx, pkC,
           a.x - a.nx * (ROAD_HALF + 14.6), 0.025, a.z - a.nz * (ROAD_HALF + 14.6),
           a.x - a.nx * (ROAD_HALF + 1.4), 0.025, a.z - a.nz * (ROAD_HALF + 1.4),
           b.x - b.nx * (ROAD_HALF + 1.4), 0.025, b.z - b.nz * (ROAD_HALF + 1.4),
-          b.x - b.nx * (ROAD_HALF + 14.6), 0.025, b.z - b.nz * (ROAD_HALF + 14.6), 0, 1, 0);
+          b.x - b.nx * (ROAD_HALF + 14.6), 0.025, b.z - b.nz * (ROAD_HALF + 14.6), 0, 1, 0, _scPark);
       }
     }
 
-    roadMesh = buildSpatialChunks(rp, rn, ru, ridx, null, true, 3);
-    grassMesh = buildSpatialChunks(gp, gn, null, gidx, null, true, 3);
-    curbRedMesh = buildSpatialChunks(crp, crn, null, cridx, null, true, 3);
-    curbWhiteMesh = buildSpatialChunks(cwp, cwn, null, cwidx, null, true, 3);
+    fixTriWinding(crp, crn, cridx);
+    fixTriWinding(cwp, cwn, cwidx);
+    _curbCacheA = { p: crp, n: crn, i: cridx };
+    _curbCacheB = { p: cwp, n: cwn, i: cwidx };
+    fixTriWinding(pkP, pkN, pkIdx);
+    var psBase = (psp.length / 3) | 0;
+    for (var pkVi = 0; pkVi < pkP.length; pkVi++) { psp.push(pkP[pkVi]); psn.push(pkN[pkVi]); psc.push(pkC[pkVi]); }
+    for (var pkIi = 0; pkIi < pkIdx.length; pkIi++) psIdx.push(psBase + pkIdx[pkIi]);
+
+    roadMesh = buildSpatialChunks(rp, rn, ru, ridx, null, true, 2);
+    grassMesh = buildSpatialChunks(gp, gn, null, gidx, null, true, 2);
+    curbRedMesh = null;
+    curbWhiteMesh = null;
     pitMesh = createMesh(pp, pn, pu, pidx, null, true, true);
     pitStripMesh = createMesh(psp, psn, null, psIdx, psc, false, true);
-    parkLotMesh = createMesh(pkP, pkN, null, pkIdx, null, true, true);
+    parkLotMesh = null;
 
     var barSegHit = function (ax, az, bx, bz, cx, cz, dx, dz) {
       var rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz;
@@ -6858,6 +6871,7 @@
       var roofFrontY = roofRearY + 1.45;
       var roofFrontLat = frontLat - 1.3;
       var roofBackLat = backLat + 0.9;
+      var _stColStart = standColliders.length;
 
       for (var bi = 0; bi < sPts.length - 1; bi++) {
         var aPt = sPts[bi], bPt = sPts[bi + 1];
@@ -6895,22 +6909,19 @@
           emitMiterQuad(stP, stN, stI, stC, aPt, bPt, l0, yR0, l0, yR1, l0, yB1, l0, yB0, frontLat, chosenSide, riserCol, -aPt.bnx, 0, -aPt.bnz);
           emitMiterQuad(stP, stN, stI, stC, aPt, bPt, l0, yR1, l1, yR1, l1, yB1, l0, yB1, frontLat, chosenSide, seatBand, 0, 1, 0);
 
-          if ((bi + trI) % 2 === 0 || rowsCount >= 7) {
-            var fanBayCnt = (rowsCount >= 7 && bi % 2 === 0) ? 2 : 1;
-            for (var spI = 0; spI < fanBayCnt; spI++) {
-              var spU = (spI + 0.5) / fanBayCnt + ((trI % 2 === 0) ? -0.10 : 0.10);
-              var spD = l0 + rowD * 0.52 - frontLat;
-              var saX = aPt.x + aPt.ox * spD, saZ = aPt.z + aPt.oz * spD;
-              var sbX = bPt.x + bPt.ox * spD, sbZ = bPt.z + bPt.oz * spD;
-              var spX = saX + (sbX - saX) * spU;
-              var spZ = saZ + (sbZ - saZ) * spU;
-              var spY = (yR1 + (yB1 - yR1) * spU) + 0.28;
-              var jCol = crowdColors[(bi * 3 + trI * 5 + spI + standSeed) % crowdColors.length];
-              var evenF = (bi + trI + spI) % 2 === 0;
-              var cp = evenF ? crAP : crBP, cn = evenF ? crAN : crBN, ciF = evenF ? crAI : crBI, cc = evenF ? crAC : crBC;
-              pushBoxTo(cp, cn, null, ciF, cc, spX, spY, spZ, bayRy, 0.48, 0.54, 0.36, jCol);
-              pushBoxTo(cp, cn, null, ciF, cc, spX, spY + 0.40, spZ, bayRy, 0.30, 0.30, 0.30, [0.96, 0.82, 0.68]);
-            }
+          if ((bi + trI) % 2 === 0) {
+            var spU = 0.5 + ((trI % 2 === 0) ? -0.10 : 0.10);
+            var spD = l0 + rowD * 0.52 - frontLat;
+            var saX = aPt.x + aPt.ox * spD, saZ = aPt.z + aPt.oz * spD;
+            var sbX = bPt.x + bPt.ox * spD, sbZ = bPt.z + bPt.oz * spD;
+            var spX = saX + (sbX - saX) * spU;
+            var spZ = saZ + (sbZ - saZ) * spU;
+            var spY = (yR1 + (yB1 - yR1) * spU) + 0.28;
+            var jCol = crowdColors[(bi * 3 + trI * 5 + standSeed) % crowdColors.length];
+            var evenF = ((bi + trI) >> 1) % 2 === 0;
+            var cp = evenF ? crAP : crBP, cn = evenF ? crAN : crBN, ciF = evenF ? crAI : crBI, cc = evenF ? crAC : crBC;
+            pushBoxTo(cp, cn, null, ciF, cc, spX, spY, spZ, bayRy, 0.48, 0.54, 0.36, jCol);
+            pushBoxTo(cp, cn, null, ciF, cc, spX, spY + 0.40, spZ, bayRy, 0.30, 0.30, 0.30, [0.96, 0.82, 0.68]);
           }
         }
 
@@ -6956,6 +6967,18 @@
         pushBoxTo(stP, stN, null, stI, stC, ePt.x + ePt.ox * roofMidOff, eBaseY + (roofRearY + roofFrontY) * 0.5 + 0.12, ePt.z + ePt.oz * roofMidOff, eRy, roofBackLat - roofFrontLat, 0.42, 0.45, bannerCol);
       }
 
+      if (standColliders.length > _stColStart) {
+        var gMinX = 1e9, gMaxX = -1e9, gMinZ = 1e9, gMaxZ = -1e9;
+        for (var gci = _stColStart; gci < standColliders.length; gci++) {
+          var gc = standColliders[gci];
+          var gr = Math.max(gc.halfL || 6, gc.halfW || 8) + 2.5;
+          if (gc.x - gr < gMinX) gMinX = gc.x - gr;
+          if (gc.x + gr > gMaxX) gMaxX = gc.x + gr;
+          if (gc.z - gr < gMinZ) gMinZ = gc.z - gr;
+          if (gc.z + gr > gMaxZ) gMaxZ = gc.z + gr;
+        }
+        _standColGroups.push({ minX: gMinX, maxX: gMaxX, minZ: gMinZ, maxZ: gMaxZ, start: _stColStart, end: standColliders.length });
+      }
       return { midSeg: sPts[Math.floor(sPts.length * 0.5)].seg, side: chosenSide, topY: roofFrontY, backLat: backLat };
     };
 
@@ -7030,6 +7053,7 @@
     pushBoxTo(stP, stN, null, stI, stC, ft.x, 5.95, ft.z, fRy, 18.8, 1.15, 1.15, [0.15, 0.18, 0.25]);
     pushBoxTo(stP, stN, null, stI, stC, ft.x + ft.tx * 0.62, 6.15, ft.z + ft.tz * 0.62, fRy, 18.2, 0.58, 0.14, [0.88, 0.14, 0.16]);
     pushBoxTo(stP, stN, null, stI, stC, ft.x - ft.tx * 0.62, 6.15, ft.z - ft.tz * 0.62, fRy, 18.2, 0.58, 0.14, [0.88, 0.14, 0.16]);
+    var lgOffP = [], lgOffN = [], lgOffI = [], lgOffC = [];
     for (var slPod = 0; slPod < 5; slPod++) {
       var slLat = (slPod - 2) * 2.15;
       var slX = ft.x + ft.nx * slLat, slZ = ft.z + ft.nz * slLat;
@@ -7038,7 +7062,10 @@
       pushBoxTo(lgP, lgN, null, lgI, lgC, slX + ft.tx * 0.39, 4.78, slZ + ft.tz * 0.39, fRy, 0.72, 0.34, 0.08, [1.0, 1.0, 1.0]);
       pushBoxTo(lgP, lgN, null, lgI, lgC, slX - ft.tx * 0.39, 4.78, slZ - ft.tz * 0.39, fRy, 0.72, 0.34, 0.08, [1.0, 1.0, 1.0]);
       startGantryLightMeshes.push(createMesh(lgP, lgN, null, lgI, lgC, false, true));
+      pushBoxTo(lgOffP, lgOffN, null, lgOffI, lgOffC, slX + ft.tx * 0.39, 4.78, slZ + ft.tz * 0.39, fRy, 0.72, 0.34, 0.08, _scGantryOff);
+      pushBoxTo(lgOffP, lgOffN, null, lgOffI, lgOffC, slX - ft.tx * 0.39, 4.78, slZ - ft.tz * 0.39, fRy, 0.72, 0.34, 0.08, _scGantryOff);
     }
+    startGantryOffMesh = createMesh(lgOffP, lgOffN, null, lgOffI, lgOffC, false, true);
 
     for (var ch = 0; ch < 10; ch++) {
       for (var cr = 0; cr < 2; cr++) {
@@ -7065,6 +7092,7 @@
       pushBoxTo(stP, stN, null, stI, stC, pitBx - pwTp.nx * 4.5, 6.65, pitBz - pwTp.nz * 4.5, pwRy, 0.25, 0.45, 12.2, garCol);
     }
 
+    var tcAllP = [], tcAllN = [], tcAllI = [], tcAllC = [];
     for (var pbi = 0; pbi < PIT_BOX_SEGS.length; pbi++) {
       var pbTp = track[PIT_BOX_SEGS[pbi]];
       var pbRy = Math.atan2(-pbTp.tx, -pbTp.tz);
@@ -7081,18 +7109,29 @@
 
       var clP = [], clN = [], clI = [], clC = [];
       var crP = [], crN = [], crI = [], crC = [];
+      var cbP = [], cbN = [], cbI = [], cbC = [];
       for (var mi = 0; mi < 3; mi++) {
         var mFwd = (mi - 1) * 1.5;
         var mxL = bx - pbTp.nx * 2.3 + pbTp.tx * mFwd, mzL = bz - pbTp.nz * 2.3 + pbTp.tz * mFwd;
         pushBoxTo(clP, clN, null, clI, clC, mxL, 0.55, mzL, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
         pushBoxTo(clP, clN, null, clI, clC, mxL, 1.18, mzL, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
+        pushBoxTo(cbP, cbN, null, cbI, cbC, mxL, 0.55, mzL, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
+        pushBoxTo(cbP, cbN, null, cbI, cbC, mxL, 1.18, mzL, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
+        pushBoxTo(tcAllP, tcAllN, null, tcAllI, tcAllC, mxL, 0.55, mzL, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
+        pushBoxTo(tcAllP, tcAllN, null, tcAllI, tcAllC, mxL, 1.18, mzL, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
         var mxR = bx + pbTp.nx * 2.3 + pbTp.tx * mFwd, mzR = bz + pbTp.nz * 2.3 + pbTp.tz * mFwd;
         pushBoxTo(crP, crN, null, crI, crC, mxR, 0.55, mzR, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
         pushBoxTo(crP, crN, null, crI, crC, mxR, 1.18, mzR, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
+        pushBoxTo(cbP, cbN, null, cbI, cbC, mxR, 0.55, mzR, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
+        pushBoxTo(cbP, cbN, null, cbI, cbC, mxR, 1.18, mzR, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
+        pushBoxTo(tcAllP, tcAllN, null, tcAllI, tcAllC, mxR, 0.55, mzR, pbRy, 0.46, 0.92, 0.38, crewSuitCol);
+        pushBoxTo(tcAllP, tcAllN, null, tcAllI, tcAllC, mxR, 1.18, mzR, pbRy, 0.34, 0.34, 0.34, [0.96, 0.96, 0.99]);
       }
       teamCrewLeft.push(createMesh(clP, clN, null, clI, clC, false, true));
       teamCrewRight.push(createMesh(crP, crN, null, crI, crC, false, true));
+      teamCrewBoth.push(createMesh(cbP, cbN, null, cbI, cbC, false, true));
     }
+    teamCrewAllIdleMesh = tcAllI.length ? createMesh(tcAllP, tcAllN, null, tcAllI, tcAllC, false, true) : null;
 
     for (var pk = 0; pk < PARK_SLOTS.length; pk++) {
       var pkTp = track[PARK_SLOTS[pk]];
@@ -7201,11 +7240,17 @@
       pushBoxTo(stP, stN, null, stI, stC, x - tp.nx * sd * 0.49, baseY + 11.4, z - tp.nz * sd * 0.49, ry, 0.14, 0.55, 9.2, [0.90, 0.14, 0.16]);
     };
 
+    var _twColStart = standColliders.length;
     addBroadcastTower(findSpotNear((FINISH_IDX - 2 + m) % m, 27.6, 1, true), true);
     addBroadcastTower(findSpotNear(Math.round(m * 0.50), 28.5, -1, false), false);
     addTimingPylon(findSpotNear((FINISH_IDX + 4) % m, 27.4, -1, false));
     addJumbotron(findSpotNear(Math.round(m * 0.31), 28.2, 1, false), [0.16, 0.72, 0.96]);
     addJumbotron(findSpotNear(Math.round(m * 0.75), 28.2, 1, false), [0.96, 0.46, 0.14]);
+    for (var twi = _twColStart; twi < standColliders.length; twi++) {
+      var twc = standColliders[twi];
+      var twr = Math.max(twc.halfL || 4, twc.halfW || 4) + 2.5;
+      _standColGroups.push({ minX: twc.x - twr, maxX: twc.x + twr, minZ: twc.z - twr, maxZ: twc.z + twr, start: twi, end: twi + 1 });
+    }
 
     for (var miPost = 0; miPost < 8; miPost++) {
       var mSeg = Math.round((miPost * m) / 8 + 8) % m;
@@ -7230,8 +7275,8 @@
     }
 
     standsMesh = null;
-    crowdMeshA = buildSpatialChunks(crAP, crAN, null, crAI, crAC, false, 2);
-    crowdMeshB = buildSpatialChunks(crBP, crBN, null, crBI, crBC, false, 2);
+    crowdMeshA = crAI.length ? createMesh(crAP, crAN, null, crAI, crAC, false, true) : null;
+    crowdMeshB = crBI.length ? createMesh(crBP, crBN, null, crBI, crBC, false, true) : null;
     lightsPolesMesh = null;
     lightsBulbsMesh = createMesh(lbP, lbN, null, lbI, lbC, false, true);
 
@@ -7245,10 +7290,14 @@
 
   function buildTrackBarriers() {
     if (!_barSegCache) return;
-    var cid = CIRCUITS[previewWorldIdx] ? CIRCUITS[previewWorldIdx].id : "sunny";
-    var barKey = (cid === "space" || cid === "quantum" || cid === "ocean" || cid === "dunes" || cid === "sun") ? cid : "std";
-    if (barriersMesh && _builtBarKey === barKey) return;
+    var circB = CIRCUITS[previewWorldIdx] || CIRCUITS[0];
+    var cid = circB.id || "sunny";
+    var barKey = cid === "space" ? "space" : (cid === "quantum" ? "quantum" : (cid === "ocean" ? "ocean" : (cid === "dunes" ? "dunes" : (cid === "sun" ? "sun" : "std"))));
+    var cacheKey = cid;
+    if (barriersMesh && _builtBarKey === cacheKey) return;
     disposeMesh(barriersMesh);
+    disposeMesh(curbRedMesh);
+    curbRedMesh = null;
     var barColA = barKey === "space" ? [0.16, 0.78, 0.98] : (barKey === "quantum" ? [0.20, 0.94, 0.80] : (barKey === "ocean" ? [0.10, 0.88, 0.92] : (barKey === "dunes" ? [0.92, 0.44, 0.14] : (barKey === "sun" ? [1.0, 0.74, 0.16] : [0.88, 0.22, 0.22]))));
     var barColB = barKey === "space" ? [0.16, 0.22, 0.30] : (barKey === "quantum" ? [0.46, 0.18, 0.84] : (barKey === "ocean" ? [0.08, 0.22, 0.34] : (barKey === "dunes" ? [0.96, 0.96, 0.98] : (barKey === "sun" ? [0.18, 0.06, 0.04] : [0.92, 0.94, 0.97]))));
     var barP = [], barN = [], barI = [], barC = [];
@@ -7265,8 +7314,28 @@
       pushQuadN(barP, barN, null, barI, barC, p0ix, yB0, p0iz, p0ix, yB0 + 1.1, p0iz, p1ix, yB1 + 1.1, p1iz, p1ix, yB1, p1iz, -fnx, 0, -fnz, bCol);
       pushQuadN(barP, barN, null, barI, barC, p0ox, yB0, p0oz, p1ox, yB1, p1oz, p1ox, yB1 + 1.1, p1oz, p0ox, yB0 + 1.1, p0oz, fnx, 0, fnz, bCol);
     }
-    barriersMesh = buildSpatialChunks(barP, barN, null, barI, barC, false, 3);
-    _builtBarKey = barKey;
+    var appendCurbCache = function (cache, col, tP, tN, tI, tC) {
+      if (!cache || !cache.i.length) return;
+      var base = (tP.length / 3) | 0;
+      var sp = cache.p, sn = cache.n, si = cache.i;
+      var cr = col[0], cg = col[1], cb = col[2];
+      for (var vi = 0; vi < sp.length; vi += 3) {
+        tP.push(sp[vi], sp[vi + 1], sp[vi + 2]);
+        tN.push(sn[vi], sn[vi + 1], sn[vi + 2]);
+        tC.push(cr, cg, cb);
+      }
+      for (var ii = 0; ii < si.length; ii++) tI.push(base + si[ii]);
+    };
+    appendCurbCache(_curbCacheB, circB.curbB, barP, barN, barI, barC);
+    if (!circB.curbAE) {
+      appendCurbCache(_curbCacheA, circB.curbA, barP, barN, barI, barC);
+    } else if (_curbCacheA && _curbCacheA.i.length) {
+      var cgP = [], cgN = [], cgI = [], cgC = [];
+      appendCurbCache(_curbCacheA, circB.curbA, cgP, cgN, cgI, cgC);
+      curbRedMesh = buildSpatialChunks(cgP, cgN, null, cgI, cgC, false, 2);
+    }
+    barriersMesh = buildSpatialChunks(barP, barN, null, barI, barC, false, 2);
+    _builtBarKey = cacheKey;
   }
 
   function buildTrackThemeMeshes() {
@@ -7465,8 +7534,8 @@
         var rRy = seed * 0.73;
         pushShapeTo(sphereLowMesh, eShP, eShN, eShU, eShI, eShC, rx, scR * 0.20, rz, 0, rRy, 0, scR * 1.55, scR * 0.48, scR * 1.40, [0.10, 0.22, 0.27]);
         pushShapeTo(coneMesh, eShP, eShN, eShU, eShI, eShC, rx + 0.9, scR * 0.52, rz - 0.6, 0.12, rRy + 0.5, -0.08, scR * 0.95, scR * 1.05, scR * 0.80, [0.08, 0.19, 0.24]);
-        for (var br = 0; br < 4; br++) {
-          var ba = rRy + br * 1.57 + 0.2;
+        for (var br = 0; br < 3; br++) {
+          var ba = rRy + br * 2.094 + 0.2;
           var tilt = 0.28 + (br % 2) * 0.20;
           var bh = scR * (0.88 + (br % 3) * 0.30);
           var bx = rx + Math.cos(ba) * scR * 0.46;
@@ -8261,7 +8330,7 @@
         var fsLat = fsSd > 0 ? (22 + (fsc % 3) * 5) : (-15 - (fsc % 3) * 5);
         var fsX = fsTp.x + fsTp.nx * fsLat;
         var fsZ = fsTp.z + fsTp.nz * fsLat;
-        worldAnimList.push({ type: "orbit", mesh: "fish", cullD2: 52900, cx: fsX, cz: fsZ, rad: 4.2 + (fsc % 3) * 1.8, baseY: 4.4 + (fsc % 3) * 1.6, x: fsX, y: 4.4, z: fsZ, phase: fsc * 1.1, spd: (fsc % 2 === 0 ? 1 : -1) * (0.95 + (fsc % 3) * 0.25), col: [1, 1, 1], em: [0.12, 0.20, 0.24], sx: 1.5, sy: 1.5, sz: 1.5 });
+        worldAnimList.push({ type: "orbit", mesh: "fish", cullD2: 28900, cx: fsX, cz: fsZ, rad: 4.2 + (fsc % 3) * 1.8, baseY: 4.4 + (fsc % 3) * 1.6, x: fsX, y: 4.4, z: fsZ, phase: fsc * 1.1, spd: (fsc % 2 === 0 ? 1 : -1) * (0.95 + (fsc % 3) * 0.25), col: [1, 1, 1], em: [0.12, 0.20, 0.24], sx: 1.5, sy: 1.5, sz: 1.5 });
       }
       for (var octi = 0; octi < 5; octi++) {
         var ocTp = track[Math.round(((octi + 0.45) * m) / 5) % m];
@@ -8269,17 +8338,17 @@
         var ocX = ocTp.x + ocTp.nx * ocSd * (27 + (octi % 2) * 8);
         var ocZ = ocTp.z + ocTp.nz * ocSd * (27 + (octi % 2) * 8);
         if (clearOfTrack(ocX, ocZ, 24.0)) {
-          worldAnimList.push({ type: "bob", mesh: "octopus", cullD2: 52900, x: ocX, y: 3.6, z: ocZ, baseY: 3.6, phase: octi * 1.4, ry: octi * 0.9, col: (octi % 2 === 0) ? [0.92, 0.34, 0.56] : [0.68, 0.32, 0.92], em: [0.14, 0.06, 0.16], sx: 1.35, sy: 1.35, sz: 1.35 });
+          worldAnimList.push({ type: "bob", mesh: "octopus", cullD2: 28900, x: ocX, y: 3.6, z: ocZ, baseY: 3.6, phase: octi * 1.4, ry: octi * 0.9, col: (octi % 2 === 0) ? [0.92, 0.34, 0.56] : [0.68, 0.32, 0.92], em: [0.14, 0.06, 0.16], sx: 1.35, sy: 1.35, sz: 1.35 });
         }
       }
       for (var subi = 0; subi < 3; subi++) {
         var suBaseY = 16.5 + subi * 3.5;
-        worldAnimList.push({ type: "fly", mesh: "sub", cullD2: 78400, seg: Math.round(((subi + 0.12) * m) / 3) % m, lat: (subi % 2 === 0 ? -1 : 1) * 19, y: suBaseY, baseY: suBaseY, spd: 6.5, phase: subi, col: [0.98, 0.78, 0.14], em: [0.16, 0.22, 0.24], sx: 1.35, sy: 1.35, sz: 1.35 });
+        worldAnimList.push({ type: "fly", mesh: "sub", cullD2: 57600, seg: Math.round(((subi + 0.12) * m) / 3) % m, lat: (subi % 2 === 0 ? -1 : 1) * 19, y: suBaseY, baseY: suBaseY, spd: 6.5, phase: subi, col: [0.98, 0.78, 0.14], em: [0.16, 0.22, 0.24], sx: 1.35, sy: 1.35, sz: 1.35 });
       }
       for (var jl = 0; jl < 12; jl++) {
         var jTp = track[(jl * 41 + 18) % m];
         var jCol = (jl % 3 === 0) ? [0.98, 0.40, 0.84] : ((jl % 3 === 1) ? [0.22, 0.96, 0.94] : [0.74, 0.52, 1.0]);
-        worldAnimList.push({ type: "bob", mesh: "jelly", cullD2: 52900, x: jTp.x + jTp.nx * (jl % 2 === 0 ? 1 : -1) * (17 + (jl % 3) * 5), y: 6.5 + (jl % 4) * 2.8, z: jTp.z + jTp.nz * (jl % 2 === 0 ? 1 : -1) * (17 + (jl % 3) * 5), baseY: 6.5 + (jl % 4) * 2.8, phase: jl * 1.1, col: jCol, em: [jCol[0] * 0.48, jCol[1] * 0.48, jCol[2] * 0.48], sx: 1.45, sy: 1.45, sz: 1.45 });
+        worldAnimList.push({ type: "bob", mesh: "jelly", cullD2: 28900, x: jTp.x + jTp.nx * (jl % 2 === 0 ? 1 : -1) * (17 + (jl % 3) * 5), y: 6.5 + (jl % 4) * 2.8, z: jTp.z + jTp.nz * (jl % 2 === 0 ? 1 : -1) * (17 + (jl % 3) * 5), baseY: 6.5 + (jl % 4) * 2.8, phase: jl * 1.1, col: jCol, em: [jCol[0] * 0.48, jCol[1] * 0.48, jCol[2] * 0.48], sx: 1.45, sy: 1.45, sz: 1.45 });
       }
     } else if (themeId === "nyc" || themeId === "tokyo") {
       for (var chp = 0; chp < 7; chp++) {
@@ -8412,7 +8481,7 @@
         var bSz = 11 + (pr % 3) * 3;
         var archRy = overTrack ? (prRy + (pr % 4 === 0 ? 0.14 : -0.14)) : (pr * 0.85);
         worldAnimList.push({
-          type: "prom", mesh: "arch", envMode: 2, cullD2: 110000,
+          type: "prom", mesh: "arch", envMode: 2, cullD2: 78400,
           x: prX, y: -1.8, z: prZ,
           ry: archRy,
           tiltX: (pr % 2 === 0 ? 0.15 : -0.16),
@@ -8423,7 +8492,7 @@
         });
         if (pr % 2 === 0) {
           worldAnimList.push({
-            type: "coronalrain", mesh: "oct", envMode: 2, cullD2: 78400,
+            type: "coronalrain", mesh: "oct", envMode: 2, cullD2: 44100,
             ax: prX, az: prZ, ry: archRy, spanW: bSx * 0.85, peakH: bSy * 0.92,
             x: prX, y: bSy * 0.8, z: prZ,
             sx: 1.6, sy: 4.4, sz: 1.6,
@@ -8434,7 +8503,7 @@
         }
         if (pr % 3 === 0) {
           worldAnimList.push({
-            type: "prom", mesh: "arch", envMode: 2, cullD2: 110000,
+            type: "prom", mesh: "arch", envMode: 2, cullD2: 78400,
             x: prX, y: -1.8, z: prZ,
             ry: overTrack ? (prRy - 0.16) : (pr * 0.85 + 0.22), tiltX: -0.10,
             baseSx: bSx * 0.84, baseSy: bSy * 0.76, baseSz: bSz * 0.65,
@@ -8451,7 +8520,7 @@
         var sjZ = sjTp.z + sjTp.nz * sjSd * (36 + (sj % 4) * 10);
         if (!clearOfTrack(sjX, sjZ, 30)) continue;
         worldAnimList.push({
-          type: "spicule", mesh: "cone", envMode: 2, cullD2: 72900,
+          type: "spicule", mesh: "cone", envMode: 2, cullD2: 40000,
           x: sjX, y: 0, z: sjZ, ry: sj * 0.7,
           tiltX: sjSd * 0.16, tiltZ: ((sj % 3) - 1) * 0.14,
           baseSx: 4.5 + (sj % 3) * 1.4, baseSy: 28 + (sj % 4) * 8,
@@ -8461,7 +8530,7 @@
         });
         if (sj % 2 === 0) {
           worldAnimList.push({
-            type: "ringwave", mesh: "ring", envMode: 2, cullD2: 72900,
+            type: "ringwave", mesh: "ring", envMode: 2, cullD2: 40000,
             x: sjX, y: 1.1, z: sjZ, baseY: 1.1,
             baseSx: 18 + (sj % 4) * 6, sx: 18, sy: 2.2, sz: 18,
             phase: sj * 1.05, speed: 1.10 + (sj % 3) * 0.25,
@@ -8607,7 +8676,7 @@
       "      plasma = mix(plasma, vec3(1.0, 0.76, 0.16), smoothstep(0.40, 0.82, gran));",
       "      plasma += vec3(0.42, 0.36, 0.14) * smoothstep(0.74, 0.98, gran);",
       "      plasma *= (1.0 - lanes * 0.56);",
-      "      float flowStripe = smoothstep(0.35, 0.92, texture2D(uEnvTex, vec2(vWorldPos.x * 0.024 + vWorldPos.z * 0.018, vWorldPos.y * 0.045 - uTime * 0.075)).b);",
+      "      float flowStripe = smoothstep(0.32, 0.90, 0.5 + 0.5 * sin(vWorldPos.y * 0.24 - uTime * 2.8 + gC * 3.2));",
       "      float archHint = 1.0 - abs(vNorm.y);",
       "      plasma = mix(plasma, vec3(1.0, 0.56, 0.10) + vec3(0.45, 0.34, 0.08) * flowStripe, archHint * 0.55);",
       "      base = plasma * vCol * (0.86 + 0.18 * gC) + uEmissive * 0.48;",
@@ -8705,10 +8774,10 @@
     cubeMesh = makeCubeMesh();
     octMesh = makeOctMesh();
     spherePartMesh = makeSphereMesh(10, 12);
-    sphereLowMesh = makeSphereMesh(6, 8);
-    coneMesh = makeConeMesh(9);
+    sphereLowMesh = makeSphereMesh(5, 6);
+    coneMesh = makeConeMesh(7);
     pyramidMesh = makeConeMesh(4);
-    cylMesh = makeCylMesh(10);
+    cylMesh = makeCylMesh(8);
     archMesh = makeArchMesh(14, 6, 1.0, 0.11);
     wheelMesh = makeWheelMesh();
     baseGroundMesh = makePlaneMesh(-1850, 1850, -1850, 1850, -0.18, 6, 6);
@@ -8931,6 +9000,7 @@
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     lastMesh = null;
+    _vpMatUploaded = false;
   }
 
   function drawSingleMesh(mesh) {
@@ -8957,10 +9027,18 @@
   function drawMeshMat(mesh, vp, m, col, em, useTex, alpha, envMode, drawCount) {
     if (!gl || !mesh) return;
     var isIdent = (m === _identMat);
-    if (isIdent) {
-      for (var vi = 0; vi < 16; vi++) _mvpBuf[vi] = vp[vi];
-    } else {
-      mulMat4Into(_mvpBuf, vp, m);
+    if (!isIdent || !_vpMatUploaded || !_lastModelIdent) {
+      if (isIdent) {
+        for (var vi = 0; vi < 16; vi++) _mvpBuf[vi] = vp[vi];
+      } else {
+        mulMat4Into(_mvpBuf, vp, m);
+      }
+      gl.uniformMatrix4fv(uMvpLoc, false, _mvpBuf);
+      _vpMatUploaded = isIdent;
+    }
+    if (!isIdent || !_lastModelIdent) {
+      _lastModelIdent = isIdent;
+      gl.uniformMatrix4fv(uModelLoc, false, m);
     }
     var texWanted = useTex ? roadTex : solidWhiteTex;
     if (_lastTex !== texWanted) {
@@ -8979,11 +9057,6 @@
       gl.uniform1f(uEnvModeLoc, emMode);
     }
     var e = em || _zeroEm;
-    gl.uniformMatrix4fv(uMvpLoc, false, _mvpBuf);
-    if (!isIdent || !_lastModelIdent) {
-      _lastModelIdent = isIdent;
-      gl.uniformMatrix4fv(uModelLoc, false, m);
-    }
     if (_lastCol[0] !== col[0] || _lastCol[1] !== col[1] || _lastCol[2] !== col[2]) {
       _lastCol[0] = _colBuf[0] = col[0]; _lastCol[1] = _colBuf[1] = col[1]; _lastCol[2] = _colBuf[2] = col[2];
       gl.uniform3fv(uColorLoc, _colBuf);
@@ -9088,7 +9161,7 @@
       if (!car.fwLost) drawMeshMat(fwM, vp, _bodyMat, _whiteCol, null, false);
       if (!car.rwLost) drawMeshMat(rwM, vp, _bodyMat, _whiteCol, null, false);
     }
-    if (!car.rwLost && (overrideMat || cD2 < 1600)) {
+    if (!car.rwLost && (overrideMat || cD2 < (car.ersActive ? 1225 : 484))) {
       var mIdx = car.modelIdx || 0;
       var drsY = mIdx === 1 ? 1.14 : (mIdx === 2 ? 1.07 : (mIdx === 3 ? 1.15 : (mIdx === 4 ? 1.11 : 1.03)));
       var drsZ = mIdx === 1 ? 1.88 : (mIdx === 2 ? 1.84 : (mIdx === 3 ? 1.80 : (mIdx === 4 ? 1.82 : 1.76)));
@@ -9100,7 +9173,7 @@
       drawMeshMat(drsFlapMesh, vp, _partMat, _drsCol, null, false);
     }
 
-    if (overrideMat || cD2 < 7225) {
+    if (overrideMat || cD2 < 2500) {
       var rainBlink = (weatherState === "rain" && Math.floor(raceTime * 8) % 2 === 0);
       if (car.ersActive) {
         _tailCol[0] = 0.22; _tailCol[1] = 0.85; _tailCol[2] = 0.98;
@@ -9117,7 +9190,7 @@
       drawMeshMat(tailMesh, vp, _partMat, _tailCol, _tailEm, false);
     }
 
-    if (!overrideMat && cD2 >= 196 && wMesh && wMesh._static4) {
+    if (!overrideMat && cD2 >= 64 && wMesh && wMesh._static4) {
       drawMeshMat(wMesh._static4, vp, _bodyMat, _whiteCol, null, false);
     } else {
       for (var wi = 0; wi < 4; wi++) {
@@ -10289,7 +10362,7 @@
       var dist2 = dx * dx + dy * dy + dz * dz;
       var cw = vp[3] * wx + vp[7] * wy + vp[11] * wz + vp[15];
       if (cw <= 0.45 || dist2 > 9025) {
-        el.style.opacity = "0";
+        if (el._op !== "0") { el._op = "0"; el.style.opacity = "0"; }
         continue;
       }
       var cx = vp[0] * wx + vp[4] * wy + vp[8] * wz + vp[12];
@@ -10297,15 +10370,17 @@
       var sx = (cx / cw * 0.5 + 0.5) * w;
       var sy = (-cy / cw * 0.5 + 0.5) * h;
       if (sx < -120 || sx > w + 120 || sy < -30 || sy > h + 50) {
-        el.style.opacity = "0";
+        if (el._op !== "0") { el._op = "0"; el.style.opacity = "0"; }
         continue;
       }
       var dist = Math.sqrt(dist2);
       var scl = Math.max(0.86, Math.min(1.08, 1.12 - dist * 0.0028));
       var rem = b.maxAge - b.age;
       var fade = rem < 0.4 ? Math.max(0, rem / 0.4) : Math.min(1, b.age / 0.16);
-      el.style.opacity = fade.toFixed(2);
-      el.style.transform = "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0) translate(-50%,-100%) scale(" + scl.toFixed(2) + ")";
+      var opS = fade.toFixed(2);
+      var trS = "translate3d(" + sx.toFixed(1) + "px," + sy.toFixed(1) + "px,0) translate(-50%,-100%) scale(" + scl.toFixed(2) + ")";
+      if (el._op !== opS) { el._op = opS; el.style.opacity = opS; }
+      if (el._tr !== trS) { el._tr = trS; el.style.transform = trS; }
     }
   }
 
@@ -11699,31 +11774,35 @@
     }
 
     if (car.pitTimer > 0) return;
-    for (var si = 0; si < standColliders.length; si++) {
-      var sc = standColliders[si];
-      var dx = car.x - sc.x, dz = car.z - sc.z;
-      var u = dx * sc.tx + dz * sc.tz;
-      var v = dx * sc.nx + dz * sc.nz;
-      var ex = sc.halfL + 1.05, ey = sc.halfW + 0.95;
-      if (Math.abs(u) < ex && Math.abs(v) < ey) {
-        var penU = ex - Math.abs(u);
-        var penV = ey - Math.abs(v);
-        var wnx, wnz;
-        if (penV <= penU) {
-          var sgnV = v >= 0 ? 1 : -1;
-          car.x += sc.nx * sgnV * penV;
-          car.z += sc.nz * sgnV * penV;
-          wnx = sc.nx * sgnV;
-          wnz = sc.nz * sgnV;
-        } else {
-          var sgnU = u >= 0 ? 1 : -1;
-          car.x += sc.tx * sgnU * penU;
-          car.z += sc.tz * sgnU * penU;
-          wnx = sc.tx * sgnU;
-          wnz = sc.tz * sgnU;
+    for (var sgi = 0; sgi < _standColGroups.length; sgi++) {
+      var sg = _standColGroups[sgi];
+      if (car.x < sg.minX || car.x > sg.maxX || car.z < sg.minZ || car.z > sg.maxZ) continue;
+      for (var si = sg.start; si < sg.end; si++) {
+        var sc = standColliders[si];
+        var dx = car.x - sc.x, dz = car.z - sc.z;
+        var u = dx * sc.tx + dz * sc.tz;
+        var v = dx * sc.nx + dz * sc.nz;
+        var ex = sc.halfL + 1.05, ey = sc.halfW + 0.95;
+        if (Math.abs(u) < ex && Math.abs(v) < ey) {
+          var penU = ex - Math.abs(u);
+          var penV = ey - Math.abs(v);
+          var wnx, wnz;
+          if (penV <= penU) {
+            var sgnV = v >= 0 ? 1 : -1;
+            car.x += sc.nx * sgnV * penV;
+            car.z += sc.nz * sgnV * penV;
+            wnx = sc.nx * sgnV;
+            wnz = sc.nz * sgnV;
+          } else {
+            var sgnU = u >= 0 ? 1 : -1;
+            car.x += sc.tx * sgnU * penU;
+            car.z += sc.tz * sgnU * penU;
+            wnx = sc.tx * sgnU;
+            wnz = sc.tz * sgnU;
+          }
+          var standImp = Math.max(6, Math.abs(vx * wnx + vz * wnz) + Math.abs(car.speed) * 0.38);
+          handleImpact(wnx, wnz, standImp);
         }
-        var standImp = Math.max(6, Math.abs(vx * wnx + vz * wnz) + Math.abs(car.speed) * 0.38);
-        handleImpact(wnx, wnz, standImp);
       }
     }
   }
@@ -12446,6 +12525,9 @@
       silenceContinuousAudio();
       return;
     }
+    _audioMixAccum += dt;
+    if (_audioMixAccum < 0.032) return;
+    _audioMixAccum = 0;
     var now = audioCtx.currentTime;
     var musMult = getSoundMult("music");
     var engMult = getSoundMult("engine");
@@ -12556,18 +12638,19 @@
       } else if (obj.type === "prom") {
         obj.phase += dt * obj.speed;
         var pulseP = 0.5 + 0.5 * Math.sin(obj.phase);
-        var growP = 0.20 + 0.88 * Math.pow(pulseP, 1.35);
+        var growP = 0.20 + 0.88 * (pulseP * (0.65 + 0.35 * pulseP));
         obj.sx = obj.baseSx * (0.82 + 0.30 * pulseP);
         obj.sy = obj.baseSy * growP;
         obj.sz = obj.baseSz * (0.68 + 0.56 * pulseP);
         obj.y = -2.2 + 1.4 * growP;
-        var glowP = 0.30 + 0.70 * Math.pow(pulseP, 1.2);
+        var glowP = 0.30 + 0.70 * (pulseP * (0.80 + 0.20 * pulseP));
         obj.em[0] = obj.maxEm[0] * glowP;
         obj.em[1] = obj.maxEm[1] * glowP * glowP;
-        obj.em[2] = obj.maxEm[2] * Math.pow(pulseP, 2.2);
+        obj.em[2] = obj.maxEm[2] * pulseP * pulseP;
       } else if (obj.type === "spicule") {
         obj.phase += dt * obj.speed;
-        var burstS = Math.pow(Math.max(0, Math.sin(obj.phase)), 2.6);
+        var rawS = Math.sin(obj.phase);
+        var burstS = rawS > 0 ? (rawS * rawS * Math.sqrt(rawS)) : 0;
         var hS = 2.0 + obj.baseSy * burstS;
         obj.sx = obj.baseSx * (0.55 + 0.65 * burstS);
         obj.sz = obj.sx;
@@ -12607,8 +12690,10 @@
         obj.em[2] = obj.maxEm[2] * bGlow;
       } else if (obj.type === "flare") {
         obj.phase += dt * obj.speed;
-        var fSin = Math.max(0, Math.sin(obj.phase));
-        var spike = Math.pow(fSin, 8.0);
+        var fSin = Math.sin(obj.phase);
+        var f2 = fSin > 0 ? fSin * fSin : 0;
+        var f4 = f2 * f2;
+        var spike = f4 * f4;
         var fSc = obj.baseSx * (0.45 + 1.95 * spike);
         obj.sx = fSc; obj.sy = fSc * 1.45; obj.sz = fSc;
         obj.ry = obj.phase * 2.2;
@@ -13903,16 +13988,38 @@
             }
           }
 
-          for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
-            var bSeg = track[PIT_BOX_SEGS[cSlot]];
-            if (!isAABBVisible(bSeg.x - 2.5, 0, bSeg.z - 2.5, bSeg.x + 2.5, 2.5, bSeg.z + 2.5, 10000)) continue;
-            var boxCar = _pitSlotCar[cSlot];
-            var pa = boxCar ? boxCar.pitAnim : 0;
-            var isMenuCheer = ((uiScreen === "main" || uiScreen === "garage") && pstV.screen === "main" && cSlot === getPlayerPitSlotByIdx(viewIdx) && pstV.crewCheer > 0);
-            var shift = isMenuCheer ? Math.sin(tSec * 10) * 0.25 : pa * 1.15;
-            var bobY = isMenuCheer ? Math.abs(Math.sin(tSec * 16)) * 0.42 : (pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03);
-            drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-            drawMesh(teamCrewRight[cSlot], vp, -bSeg.nx * shift, bobY, -bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+          var anyPitMoving = false;
+          var isHubView = (uiScreen === "main" || uiScreen === "garage") && pstV.screen === "main";
+          var menuSlotV = isHubView ? getPlayerPitSlotByIdx(viewIdx) : -1;
+          var menuCheerOn = isHubView && pstV.crewCheer > 0;
+          if (menuCheerOn) anyPitMoving = true;
+          else {
+            for (var pchk = 0; pchk < teamCrewLeft.length; pchk++) {
+              var bc0 = _pitSlotCar[pchk];
+              if (bc0 && bc0.pitAnim > 0.02) { anyPitMoving = true; break; }
+            }
+          }
+          if (!anyPitMoving && teamCrewAllIdleMesh) {
+            var pMidTp = track[PIT_BOX_SEGS[Math.floor(PIT_BOX_SEGS.length * 0.5)]];
+            if (isAABBVisible(pMidTp.x - 95, 0, pMidTp.z - 95, pMidTp.x + 95, 3, pMidTp.z + 95, 25600)) {
+              drawMesh(teamCrewAllIdleMesh, vp, 0, Math.abs(Math.sin(tSec * 3.5)) * 0.03, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            }
+          } else {
+            for (var cSlot = 0; cSlot < teamCrewLeft.length; cSlot++) {
+              var bSeg = track[PIT_BOX_SEGS[cSlot]];
+              if (!isAABBVisible(bSeg.x - 2.5, 0, bSeg.z - 2.5, bSeg.x + 2.5, 2.5, bSeg.z + 2.5, 10000)) continue;
+              var boxCar = _pitSlotCar[cSlot];
+              var pa = boxCar ? boxCar.pitAnim : 0;
+              var isMenuCheer = (menuCheerOn && cSlot === menuSlotV);
+              if (pa <= 0.02 && !isMenuCheer && teamCrewBoth[cSlot]) {
+                drawMesh(teamCrewBoth[cSlot], vp, 0, Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+              } else {
+                var shift = isMenuCheer ? Math.sin(tSec * 10) * 0.25 : pa * 1.15;
+                var bobY = isMenuCheer ? Math.abs(Math.sin(tSec * 16)) * 0.42 : (pa > 0.05 ? Math.abs(Math.sin(tSec * 14)) * 0.14 : Math.abs(Math.sin(tSec * 3.5 + cSlot)) * 0.03);
+                drawMesh(teamCrewLeft[cSlot], vp, bSeg.nx * shift, bobY, bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+                drawMesh(teamCrewRight[cSlot], vp, -bSeg.nx * shift, bobY, -bSeg.nz * shift, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+              }
+            }
           }
 
           for (var fi = 0; fi < flyingParts.length; fi++) {
@@ -13934,33 +14041,27 @@
             drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, wRz, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false, 1.0, wo.envMode || 0);
           }
 
-          drawStaticMesh(barriersMesh, vp, _whiteCol, null, false);
-          drawStaticMesh(curbRedMesh, vp, circR.curbA, circR.curbAE, false);
-          drawStaticMesh(curbWhiteMesh, vp, circR.curbB, null, false);
-          var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
-          var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
-          _scRoad[0] = circR.roadCol[0] * rainDim; _scRoad[1] = circR.roadCol[1] * rainDim; _scRoad[2] = circR.roadCol[2] * rainDim;
-          drawStaticMesh(roadMesh, vp, _scRoad, null, true, 1.0, roadEnv);
-          _scPit[0] = _scRoad[0] * 0.94; _scPit[1] = _scRoad[1] * 0.94; _scPit[2] = _scRoad[2] * 0.94;
-          drawStaticMesh(pitMesh, vp, _scPit, null, true, 1.0, roadEnv);
-          if (pitStripMesh) drawStaticMesh(pitStripMesh, vp, _scGantryWhite, null, false);
-          drawStaticMesh(parkLotMesh, vp, _scPark, _scParkEm, false);
+          if (career.gfxQuality > 0 && !(state === "intro" && _eyeArr[1] > 38)) {
+            if (crowdMeshA) drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+            if (crowdMeshB) drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
+          }
 
+          drawStaticMesh(barriersMesh, vp, _whiteCol, null, false);
+          if (curbRedMesh) drawStaticMesh(curbRedMesh, vp, _whiteCol, circR.curbAE, false);
+          if (pitStripMesh) drawStaticMesh(pitStripMesh, vp, _whiteCol, null, false);
           var shMode = (circR.id === "nyc" || circR.id === "tokyo") ? 6 : (circR.id === "sun" ? 2 : (circR.id === "volcano" ? 3 : ((circR.id === "ocean" || circR.id === "dunes") ? 1 : (circR.id === "quantum" ? 4 : 0))));
           if (career.gfxQuality > 0) {
-            if (!(state === "intro" && _eyeArr[1] > 38)) {
-              drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-              drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
-            }
-            drawStaticMesh(standsMesh, vp, _whiteCol, null, false);
-            drawStaticMesh(lightsBulbsMesh, vp, _whiteCol, _scBulbsEm, false);
-            for (var gli = 0; gli < startGantryLightMeshes.length; gli++) {
-              var gLitGrn = (state === "countdown") && !!curLightsGo;
-              var gLitRed = (state === "countdown") && !curLightsGo && (gli < curLightsLit);
-              drawStaticMesh(startGantryLightMeshes[gli], vp, gLitGrn ? _scGantryGrn : (gLitRed ? _scGantryRed : _scGantryOff), gLitGrn ? _scGantryGrn : (gLitRed ? _scGantryRed : null), false);
-            }
-            drawStaticMesh(lightsPolesMesh, vp, _whiteCol, null, false);
             if (envSolidMesh) drawStaticMesh(envSolidMesh, vp, _whiteCol, null, false);
+            drawStaticMesh(lightsBulbsMesh, vp, _whiteCol, _scBulbsEm, false);
+            if (state === "countdown") {
+              for (var gli = 0; gli < startGantryLightMeshes.length; gli++) {
+                var gLitGrn = !!curLightsGo;
+                var gLitRed = !curLightsGo && (gli < curLightsLit);
+                drawStaticMesh(startGantryLightMeshes[gli], vp, gLitGrn ? _scGantryGrn : (gLitRed ? _scGantryRed : _scGantryOff), gLitGrn ? _scGantryGrn : (gLitRed ? _scGantryRed : null), false);
+              }
+            } else if (startGantryOffMesh) {
+              drawStaticMesh(startGantryOffMesh, vp, _whiteCol, null, false);
+            }
             if (envShaderMesh) drawStaticMesh(envShaderMesh, vp, _whiteCol, shMode === 2 ? _scSunEm : (shMode === 3 ? _scVolcEm : null), false, 1.0, shMode);
             if (envGlowMesh) drawStaticMesh(envGlowMesh, vp, _whiteCol, circR.glowEm, false);
             if (envFarMesh) {
@@ -13968,6 +14069,12 @@
               drawStaticMesh(envFarMesh, vp, _whiteCol, null, false, 1.0, shMode === 6 ? 6 : 0, farLim * farLim);
             }
           }
+          var wetRoad = (circR.id === "britain" || circR.id === "neon" || circR.id === "tokyo" || weatherState === "rain");
+          var roadEnv = gMode === "water_submerged" ? 1 : (wetRoad && gMode === "grass" ? 5 : 0);
+          _scRoad[0] = circR.roadCol[0] * rainDim; _scRoad[1] = circR.roadCol[1] * rainDim; _scRoad[2] = circR.roadCol[2] * rainDim;
+          drawStaticMesh(roadMesh, vp, _scRoad, null, true, 1.0, roadEnv);
+          _scPit[0] = _scRoad[0] * 0.94; _scPit[1] = _scRoad[1] * 0.94; _scPit[2] = _scRoad[2] * 0.94;
+          drawStaticMesh(pitMesh, vp, _scPit, null, true, 1.0, roadEnv);
 
           if (gMode === "plasma") {
             drawMesh(plasmaFloorMesh, vp, 0, Math.sin(tSec * 1.4) * 0.14, 0, 0, 0, 0, 1, 1, 1, _whiteCol, _scPlasmEm, false, 1.0, 2);
@@ -14148,18 +14255,24 @@
     }
   }
 
-  function resize() {
+  function applyGlCanvasScale() {
     var twoRes = !!(career.twoPlayer && padConnected);
     var maxW = twoRes ? ([640, 960, 1280, 1440][career.gfxQuality] || 1280) : ([640, 960, 1280, 1920][career.gfxQuality] || 1280);
     var dpr = (!twoRes && career.gfxQuality >= 3) ? Math.min(1.5, window.devicePixelRatio || 1) : 1;
-    var cw = Math.max(480, Math.min(maxW, Math.round(window.innerWidth * dpr)));
-    var ch = Math.max(270, Math.round(cw * (window.innerHeight / Math.max(1, window.innerWidth))));
-    var sw = Math.min(960, cw), sh = Math.max(270, Math.round(sw * (ch / Math.max(1, cw))));
-    skyCanvas.width = sw; skyCanvas.height = sh;
+    var baseCw = Math.max(480, Math.min(maxW, Math.round(window.innerWidth * dpr)));
+    var cw = Math.max(440, Math.round(baseCw * _dynResScale));
+    var ch = Math.max(250, Math.round(cw * (window.innerHeight / Math.max(1, window.innerWidth))));
     glCanvas.width = cw; glCanvas.height = ch;
+    if (gl) gl.viewport(0, 0, cw, ch);
+    return { cw: cw, ch: ch };
+  }
+
+  function resize() {
+    var dims = applyGlCanvasScale();
+    var sw = Math.min(960, dims.cw), sh = Math.max(270, Math.round(sw * (dims.ch / Math.max(1, dims.cw))));
+    skyCanvas.width = sw; skyCanvas.height = sh;
     skyDirty = true;
     syncPaneStageSize();
-    if (gl) gl.viewport(0, 0, cw, ch);
   }
 
   function syncPitOpts() {
@@ -14172,9 +14285,29 @@
 
   function lastLoop(ts) {
     if (!lastTs) lastTs = ts;
-    var dt = _introFirstFrame ? 0 : Math.min(0.05, (ts - lastTs) / 1000);
+    var rawDt = (ts - lastTs) / 1000;
+    var dt = _introFirstFrame ? 0 : Math.min(0.05, rawDt);
     _introFirstFrame = false;
     lastTs = ts;
+    if (uiScreen === "race" && state === "racing" && rawDt > 0 && rawDt < 0.25) {
+      _fpsAccum += rawDt;
+      _fpsFrames++;
+      if (_fpsFrames >= 45) {
+        var avgDt = _fpsAccum / _fpsFrames;
+        _fpsAccum = 0; _fpsFrames = 0;
+        var nextScale = _dynResScale;
+        if (avgDt > 0.032 && _dynResScale > 0.72) nextScale = Math.max(0.72, +(_dynResScale - 0.14).toFixed(2));
+        else if (avgDt < 0.020 && _dynResScale < 1.0) nextScale = Math.min(1.0, +(_dynResScale + 0.10).toFixed(2));
+        if (nextScale !== _dynResScale) {
+          _dynResScale = nextScale;
+          applyGlCanvasScale();
+        }
+      }
+    } else if (uiScreen !== "race" && _dynResScale !== 1.0) {
+      _dynResScale = 1.0;
+      _fpsAccum = 0; _fpsFrames = 0;
+      applyGlCanvasScale();
+    }
     update(dt);
     render(ts);
     window.requestAnimationFrame(lastLoop);
