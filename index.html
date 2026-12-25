@@ -1032,25 +1032,6 @@
     gap: 14px;
     pointer-events: auto;
   }
-  .garage-track-box {
-    flex: 1;
-    max-width: 600px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 18px;
-    border-radius: 14px;
-    background: rgba(15, 23, 42, 0.9);
-    border: 2px solid rgba(148, 163, 184, 0.3);
-    font-weight: 800;
-    font-size: clamp(13px, 1.2vw, 17px);
-    white-space: nowrap;
-  }
-  .garage-track-box.active {
-    border-color: #a855f7;
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.3);
-  }
   .garage-specs {
     display: flex;
     align-items: center;
@@ -1564,7 +1545,6 @@
     justify-content: space-between;
   }
   .nav-btn.disabled,
-  .garage-track-box.disabled,
   .part-buy.disabled {
     opacity: 0.42;
     filter: grayscale(0.6);
@@ -1627,16 +1607,6 @@
   }
   body.two-player.split-v .garage-top {
     gap: 6px;
-  }
-  body.two-player.split-v .garage-track-box {
-    padding: 7px 10px;
-    gap: 6px;
-    font-size: clamp(11px, 0.96vw, 15px);
-    min-width: 0;
-  }
-  body.two-player.split-v .garage-track-box span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   body.two-player.split-v .garage-specs {
     padding: 6px 10px;
@@ -2377,10 +2347,6 @@
   <div class="screen garage-screen" id="garageScreen">
     <div class="pane-stage" id="p1GarageStage">
       <div class="garage-top">
-        <div class="garage-track-box" id="garageTrackBox">
-          <span id="gTrackName">◀ Трасса 1 ▶</span>
-          <span id="gTrackDiff" style="color:#facc15">★☆☆☆☆</span>
-        </div>
         <div class="garage-specs" id="gSpecsBox">
           <span class="drive-badge" id="gDriveBadge">FWD</span>
           <span id="gSpecStats">Скорость 100% · Сцепление 100%</span>
@@ -2813,7 +2779,7 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
-  var BUILD_VER = "2p55";
+  var BUILD_VER = "2p57";
 
   function createNostrSigner() {
     try {
@@ -4072,9 +4038,6 @@
   var mPreviewDesc = document.getElementById("mPreviewDesc");
   var mainBtns = document.querySelectorAll("#mainNav .nav-btn");
 
-  var garageTrackBox = document.getElementById("garageTrackBox");
-  var gTrackName = document.getElementById("gTrackName");
-  var gTrackDiff = document.getElementById("gTrackDiff");
   var gDriveBadge = document.getElementById("gDriveBadge");
   var gSpecStats = document.getElementById("gSpecStats");
   var gCashPill = document.getElementById("gCashPill");
@@ -4178,7 +4141,7 @@
     { id: "volcano", name: "12. Кратер Вулкана (Лава)", bgmTitle: "Bon Jovi - It's My Life", bgmFile: "audio/bgm_volcano.mp3?v=2p54", diff: "★★★★★★ · Реки кипящей магмы", reqWins: 54, laps: 4, night: true, stars: false, groundMode: "grass", skyTop: "#180302", skyBot: "#9a3412", fogCol: [0.38, 0.10, 0.04], grassCol: [0.14, 0.11, 0.11], roadCol: [0.11, 0.10, 0.12], curbA: [0.98, 0.34, 0.06], curbAE: [0.68, 0.18, 0.02], curbB: [0.26, 0.24, 0.26], glowEm: [1.0, 0.38, 0.06] },
     { id: "space", name: "13. Орбита Сатурна (Космос)", bgmTitle: "The Weeknd - Blinding Lights", bgmFile: "audio/bgm_space.mp3?v=2p54", diff: "★★★★★★★ · Вакуум без земли, Сатурн и кольца", reqWins: 68, laps: 5, night: true, stars: true, groundMode: "void_stars", skyTop: "#000105", skyBot: "#090f24", fogCol: [0.02, 0.03, 0.08], grassCol: [0.08, 0.10, 0.16], roadCol: [0.16, 0.19, 0.28], curbA: [0.38, 0.78, 0.98], curbAE: [0.18, 0.42, 0.65], curbB: [0.85, 0.88, 0.96], glowEm: [0.40, 0.82, 1.0] },
     { id: "quantum", name: "14. Квантовый Горизонт", bgmTitle: "Scooter - How Much Is The Fish?", bgmFile: "audio/bgm_quantum.mp3?v=2p54", diff: "★★★★★★★★ · Энерго-матрица и порталы", reqWins: 84, laps: 5, night: true, stars: true, groundMode: "void_hex", skyTop: "#090118", skyBot: "#4c1d95", fogCol: [0.20, 0.07, 0.40], grassCol: [0.06, 0.03, 0.14], roadCol: [0.10, 0.08, 0.22], curbA: [0.72, 0.32, 0.98], curbAE: [0.42, 0.14, 0.72], curbB: [0.22, 0.96, 0.78], glowEm: [0.32, 0.14, 0.46] },
-    { id: "sun", name: "15. Корона Солнца · ИМБА", bgmTitle: "Queen - Don't Stop Me Now", bgmFile: "audio/bgm_sun.mp3?v=2p54", diff: "👑 ФИНАЛ · Плазма Звезды и протуберанцы (~100 побед)", reqWins: 0, laps: 5, night: false, stars: false, groundMode: "plasma", skyTop: "#7c1d00", skyBot: "#fde047", fogCol: [0.96, 0.56, 0.12], grassCol: [0.78, 0.32, 0.04], roadCol: [0.22, 0.14, 0.08], curbA: [1.0, 0.94, 0.42], curbAE: [0.88, 0.62, 0.14], curbB: [1.0, 0.42, 0.08], glowEm: [1.0, 0.78, 0.22] }
+    { id: "sun", name: "15. Корона Солнца · ИМБА", bgmTitle: "Queen - Don't Stop Me Now", bgmFile: "audio/bgm_sun.mp3?v=2p54", diff: "👑 ФИНАЛ · Гранулы фотосферы, протуберанцы, торнадо и корональные бури", reqWins: 0, laps: 5, night: false, stars: true, groundMode: "plasma", skyTop: "#05010d", skyBot: "#d9480f", fogCol: [0.46, 0.11, 0.03], grassCol: [0.78, 0.32, 0.04], roadCol: [0.14, 0.08, 0.06], curbA: [1.0, 0.94, 0.42], curbAE: [0.92, 0.64, 0.14], curbB: [1.0, 0.38, 0.06], glowEm: [1.0, 0.80, 0.24] }
   ];
 
   function trackCost(idx) {
@@ -4703,7 +4666,6 @@
   var envSolidMesh = null, envFarMesh = null, envShaderMesh = null, envWaterMesh = null, envGlowMesh = null;
   var worldAnimList = [], ambientParticles = [], MAX_AMBIENT = 135, lightningFlash = 0;
   var worldOverlay = document.getElementById("worldOverlay");
-  var garageTrackCursor = career.trackIdx;
   var teamCrewLeft = [], teamCrewRight = [];
 
   var _mBuf = new Float32Array(16);
@@ -6402,11 +6364,11 @@
   function buildTrackBarriers() {
     if (!_barSegCache) return;
     var cid = CIRCUITS[previewWorldIdx] ? CIRCUITS[previewWorldIdx].id : "sunny";
-    var barKey = (cid === "space" || cid === "quantum" || cid === "ocean" || cid === "dunes") ? cid : "std";
+    var barKey = (cid === "space" || cid === "quantum" || cid === "ocean" || cid === "dunes" || cid === "sun") ? cid : "std";
     if (barriersMesh && _builtBarKey === barKey) return;
     disposeMesh(barriersMesh);
-    var barColA = barKey === "space" ? [0.16, 0.78, 0.98] : (barKey === "quantum" ? [0.20, 0.94, 0.80] : (barKey === "ocean" ? [0.10, 0.88, 0.92] : (barKey === "dunes" ? [0.92, 0.44, 0.14] : [0.88, 0.22, 0.22])));
-    var barColB = barKey === "space" ? [0.16, 0.22, 0.30] : (barKey === "quantum" ? [0.46, 0.18, 0.84] : (barKey === "ocean" ? [0.08, 0.22, 0.34] : (barKey === "dunes" ? [0.96, 0.96, 0.98] : [0.92, 0.94, 0.97])));
+    var barColA = barKey === "space" ? [0.16, 0.78, 0.98] : (barKey === "quantum" ? [0.20, 0.94, 0.80] : (barKey === "ocean" ? [0.10, 0.88, 0.92] : (barKey === "dunes" ? [0.92, 0.44, 0.14] : (barKey === "sun" ? [1.0, 0.74, 0.16] : [0.88, 0.22, 0.22]))));
+    var barColB = barKey === "space" ? [0.16, 0.22, 0.30] : (barKey === "quantum" ? [0.46, 0.18, 0.84] : (barKey === "ocean" ? [0.08, 0.22, 0.34] : (barKey === "dunes" ? [0.96, 0.96, 0.98] : (barKey === "sun" ? [0.18, 0.06, 0.04] : [0.92, 0.94, 0.97]))));
     var barP = [], barN = [], barI = [], barC = [];
     for (var bi = 0; bi < _barSegCache.length; bi += 11) {
       var p0ix = _barSegCache[bi], p0iz = _barSegCache[bi + 1];
@@ -6541,26 +6503,67 @@
         pushShapeTo(cubeMesh, eGP, eGN, eGU, eGI, eGC, gTp.x, 12.2, gTp.z, 0, gRy, 0, 29, 3.2, 1.1, gCol);
       }
     } else if (themeId === "sun") {
-      for (var sp2 = 0; sp2 < 26; sp2++) {
-        var sSeg = Math.round((sp2 * m) / 26) % m;
+      for (var sg = 0; sg < 4; sg++) {
+        var sgTp = track[Math.round(((sg + 0.12) * m) / 4) % m];
+        var sgRy = Math.atan2(-sgTp.tx, -sgTp.tz);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, sgTp.x - sgTp.nx * 14.5, 6.8, sgTp.z - sgTp.nz * 14.5, sgRy, 1.1, 13.6, 1.4, [0.16, 0.05, 0.03]);
+        pushBoxTo(eSP, eSN, eSU, eSI, eSC, sgTp.x + sgTp.nx * 14.5, 6.8, sgTp.z + sgTp.nz * 14.5, sgRy, 1.1, 13.6, 1.4, [0.16, 0.05, 0.03]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, sgTp.x - sgTp.nx * 14.5, 8.2, sgTp.z - sgTp.nz * 14.5, sgRy, 1.4, 7.2, 1.6, [1.0, 0.64, 0.12]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, sgTp.x + sgTp.nx * 14.5, 8.2, sgTp.z + sgTp.nz * 14.5, sgRy, 1.4, 7.2, 1.6, [1.0, 0.64, 0.12]);
+        pushBoxTo(eGP, eGN, eGU, eGI, eGC, sgTp.x, 13.5, sgTp.z, sgRy, 30.5, 2.0, 1.2, [1.0, 0.88, 0.36]);
+      }
+      for (var sp2 = 0; sp2 < 22; sp2++) {
+        var sSeg = Math.round(((sp2 + 0.2) * m) / 22) % m;
         var sTp = track[sSeg];
         var sSd = (sp2 % 2 === 0) ? 1 : -1;
-        var sDst = 36 + ((sp2 * 13) % 42);
+        var sDst = 40 + ((sp2 * 13) % 44);
         var sx0 = sTp.x + sTp.nx * sSd * sDst, sz0 = sTp.z + sTp.nz * sSd * sDst;
-        if (!clearOfTrack(sx0, sz0, 30)) continue;
-        var sRy = ((sp2 * 57) % 100) / 100 * Math.PI * 2;
-        var umbR = 16 + (sp2 % 4) * 4.5;
-        pushShapeTo(coneMesh, eGP, eGN, eGU, eGI, eGC, sx0, 0.05, sz0, 0, sRy, 0, umbR * 1.48, 0.65, umbR * 1.48, [1.0, 0.72, 0.16]);
-        pushShapeTo(coneMesh, eSP, eSN, eSU, eSI, eSC, sx0, 0.22, sz0, 0, sRy, 0, umbR * 0.92, 0.75, umbR * 0.92, [0.10, 0.02, 0.01]);
+        if (!clearOfTrack(sx0, sz0, 34)) continue;
+        var umbR = 10.5 + (sp2 % 4) * 3.2;
+        pushShapeTo(sphereLowMesh, eSP, eSN, eSU, eSI, eSC, sx0, -0.02, sz0, 0, 0, 0, umbR * 0.78, 0.34, umbR * 0.78, [0.04, 0.008, 0.005]);
+        pushShapeTo(sphereLowMesh, eSP, eSN, eSU, eSI, eSC, sx0, -0.10, sz0, 0, 0, 0, umbR * 1.24, 0.28, umbR * 1.24, [0.28, 0.055, 0.012]);
+        for (var pSpk = 0; pSpk < 16; pSpk++) {
+          var pAng = pSpk * 0.3927 + sp2 * 0.4;
+          var pDist = umbR * 1.02;
+          pushBoxTo(eSP, eSN, eSU, eSI, eSC, sx0 + Math.cos(pAng) * pDist, 0.05, sz0 + Math.sin(pAng) * pDist, -pAng, umbR * 0.72, 0.14, umbR * 0.20, [0.18, 0.03, 0.008]);
+        }
+        for (var facI = 0; facI < 6; facI++) {
+          var fAng = facI * 1.047 + sp2 * 0.7;
+          var fDist = umbR * (1.42 + (facI % 2) * 0.22);
+          pushShapeTo(octMesh, eGP, eGN, eGU, eGI, eGC, sx0 + Math.cos(fAng) * fDist, 0.22, sz0 + Math.sin(fAng) * fDist, 0, fAng, 0, 2.0 + (facI % 2) * 1.0, 0.75, 2.0, [1.0, 0.94, 0.64]);
+        }
       }
-      for (var sf = 0; sf < 6; sf++) {
-        var sfTp = track[Math.round(((sf + 0.35) * m) / 6) % m];
+      for (var chI = 0; chI < 6; chI++) {
+        var chTp = track[Math.round(((chI + 0.42) * m) / 6) % m];
+        var chSd = (chI % 2 === 0) ? -1 : 1;
+        var chX = chTp.x + chTp.nx * chSd * (66 + (chI % 3) * 18), chZ = chTp.z + chTp.nz * chSd * (66 + (chI % 3) * 18);
+        if (!clearOfTrack(chX, chZ, 48)) continue;
+        pushShapeTo(sphereLowMesh, eSP, eSN, eSU, eSI, eSC, chX, -0.05, chZ, 0, chI, 0, 22, 0.42, 18, [0.07, 0.01, 0.03]);
+        for (var plI = 0; plI < 3; plI++) {
+          var plAng = plI * 2.1 + chI;
+          var plX = chX + Math.cos(plAng) * 5.5, plZ = chZ + Math.sin(plAng) * 5.5;
+          pushShapeTo(coneMesh, eShP, eShN, eShU, eShI, eShC, plX, 26 + plI * 6, plZ, 0.06 * Math.sin(plAng), plAng, 0.06 * Math.cos(plAng), 3.6, 52 + plI * 12, 3.6, [0.98, 0.72, 0.36]);
+        }
+      }
+      for (var filI = 0; filI < 10; filI++) {
+        var flTpS = track[Math.round(((filI + 0.25) * m) / 10) % m];
+        var flSd = (filI % 2 === 0) ? 1 : -1;
+        var flDist = 48 + (filI % 3) * 14;
+        var flX = flTpS.x + flTpS.nx * flSd * flDist, flZ = flTpS.z + flTpS.nz * flSd * flDist;
+        if (!clearOfTrack(flX, flZ, 36)) continue;
+        var flRy = Math.atan2(-flTpS.tx, -flTpS.tz) + (filI % 3 - 1) * 0.25;
+        pushShapeTo(archMesh, eSP, eSN, eSU, eSI, eSC, flX, -1.5, flZ, 0.14, flRy, 0, 32, 26 + (filI % 3) * 8, 9.5, [0.14, 0.02, 0.015]);
+        pushShapeTo(pulsarRingMesh, eGP, eGN, eGU, eGI, eGC, flX, 16 + (filI % 3) * 4, flZ, 0.35, flRy + 0.5, -0.22, 6.2, 12, 6.2, [1.0, 0.52, 0.08]);
+      }
+      for (var sf = 0; sf < 8; sf++) {
+        var sfTp = track[Math.round(((sf + 0.35) * m) / 8) % m];
         var sfSd = (sf % 2 === 0) ? 1 : -1;
-        var sfx = sfTp.x + sfTp.nx * sfSd * 118, sfz = sfTp.z + sfTp.nz * sfSd * 118;
+        var sfx = sfTp.x + sfTp.nx * sfSd * 116, sfz = sfTp.z + sfTp.nz * sfSd * 116;
         if (clearOfTrack(sfx, sfz, 68)) {
-          var sfRy = sf * 0.9;
-          pushShapeTo(archMesh, eShP, eShN, eShU, eShI, eShC, sfx, -2, sfz, 0.1, sfRy, 0, 56, 72, 24, [1.0, 0.54, 0.08]);
-          pushShapeTo(archMesh, eGP, eGN, eGU, eGI, eGC, sfx, -2, sfz, -0.08, sfRy + 0.24, 0, 44, 54, 14, [1.0, 0.88, 0.34]);
+          var sfRy = sf * 0.78;
+          pushShapeTo(archMesh, eShP, eShN, eShU, eShI, eShC, sfx, -2, sfz, 0.10, sfRy, 0, 62, 82, 24, [1.0, 0.44, 0.06]);
+          pushShapeTo(archMesh, eGP, eGN, eGU, eGI, eGC, sfx, -2, sfz, -0.08, sfRy + 0.22, 0, 48, 62, 14, [1.0, 0.86, 0.32]);
+          pushShapeTo(archMesh, eSP, eSN, eSU, eSI, eSC, sfx, -2, sfz, 0.22, sfRy - 0.18, 0, 54, 46, 12, [0.18, 0.02, 0.02]);
         }
       }
     } else if (themeId === "ocean") {
@@ -7481,63 +7484,124 @@
         var prRy = Math.atan2(-prTp.tx, -prTp.tz);
         var overTrack = (pr % 2 === 0);
         var prSd = (pr % 4 === 1) ? 1 : -1;
-        var prDist = overTrack ? 0 : (40 + (pr % 4) * 12);
+        var prDist = overTrack ? 0 : (42 + (pr % 4) * 12);
         var prX = prTp.x + prTp.nx * prSd * prDist;
         var prZ = prTp.z + prTp.nz * prSd * prDist;
-        if (!overTrack && !clearOfTrack(prX, prZ, 30)) continue;
-        var bSx = overTrack ? (21 + (pr % 3) * 3) : (20 + (pr % 4) * 5);
-        var bSy = overTrack ? (30 + (pr % 3) * 8) : (28 + (pr % 4) * 10);
+        if (!overTrack && !clearOfTrack(prX, prZ, 32)) continue;
+        var bSx = overTrack ? (23 + (pr % 3) * 3) : (24 + (pr % 4) * 6);
+        var bSy = overTrack ? (34 + (pr % 3) * 8) : (36 + (pr % 4) * 11);
         var bSz = 11 + (pr % 3) * 3;
+        var archRy = overTrack ? (prRy + (pr % 4 === 0 ? 0.14 : -0.14)) : (pr * 0.85);
         worldAnimList.push({
-          type: "prom", mesh: "arch", envMode: 2, cullD2: 90000,
+          type: "prom", mesh: "arch", envMode: 2, cullD2: 110000,
           x: prX, y: -1.8, z: prZ,
-          ry: overTrack ? (prRy + (pr % 4 === 0 ? 0.14 : -0.14)) : (pr * 0.85),
+          ry: archRy,
           tiltX: (pr % 2 === 0 ? 0.15 : -0.16),
           baseSx: bSx, baseSy: bSy, baseSz: bSz,
           sx: bSx, sy: bSy, sz: bSz,
           phase: pr * 0.72, speed: 0.65 + (pr % 5) * 0.16,
           col: [1.0, 0.78, 0.28], em: [0.65, 0.22, 0.02], maxEm: [0.98, 0.74, 0.26]
         });
+        if (pr % 2 === 0) {
+          worldAnimList.push({
+            type: "coronalrain", mesh: "oct", envMode: 2, cullD2: 78400,
+            ax: prX, az: prZ, ry: archRy, spanW: bSx * 0.85, peakH: bSy * 0.92,
+            x: prX, y: bSy * 0.8, z: prZ,
+            sx: 1.6, sy: 4.4, sz: 1.6,
+            phase: (pr * 0.37) % 1.0, speed: 0.42 + (pr % 3) * 0.12,
+            sideSign: (pr % 4 === 0) ? 1 : -1,
+            col: [1.0, 0.92, 0.48], em: [0.95, 0.62, 0.14], maxEm: [1.0, 0.96, 0.64]
+          });
+        }
         if (pr % 3 === 0) {
           worldAnimList.push({
-            type: "prom", mesh: "arch", envMode: 2, cullD2: 90000,
+            type: "prom", mesh: "arch", envMode: 2, cullD2: 110000,
             x: prX, y: -1.8, z: prZ,
             ry: overTrack ? (prRy - 0.16) : (pr * 0.85 + 0.22), tiltX: -0.10,
-            baseSx: bSx * 0.86, baseSy: bSy * 0.78, baseSz: bSz * 0.65,
-            sx: bSx * 0.86, sy: bSy * 0.78, sz: bSz * 0.65,
+            baseSx: bSx * 0.84, baseSy: bSy * 0.76, baseSz: bSz * 0.65,
+            sx: bSx * 0.84, sy: bSy * 0.76, sz: bSz * 0.65,
             phase: pr * 0.72 + 1.15, speed: 0.88 + (pr % 3) * 0.18,
             col: [1.0, 0.94, 0.56], em: [0.85, 0.42, 0.06], maxEm: [1.0, 0.92, 0.52]
           });
         }
       }
-      for (var sj = 0; sj < 14; sj++) {
-        var sjTp = track[Math.round(((sj + 0.35) * m) / 14) % m];
+      for (var sj = 0; sj < 18; sj++) {
+        var sjTp = track[Math.round(((sj + 0.35) * m) / 18) % m];
         var sjSd = (sj % 2 === 0) ? 1 : -1;
-        var sjX = sjTp.x + sjTp.nx * sjSd * (38 + (sj % 4) * 11);
-        var sjZ = sjTp.z + sjTp.nz * sjSd * (38 + (sj % 4) * 11);
-        if (!clearOfTrack(sjX, sjZ, 31)) continue;
+        var sjX = sjTp.x + sjTp.nx * sjSd * (36 + (sj % 4) * 10);
+        var sjZ = sjTp.z + sjTp.nz * sjSd * (36 + (sj % 4) * 10);
+        if (!clearOfTrack(sjX, sjZ, 30)) continue;
         worldAnimList.push({
           type: "spicule", mesh: "cone", envMode: 2, cullD2: 72900,
           x: sjX, y: 0, z: sjZ, ry: sj * 0.7,
-          tiltX: sjSd * 0.12, baseSx: 5.5 + (sj % 3) * 1.8, baseSy: 26 + (sj % 4) * 8,
-          sx: 6, sy: 12, sz: 6,
-          phase: sj * 1.05, speed: 1.05 + (sj % 3) * 0.25,
+          tiltX: sjSd * 0.16, tiltZ: ((sj % 3) - 1) * 0.14,
+          baseSx: 4.5 + (sj % 3) * 1.4, baseSy: 28 + (sj % 4) * 8,
+          sx: 5, sy: 12, sz: 5,
+          phase: sj * 1.05, speed: 1.35 + (sj % 3) * 0.28,
           col: [1.0, 0.82, 0.30], em: [0.75, 0.30, 0.04], maxEm: [1.0, 0.88, 0.44]
         });
+        if (sj % 2 === 0) {
+          worldAnimList.push({
+            type: "ringwave", mesh: "ring", envMode: 2, cullD2: 72900,
+            x: sjX, y: 1.1, z: sjZ, baseY: 1.1,
+            baseSx: 18 + (sj % 4) * 6, sx: 18, sy: 2.2, sz: 18,
+            phase: sj * 1.05, speed: 1.10 + (sj % 3) * 0.25,
+            col: [1.0, 0.92, 0.48], em: [0.95, 0.52, 0.10], maxEm: [1.0, 0.94, 0.58]
+          });
+        }
+      }
+      for (var tn = 0; tn < 6; tn++) {
+        var tnTp = track[Math.round(((tn + 0.18) * m) / 6) % m];
+        var tnSd = (tn % 2 === 0) ? -1 : 1;
+        var tnX = tnTp.x + tnTp.nx * tnSd * (50 + (tn % 3) * 14);
+        var tnZ = tnTp.z + tnTp.nz * tnSd * (50 + (tn % 3) * 14);
+        if (!clearOfTrack(tnX, tnZ, 36)) continue;
+        var tnH = 42 + (tn % 3) * 9;
         worldAnimList.push({
-          type: "ringwave", mesh: "ring", envMode: 2, cullD2: 72900,
-          x: sjX, y: 1.1, z: sjZ, baseY: 1.1,
-          baseSx: 18 + (sj % 4) * 6, sx: 18, sy: 2.2, sz: 18,
-          phase: sj * 1.05, speed: 1.05 + (sj % 3) * 0.25,
-          col: [1.0, 0.92, 0.48], em: [0.95, 0.52, 0.10], maxEm: [1.0, 0.94, 0.58]
+          type: "tornado", mesh: "cone", envMode: 2, cullD2: 90000,
+          baseX: tnX, baseZ: tnZ, x: tnX, y: tnH * 0.5, z: tnZ,
+          tiltX: Math.PI, phase: tn * 1.1, spinSpd: 3.4, wobRad: 2.6,
+          sx: 9.5, sy: tnH, sz: 9.5,
+          col: [1.0, 0.52, 0.10], em: [0.85, 0.34, 0.04]
+        });
+        for (var trI = 0; trI < 3; trI++) {
+          worldAnimList.push({
+            type: "tornado", mesh: "prings", envMode: 2, cullD2: 90000,
+            baseX: tnX, baseZ: tnZ, x: tnX, y: 10 + trI * 12, z: tnZ,
+            tiltX: 0.16 * (trI - 1), tiltZ: 0.14 * ((trI % 2) * 2 - 1),
+            phase: tn * 1.1 + trI * 1.9, spinSpd: 4.8 + trI * 1.2, wobRad: 3.2,
+            sx: 5.5 + trI * 2.8, sy: 5.2, sz: 5.5 + trI * 2.8,
+            col: [1.0, 0.88, 0.38], em: [0.98, 0.72, 0.22]
+          });
+        }
+      }
+      for (var flr = 0; flr < 7; flr++) {
+        var flrTp = track[Math.round(((flr + 0.52) * m) / 7) % m];
+        var flrSd = (flr % 2 === 0) ? 1 : -1;
+        var flrX = flrTp.x + flrTp.nx * flrSd * (44 + (flr % 3) * 10);
+        var flrZ = flrTp.z + flrTp.nz * flrSd * (44 + (flr % 3) * 10);
+        if (!clearOfTrack(flrX, flrZ, 34)) continue;
+        worldAnimList.push({
+          type: "flare", mesh: "oct", envMode: 2, cullD2: 90000,
+          x: flrX, y: 2.2, z: flrZ,
+          baseSx: 5.2, sx: 5.2, sy: 5.2, sz: 5.2,
+          phase: flr * 1.4, speed: 0.55 + (flr % 3) * 0.14,
+          col: [1.0, 0.98, 0.88], em: [0.95, 0.65, 0.20]
         });
       }
-      for (var sfl = 0; sfl < 8; sfl++) {
-        var fTp0 = track[Math.round(((sfl + 0.25) * m) / 8) % m];
-        var flX = fTp0.x + fTp0.nx * (sfl % 2 === 0 ? 1 : -1) * 34;
-        var flZ = fTp0.z + fTp0.nz * (sfl % 2 === 0 ? 1 : -1) * 34;
-        if (!clearOfTrack(flX, flZ, 28)) continue;
-        worldAnimList.push({ type: "bob", mesh: "oct", envMode: 2, x: flX, y: 7 + (sfl % 3) * 4, z: flZ, baseY: 7 + (sfl % 3) * 4, phase: sfl * 0.9, col: [1.0, 0.90, 0.34], em: [0.95, 0.52, 0.08], sx: 3.4, sy: 5.6, sz: 3.4 });
+      for (var cmeI = 0; cmeI < 4; cmeI++) {
+        var cmeTp = track[Math.round(((cmeI + 0.65) * m) / 4) % m];
+        var cmeSd = (cmeI % 2 === 0) ? -1 : 1;
+        var cmeX = cmeTp.x + cmeTp.nx * cmeSd * 108;
+        var cmeZ = cmeTp.z + cmeTp.nz * cmeSd * 108;
+        if (!clearOfTrack(cmeX, cmeZ, 56)) continue;
+        worldAnimList.push({
+          type: "cme", mesh: "prings", envMode: 2, cullD2: 180000,
+          baseX: cmeX, baseZ: cmeZ, x: cmeX, y: 20, z: cmeZ,
+          baseSx: 18, sx: 18, sy: 14, sz: 18,
+          phase: cmeI * 0.25, speed: 0.085,
+          col: [1.0, 0.72, 0.24], em: [0.95, 0.45, 0.10]
+        });
       }
     }
 
@@ -7614,13 +7678,20 @@
       "      float caust = (c1 + c2) * 0.24 + c1 * c2 * 2.15;",
       "      base += vec3(0.20, 0.86, 0.96) * caust * (0.28 + 0.72 * abs(vNorm.y));",
       "    } else if (uEnvMode < 2.5) {",
-      "      float gA = texture2D(uEnvTex, vWorldPos.xz * 0.016 + vec2(uTime * 0.028, -uTime * 0.020)).b;",
-      "      float gB = texture2D(uEnvTex, vWorldPos.xz * -0.026 + vec2(-uTime * 0.022, uTime * 0.031)).b;",
-      "      float gran = smoothstep(0.18, 0.84, gA * 0.60 + gB * 0.54);",
-      "      vec3 plasma = mix(vec3(0.42, 0.04, 0.01), vec3(0.98, 0.34, 0.02), gran);",
-      "      plasma = mix(plasma, vec3(1.0, 0.88, 0.30), smoothstep(0.48, 0.92, gran));",
-      "      plasma += vec3(0.38, 0.30, 0.08) * smoothstep(0.76, 0.98, gran);",
-      "      base = plasma * vCol * (0.88 + 0.14 * gA) + uEmissive * 0.45;",
+      "      float gA = texture2D(uEnvTex, vWorldPos.xz * 0.015 + vec2(uTime * 0.026, -uTime * 0.018)).b;",
+      "      float gB = texture2D(uEnvTex, vWorldPos.xz * -0.028 + vec2(-uTime * 0.020, uTime * 0.029)).b;",
+      "      float gC = texture2D(uEnvTex, (vWorldPos.xz + vec2(vWorldPos.y * 0.45, -vWorldPos.y * 0.35)) * 0.062 + vec2(uTime * 0.042, uTime * 0.036)).g;",
+      "      float diffAB = abs(gA - gB);",
+      "      float lanes = smoothstep(0.24, 0.02, diffAB);",
+      "      float gran = smoothstep(0.10, 0.82, clamp(diffAB * 1.15 + gA * 0.45 + gC * 0.38, 0.0, 1.0));",
+      "      vec3 plasma = mix(vec3(0.44, 0.04, 0.005), vec3(0.98, 0.32, 0.02), gran);",
+      "      plasma = mix(plasma, vec3(1.0, 0.76, 0.16), smoothstep(0.40, 0.82, gran));",
+      "      plasma += vec3(0.42, 0.36, 0.14) * smoothstep(0.74, 0.98, gran);",
+      "      plasma *= (1.0 - lanes * 0.56);",
+      "      float flowStripe = smoothstep(0.35, 0.92, texture2D(uEnvTex, vec2(vWorldPos.x * 0.024 + vWorldPos.z * 0.018, vWorldPos.y * 0.045 - uTime * 0.075)).b);",
+      "      float archHint = 1.0 - abs(vNorm.y);",
+      "      plasma = mix(plasma, vec3(1.0, 0.56, 0.10) + vec3(0.45, 0.34, 0.08) * flowStripe, archHint * 0.55);",
+      "      base = plasma * vCol * (0.86 + 0.18 * gC) + uEmissive * 0.48;",
       "    } else if (uEnvMode < 3.5) {",
       "      float lv = texture2D(uEnvTex, vWorldPos.xz * 0.024 + vec2(uTime * 0.020, -uTime * 0.016)).b;",
       "      float crack = smoothstep(0.28, 0.68, lv);",
@@ -8619,9 +8690,6 @@
       mPreviewTitle: q(mRoot, pfx + "mPreviewTitle"),
       mPreviewDesc: q(mRoot, pfx + "mPreviewDesc"),
       mainBtns: mRoot ? mRoot.querySelectorAll(".menu-nav .nav-btn") : [],
-      garageTrackBox: q(gRoot, pfx + "garageTrackBox"),
-      gTrackName: q(gRoot, pfx + "gTrackName"),
-      gTrackDiff: q(gRoot, pfx + "gTrackDiff"),
       gDriveBadge: q(gRoot, pfx + "gDriveBadge"),
       gSpecStats: q(gRoot, pfx + "gSpecStats"),
       gCashPill: q(gRoot, pfx + "gCashPill"),
@@ -9769,61 +9837,11 @@
     playTone(620, 0.08, "triangle", 0.06, 860);
   }
 
-  function buyOrSelectTrack() {
-    var idx = garageTrackCursor;
-    if (isTrackOwned(idx)) {
-      career.trackIdx = idx;
-      saveCareer();
-      renderGarageUI();
-      playTone(540, 0.08, "triangle", 0.05);
-      return true;
-    }
-    var cost = trackCost(idx);
-    if (career.money < cost) {
-      playTone(140, 0.18, "sawtooth", 0.06);
-      renderGarageUI();
-      return false;
-    }
-    career.money -= cost;
-    career.ownedTracks.push(idx);
-    career.trackIdx = idx;
-    saveCareer();
-    renderGarageUI();
-    playTone(660, 0.15, "triangle", 0.08, 990);
-    return true;
-  }
-
   function renderPlayerGarageUI(pIdx) {
     var st = pStates[pIdx];
     var r = pui[pIdx];
     if (!r || !r.garageRoot) return;
     r.gCashPill.textContent = "$" + career.money;
-    if (pIdx === 1) {
-      var c2 = CIRCUITS[career.trackIdx] || CIRCUITS[0];
-      r.gTrackName.textContent = c2.name;
-      r.gTrackDiff.textContent = "Выбирает Игрок 1";
-      r.gTrackDiff.style.color = "#94a3b8";
-      r.garageTrackBox.classList.add("disabled");
-      r.garageTrackBox.classList.remove("active");
-    } else {
-      if (garageTrackCursor >= CIRCUITS.length) garageTrackCursor = 0;
-      var circ = CIRCUITS[garageTrackCursor];
-      var owned = isTrackOwned(garageTrackCursor);
-      var cost = trackCost(garageTrackCursor);
-      r.gTrackName.textContent = "◀ " + circ.name + (owned ? "" : " 🔒") + " ▶";
-      if (owned) {
-        r.gTrackDiff.textContent = circ.diff + (garageTrackCursor === career.trackIdx ? " · ВЫБРАНО" : " · OK ВЫБРАТЬ");
-        r.gTrackDiff.style.color = "#4ade80";
-      } else if (career.money < cost) {
-        r.gTrackDiff.textContent = "🔒 Нужно $" + cost;
-        r.gTrackDiff.style.color = "#facc15";
-      } else {
-        r.gTrackDiff.textContent = "🔓 ЖМИ OK КУПИТЬ ТРАССУ ($" + cost + ")!";
-        r.gTrackDiff.style.color = "#38bdf8";
-      }
-      r.garageTrackBox.classList.remove("disabled");
-      r.garageTrackBox.classList.toggle("active", st.garageRow === 0);
-    }
 
     var awdOn = career.upgrades.drivetrain >= 1;
     r.gDriveBadge.textContent = awdOn ? "AWD 4x4" : "FWD";
@@ -9991,7 +10009,6 @@
       } else if (st.mainIdx === 1) {
         stepPlayerTeamColor(pIdx, 1);
       } else if (st.mainIdx === 2) {
-        if (pIdx === 0) garageTrackCursor = career.trackIdx;
         st.garageRow = 2;
         st.shopCursor = getPlayerCarModelByIdx(pIdx);
         st.paintCursor = getPlayerPartColorsByIdx(pIdx)[PARTS[st.partCursor].paintKey] || 0;
@@ -10014,17 +10031,9 @@
     st.screen = "main";
     if (setReady) {
       if (!twoP) {
-        if (isTrackOwned(garageTrackCursor)) {
-          career.trackIdx = garageTrackCursor;
-          saveCareer();
-          startRace();
-          return;
-        }
-        if (buyOrSelectTrack()) { startRace(); return; }
-        st.screen = "garage";
-        st.garageRow = 0;
-        syncHubVisibility();
-        renderGarageUI(pIdx);
+        career.trackIdx = isTrackOwned(mainWorldCursor) ? mainWorldCursor : career.trackIdx;
+        saveCareer();
+        startRace();
         return;
       }
       st.mainIdx = 0;
@@ -10047,7 +10056,7 @@
     var st = pStates[pIdx];
     var pCols = getPlayerPartColorsByIdx(pIdx);
     var ctaR = st.garageMode === 1 ? 4 : 3;
-    var minRow = pIdx === 0 ? 0 : 1;
+    var minRow = 1;
     if (edgeKey === "u") {
       st.garageRow = Math.max(minRow, st.garageRow - 1);
       renderGarageUI(pIdx);
@@ -10056,10 +10065,7 @@
       renderGarageUI(pIdx);
     } else if (edgeKey === "l" || edgeKey === "r") {
       var dl = edgeKey === "r" ? 1 : -1;
-      if (st.garageRow === 0 && pIdx === 0) {
-        garageTrackCursor = (garageTrackCursor + dl + CIRCUITS.length) % CIRCUITS.length;
-        applyMenuWorldPreview(garageTrackCursor);
-      } else if (st.garageRow === 1) {
+      if (st.garageRow === 1) {
         st.garageMode = (st.garageMode + dl + 3) % 3;
         if (st.garageMode === 2) st.shopCursor = getPlayerCarModelByIdx(pIdx);
       } else if (st.garageRow === 2) {
@@ -10077,9 +10083,7 @@
       renderGarageUI(pIdx);
       playTone(edgeKey === "r" ? 520 : 480, 0.05, "sine", 0.03);
     } else if (edgeKey === "ok") {
-      if (st.garageRow === 0 && pIdx === 0) {
-        buyOrSelectTrack();
-      } else if (st.garageRow === 1) {
+      if (st.garageRow === 1) {
         st.garageMode = (st.garageMode + 1) % 3;
         if (st.garageMode === 2) st.shopCursor = getPlayerCarModelByIdx(pIdx);
         renderGarageUI(pIdx);
@@ -10116,7 +10120,6 @@
     pStates[0] = makePlayerUIState(0);
     pStates[1] = makePlayerUIState(1);
     mainWorldCursor = 0;
-    garageTrackCursor = 0;
     if (gl) { rebuildPlayerCarMeshes(); rebuildPlayer2CarMeshes(); }
     resize();
     showScreen("main");
@@ -11582,8 +11585,9 @@
     var aid = circA.id;
     var m = track.length || 1;
 
-    if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt * 2.8);
+    if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt * 2.5);
     if (aid === "britain" && Math.random() < dt * 0.24) lightningFlash = 0.85;
+    if (aid === "sun" && Math.random() < dt * 0.16) lightningFlash = 0.52;
 
     for (var wi = 0; wi < worldAnimList.length; wi++) {
       var obj = worldAnimList[wi];
@@ -11659,6 +11663,45 @@
         obj.em[0] = obj.maxEm[0] * fadeR;
         obj.em[1] = obj.maxEm[1] * fadeR * fadeR;
         obj.em[2] = obj.maxEm[2] * fadeR * fadeR;
+      } else if (obj.type === "tornado") {
+        obj.phase += dt * obj.spinSpd;
+        obj.ry = obj.phase;
+        obj.x = obj.baseX + Math.cos(obj.phase * 0.35) * obj.wobRad;
+        obj.z = obj.baseZ + Math.sin(obj.phase * 0.35) * obj.wobRad;
+      } else if (obj.type === "coronalrain") {
+        obj.phase = (obj.phase + dt * obj.speed) % 1.0;
+        var uRain = obj.phase;
+        var arcLat = obj.sideSign * obj.spanW * (0.12 + 0.86 * uRain);
+        var crA = obj.ry;
+        obj.x = obj.ax + Math.cos(crA) * arcLat;
+        obj.z = obj.az - Math.sin(crA) * arcLat;
+        obj.y = Math.max(0.4, obj.peakH * (1.0 - uRain * uRain));
+        obj.tiltZ = obj.sideSign * uRain * 0.72;
+        var bGlow = Math.sin(uRain * Math.PI);
+        obj.em[0] = obj.maxEm[0] * (0.35 + 0.65 * bGlow);
+        obj.em[1] = obj.maxEm[1] * (0.25 + 0.75 * bGlow);
+        obj.em[2] = obj.maxEm[2] * bGlow;
+      } else if (obj.type === "flare") {
+        obj.phase += dt * obj.speed;
+        var fSin = Math.max(0, Math.sin(obj.phase));
+        var spike = Math.pow(fSin, 8.0);
+        var fSc = obj.baseSx * (0.45 + 1.95 * spike);
+        obj.sx = fSc; obj.sy = fSc * 1.45; obj.sz = fSc;
+        obj.ry = obj.phase * 2.2;
+        obj.em[0] = 0.45 + 0.55 * spike;
+        obj.em[1] = 0.16 + 0.82 * spike;
+        obj.em[2] = 0.04 + 0.88 * spike;
+      } else if (obj.type === "cme") {
+        obj.phase = (obj.phase + dt * obj.speed) % 1.0;
+        var cP = obj.phase;
+        obj.y = 6.0 + cP * 115.0;
+        var cS = obj.baseSx * (0.45 + cP * 2.15);
+        obj.sx = cS; obj.sy = cS * 0.72; obj.sz = cS;
+        obj.ry = cP * 4.5;
+        var cFade = Math.sin(cP * Math.PI);
+        obj.em[0] = 0.98 * cFade;
+        obj.em[1] = 0.58 * cFade * cFade;
+        obj.em[2] = 0.18 * cFade * cFade;
       }
     }
   }
@@ -12453,26 +12496,58 @@
       skyCtx.lineTo(sw, hor + 12);
       skyCtx.closePath(); skyCtx.fill();
     } else if (circ.id === "sun") {
-      var sunG = skyCtx.createRadialGradient(sw * 0.5, sh * 0.28, 22, sw * 0.5, sh * 0.28, sw * 0.46);
-      sunG.addColorStop(0, "rgba(255,255,245,0.98)");
-      sunG.addColorStop(0.24, "rgba(253,224,71,0.78)");
-      sunG.addColorStop(0.60, "rgba(251,146,60,0.38)");
-      sunG.addColorStop(1, "rgba(124,29,0,0)");
-      skyCtx.fillStyle = sunG;
-      skyCtx.fillRect(0, 0, sw, sh * 0.72);
-      skyCtx.fillStyle = "rgba(254, 240, 138, 0.065)";
-      for (var sr = 0; sr < 9; sr++) {
-        var angS = -Math.PI + (sr + 0.5) * (Math.PI / 9);
+      var chrGlow = skyCtx.createLinearGradient(0, hor - sh * 0.42, 0, hor + sh * 0.08);
+      chrGlow.addColorStop(0, "rgba(18, 2, 16, 0)");
+      chrGlow.addColorStop(0.35, "rgba(153, 27, 27, 0.32)");
+      chrGlow.addColorStop(0.68, "rgba(225, 29, 72, 0.46)");
+      chrGlow.addColorStop(0.88, "rgba(249, 115, 22, 0.68)");
+      chrGlow.addColorStop(1, "rgba(254, 240, 138, 0.86)");
+      skyCtx.fillStyle = chrGlow;
+      skyCtx.fillRect(0, 0, sw, hor + sh * 0.08);
+      for (var stR = 0; stR < 14; stR++) {
+        var rxBase = sw * ((stR + 0.5) / 14) + Math.sin(stR * 2.1) * sw * 0.025;
+        var slant = (stR - 6.5) * sw * 0.032;
+        var rayW = sw * (0.018 + (stR % 3) * 0.012);
+        var rGrd = skyCtx.createLinearGradient(rxBase, hor, rxBase + slant, sh * 0.02);
+        rGrd.addColorStop(0, stR % 3 === 0 ? "rgba(254, 240, 138, 0.24)" : "rgba(251, 146, 60, 0.18)");
+        rGrd.addColorStop(0.55, "rgba(225, 29, 72, 0.08)");
+        rGrd.addColorStop(1, "rgba(0, 0, 0, 0)");
+        skyCtx.fillStyle = rGrd;
         skyCtx.beginPath();
-        skyCtx.moveTo(sw * 0.5, sh * 0.28);
-        skyCtx.lineTo(sw * 0.5 + Math.cos(angS - 0.07) * sw * 0.55, sh * 0.28 + Math.sin(angS - 0.07) * sw * 0.45);
-        skyCtx.lineTo(sw * 0.5 + Math.cos(angS + 0.07) * sw * 0.55, sh * 0.28 + Math.sin(angS + 0.07) * sw * 0.45);
-        skyCtx.closePath(); skyCtx.fill();
+        skyCtx.moveTo(rxBase - rayW, hor + 8);
+        skyCtx.lineTo(rxBase + slant - rayW * 0.18, sh * 0.02);
+        skyCtx.lineTo(rxBase + slant + rayW * 0.18, sh * 0.02);
+        skyCtx.lineTo(rxBase + rayW, hor + 8);
+        skyCtx.closePath();
+        skyCtx.fill();
       }
-      skyCtx.strokeStyle = "rgba(255, 228, 120, 0.46)";
-      skyCtx.lineWidth = 7;
-      skyCtx.beginPath(); skyCtx.arc(sw * 0.24, hor + 8, 96, Math.PI, Math.PI * 2); skyCtx.stroke();
-      skyCtx.beginPath(); skyCtx.arc(sw * 0.76, hor + 8, 118, Math.PI, Math.PI * 2); skyCtx.stroke();
+      var skyLoops = [
+        [0.14, 78, "rgba(255, 198, 92, 0.52)", 6],
+        [0.14, 62, "rgba(244, 63, 94, 0.42)", 3],
+        [0.42, 112, "rgba(253, 224, 71, 0.46)", 7],
+        [0.42, 92, "rgba(234, 88, 12, 0.42)", 4],
+        [0.72, 94, "rgba(255, 210, 110, 0.50)", 6],
+        [0.88, 66, "rgba(244, 63, 94, 0.44)", 5]
+      ];
+      for (var sl = 0; sl < skyLoops.length; sl++) {
+        var slp = skyLoops[sl];
+        skyCtx.strokeStyle = slp[2];
+        skyCtx.lineWidth = slp[3];
+        skyCtx.beginPath();
+        skyCtx.arc(sw * slp[0], hor + 10, slp[1], Math.PI, Math.PI * 2);
+        skyCtx.stroke();
+      }
+      skyCtx.fillStyle = "rgba(42, 4, 8, 0.56)";
+      skyCtx.beginPath();
+      skyCtx.moveTo(0, hor + 14);
+      for (var fli = 0; fli <= 24; fli++) {
+        var fx = (fli / 24) * sw;
+        var fh = sh * (0.015 + 0.032 * Math.abs(Math.sin(fli * 0.85)) + (fli % 5 === 0 ? 0.025 : 0));
+        skyCtx.lineTo(fx, hor - fh);
+      }
+      skyCtx.lineTo(sw, hor + 14);
+      skyCtx.closePath();
+      skyCtx.fill();
     }
 
     if (twoPSky && (uiScreen === "race" || uiScreen === "main" || uiScreen === "garage")) {
@@ -12547,7 +12622,8 @@
       } else if (gMode === "water_submerged") {
         setWorldOverlayBg("radial-gradient(ellipse at 50% 25%, rgba(56,189,248,0.06) 0%, rgba(8,145,178,0.18) 65%, rgba(2,44,58,0.38) 100%)");
       } else if (gMode === "plasma") {
-        setWorldOverlayBg("radial-gradient(ellipse at 50% 20%, rgba(254,240,138,0.16) 0%, rgba(251,146,60,0.14) 58%, rgba(124,29,0,0.28) 100%)");
+        var sunOvAlpha = lightningFlash > 0.04 ? (0.16 + lightningFlash * 0.28).toFixed(2) : "0.16";
+        setWorldOverlayBg("radial-gradient(ellipse at 50% 24%, rgba(254,240,138," + sunOvAlpha + ") 0%, rgba(234,88,12,0.12) 55%, rgba(69,10,10,0.28) 100%)");
       } else if (circR.id === "sahara") {
         setWorldOverlayBg("radial-gradient(ellipse at 50% 45%, rgba(253,224,71,0.04) 40%, rgba(180,83,9,0.22) 100%)");
       } else if (lightningFlash > 0.05 && circR.id === "britain") {
@@ -12851,9 +12927,9 @@
         _fogRangeBuf[0] = fogW0;
         _fogRangeBuf[1] = fogW1;
         gl.uniform2fv(uFogRangeLoc, _fogRangeBuf);
-        if (lightningFlash > 0 && circR.id === "britain") {
-          var lf = Math.min(0.65, lightningFlash);
-          _ptCol[0] = _fogColBuf[0] + lf; _ptCol[1] = _fogColBuf[1] + lf; _ptCol[2] = _fogColBuf[2] + lf * 1.1;
+        if (lightningFlash > 0 && (circR.id === "britain" || circR.id === "sun")) {
+          var lf = Math.min(circR.id === "sun" ? 0.35 : 0.65, lightningFlash);
+          _ptCol[0] = _fogColBuf[0] + lf; _ptCol[1] = _fogColBuf[1] + lf * (circR.id === "sun" ? 0.72 : 1.0); _ptCol[2] = _fogColBuf[2] + lf * (circR.id === "sun" ? 0.24 : 1.1);
           gl.uniform3fv(uFogColLoc, _ptCol);
         } else {
           gl.uniform3fv(uFogColLoc, _fogColBuf);
@@ -13189,14 +13265,6 @@
         });
       })(mb);
     }
-    if (r.garageTrackBox) {
-      r.garageTrackBox.addEventListener("click", function () {
-        ensureAudio();
-        if (pIdx === 1) return;
-        st.garageRow = 0;
-        buyOrSelectTrack();
-      });
-    }
     if (r.gModeUpgrade) r.gModeUpgrade.addEventListener("click", function () { ensureAudio(); st.garageMode = 0; st.garageRow = 2; renderGarageUI(pIdx); });
     if (r.gModePaint) r.gModePaint.addEventListener("click", function () { ensureAudio(); st.garageMode = 1; st.garageRow = 3; st.paintCursor = getPlayerPartColorsByIdx(pIdx)[PARTS[st.partCursor].paintKey] || 0; renderGarageUI(pIdx); });
     if (r.gModeShop) r.gModeShop.addEventListener("click", function () { ensureAudio(); st.garageMode = 2; st.garageRow = 2; st.shopCursor = getPlayerCarModelByIdx(pIdx); renderGarageUI(pIdx); });
@@ -13228,7 +13296,7 @@
 
   sBtnBack.addEventListener("click", function () { ensureAudio(); if (resetPinOpen) { closeResetPin(false); return; } if (settingsSub) { closeSoundSubmenu(); return; } showScreen(returnFromSettings); if (returnFromSettings === "main") refreshMainUI(); });
   podNextBtn.addEventListener("click", function () { ensureAudio(); startRace(); });
-  podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; garageTrackCursor = career.trackIdx; pStates[0].garageRow = 2; showScreen("garage"); renderGarageUI(0); });
+  podGarageBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; pStates[0].garageRow = 2; showScreen("garage"); renderGarageUI(0); });
   podMenuBtn.addEventListener("click", function () { ensureAudio(); state = "menu"; showScreen("main"); refreshMainUI(); });
   musicBtn.addEventListener("click", function () { ensureAudio(); toggleMusic(); });
   if (mTwoPMeta) mTwoPMeta.addEventListener("click", function (e) { e.stopPropagation(); ensureAudio(); pStates[0].mainIdx = 4; handlePlayerMainEdge(0, "r"); });
