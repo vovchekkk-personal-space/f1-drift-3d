@@ -2813,7 +2813,7 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
-  var BUILD_VER = "2p54";
+  var BUILD_VER = "2p55";
 
   function createNostrSigner() {
     try {
@@ -7066,82 +7066,182 @@
       var nD = Math.floor(m / stepD);
       var dPts = [[], []];
       var dSafe = [[], []];
-      var addDQuad = function (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, wx, wy, wz, col) {
+      var addDTri = function (ax, ay, az, bx, by, bz, cx, cy, cz, wx, wy, wz, col) {
         var ux = bx - ax, uy = by - ay, uz = bz - az;
-        var vx = cx - bx, vy = cy - by, vz = cz - bz;
+        var vx = cx - ax, vy = cy - ay, vz = cz - az;
         var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        var nl = Math.hypot(nx, ny, nz) || 1;
+        var nl = Math.hypot(nx, ny, nz);
+        if (nl < 1e-4) return;
         nx /= nl; ny /= nl; nz /= nl;
+        var base = eSP.length / 3;
         if (nx * wx + ny * wy + nz * wz >= 0) {
-          pushQuadN(eSP, eSN, eSU, eSI, eSC, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, col);
+          eSP.push(ax, ay, az, bx, by, bz, cx, cy, cz);
         } else {
-          pushQuadN(eSP, eSN, eSU, eSI, eSC, ax, ay, az, dx, dy, dz, cx, cy, cz, bx, by, bz, -nx, -ny, -nz, col);
+          nx = -nx; ny = -ny; nz = -nz;
+          eSP.push(ax, ay, az, cx, cy, cz, bx, by, bz);
         }
+        for (var vi = 0; vi < 3; vi++) {
+          eSN.push(nx, ny, nz);
+          eSC.push(col[0], col[1], col[2]);
+          if (eSU) eSU.push(0, 0);
+        }
+        eSI.push(base, base + 1, base + 2);
+      };
+      var addDQuadDir = function (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, wx, wy, wz, col) {
+        addDTri(ax, ay, az, bx, by, bz, cx, cy, cz, wx, wy, wz, col);
+        addDTri(ax, ay, az, cx, cy, cz, dx, dy, dz, wx, wy, wz, col);
       };
       for (var dsd = 0; dsd < 2; dsd++) {
         var sdD = dsd === 0 ? -1 : 1;
+        var rawSpan = [];
+        var rawMin = [];
         for (var k = 0; k < nD; k++) {
           var sIdxD = k * stepD;
           var sNextD = ((k + 1) % nD) * stepD;
           var tpD = track[sIdxD], tpDN = track[sNextD];
           var dMin = (sdD > 0 && sIdxD >= 6 && sIdxD <= 114) ? 29.8 : 27.6;
           var maxReach = 0;
-          for (var dTest = dMin + 6; dTest <= 62; dTest += 6) {
+          for (var dTest = dMin + 6; dTest <= 66; dTest += 5) {
             var px0 = tpD.x + tpD.nx * sdD * dTest, pz0 = tpD.z + tpD.nz * sdD * dTest;
             var px1 = tpDN.x + tpDN.nx * sdD * dTest, pz1 = tpDN.z + tpDN.nz * sdD * dTest;
             if (!clearOfTrack(px0, pz0, 26.8)) break;
-            if ((px1 - px0) * tpD.tx + (pz1 - pz0) * tpD.tz <= 1.2) break;
+            if ((px1 - px0) * tpD.tx + (pz1 - pz0) * tpD.tz <= 2.0) break;
             if (px0 < shoreX + 8) break;
             maxReach = dTest;
           }
-          if (maxReach < dMin + 8) {
+          rawMin.push(dMin);
+          rawSpan.push(maxReach >= dMin + 8 ? (maxReach - dMin) : 0);
+        }
+        var spanArr = rawSpan.slice();
+        for (var spPass = 0; spPass < 2; spPass++) {
+          var nextSpan = spanArr.slice();
+          for (var ks = 0; ks < nD; ks++) {
+            var kPrev = (ks - 1 + nD) % nD;
+            var kNext = (ks + 1) % nD;
+            if (rawSpan[ks] > 0) {
+              var sm = spanArr[kPrev] * 0.24 + spanArr[ks] * 0.52 + spanArr[kNext] * 0.24;
+              nextSpan[ks] = Math.min(rawSpan[ks], sm);
+            }
+          }
+          spanArr = nextSpan;
+        }
+        for (var kR = 0; kR < nD; kR++) {
+          var spanD = spanArr[kR];
+          if (spanD < 7.5) {
             dSafe[dsd].push(false);
             dPts[dsd].push(null);
             continue;
           }
+          var kP1 = (kR - 1 + nD) % nD, kN1 = (kR + 1) % nD;
+          var kP2 = (kR - 2 + nD) % nD, kN2 = (kR + 2) % nD;
+          var taper = 1.0;
+          if (spanArr[kP1] < 7.5 || spanArr[kN1] < 7.5) taper = 0.28;
+          else if (spanArr[kP2] < 7.5 || spanArr[kN2] < 7.5) taper = 0.68;
           dSafe[dsd].push(true);
-          var spanD = maxReach - dMin;
-          var crestScale = (sdD < 0 ? 0.55 : 1.15) * (0.76 + 0.34 * Math.sin(k * 0.21 + sdD) + 0.18 * Math.cos(k * 0.45));
-          var wDrift = Math.sin(k * 0.52 + sdD * 1.4) * 2.4;
-          var distsD = [dMin, dMin + spanD * 0.28 + wDrift * 0.4, dMin + spanD * 0.58 + wDrift, dMin + spanD];
-          var ysD = [-0.15, 6.2 * crestScale, 14.5 * crestScale, 2.2 * crestScale];
+          var tpRing = track[kR * stepD];
+          var dMinR = rawMin[kR];
+          var crestScale = (sdD < 0 ? 0.72 : 1.15) * (0.76 + 0.30 * Math.sin(kR * 0.21 + sdD) + 0.16 * Math.cos(kR * 0.45)) * taper;
+          var wDrift = Math.sin(kR * 0.52 + sdD * 1.4) * Math.min(2.2, spanD * 0.08);
+          var distsD = [dMinR, dMinR + spanD * 0.26 + wDrift * 0.4, dMinR + spanD * 0.52 + wDrift, dMinR + spanD * 0.78 + wDrift * 0.4, dMinR + spanD];
+          var ysD = [-0.25, 6.2 * crestScale, 14.5 * crestScale, 7.6 * crestScale, -0.25];
           var ringD = [];
-          for (var tid = 0; tid < 4; tid++) {
-            ringD.push({ x: tpD.x + tpD.nx * sdD * distsD[tid], y: ysD[tid], z: tpD.z + tpD.nz * sdD * distsD[tid] });
+          for (var tid = 0; tid < 5; tid++) {
+            ringD.push({ x: tpRing.x + tpRing.nx * sdD * distsD[tid], y: ysD[tid], z: tpRing.z + tpRing.nz * sdD * distsD[tid] });
           }
           dPts[dsd].push(ringD);
         }
         var dCols = [
-          [0.86, 0.72, 0.42],
-          [0.76, 0.63, 0.33],
-          [0.64, 0.56, 0.30]
+          [0.87, 0.73, 0.43],
+          [0.82, 0.68, 0.37],
+          [0.72, 0.59, 0.31],
+          [0.64, 0.53, 0.29]
         ];
         for (var k2D = 0; k2D < nD; k2D++) {
           var knD = (k2D + 1) % nD;
           var tpDW = track[k2D * stepD];
-          var wxD = -sdD * tpDW.nx, wzD = -sdD * tpDW.nz;
           if (dSafe[dsd][k2D] && dSafe[dsd][knD]) {
             var rDA = dPts[dsd][k2D], rDB = dPts[dsd][knD];
-            for (var tdq = 0; tdq < 3; tdq++) {
-              var shadeV = (Math.sin(k2D * 0.38 + tdq) * 0.04);
-              var marramMix = (tdq === 1 && (k2D % 4 < 2)) ? -0.06 : 0;
-              var bcD = dCols[tdq];
-              var dColQ = [bcD[0] + shadeV + marramMix, bcD[1] + shadeV, bcD[2] + marramMix * 0.6];
-              addDQuad(rDA[tdq].x, rDA[tdq].y, rDA[tdq].z, rDA[tdq + 1].x, rDA[tdq + 1].y, rDA[tdq + 1].z, rDB[tdq + 1].x, rDB[tdq + 1].y, rDB[tdq + 1].z, rDB[tdq].x, rDB[tdq].y, rDB[tdq].z, wxD, 0.75, wzD, dColQ);
+            var segOk = true;
+            for (var chkI = 0; chkI < 5; chkI++) {
+              if ((rDB[chkI].x - rDA[chkI].x) * tpDW.tx + (rDB[chkI].z - rDA[chkI].z) * tpDW.tz <= 0.4) {
+                segOk = false;
+                break;
+              }
+            }
+            if (segOk) {
+              for (var tdq = 0; tdq < 4; tdq++) {
+                var shadeV = Math.sin(k2D * 0.38 + tdq) * 0.035;
+                var marramMix = ((tdq === 1 || tdq === 2) && (k2D % 4 < 2)) ? -0.045 : 0;
+                var bcD = dCols[tdq];
+                var dColQ = [bcD[0] + shadeV + marramMix, bcD[1] + shadeV, bcD[2] + marramMix * 0.6];
+                var faceSign = (tdq < 2) ? -sdD : sdD;
+                var wxFace = faceSign * tpDW.nx, wzFace = faceSign * tpDW.nz;
+                addDQuadDir(rDA[tdq].x, rDA[tdq].y, rDA[tdq].z, rDA[tdq + 1].x, rDA[tdq + 1].y, rDA[tdq + 1].z, rDB[tdq + 1].x, rDB[tdq + 1].y, rDB[tdq + 1].z, rDB[tdq].x, rDB[tdq].y, rDB[tdq].z, wxFace, 0.85, wzFace, dColQ);
+              }
+            } else {
+              addDTri(rDA[0].x, rDA[0].y, rDA[0].z, rDA[1].x, rDA[1].y, rDA[1].z, rDA[4].x, rDA[4].y, rDA[4].z, tpDW.tx, 0.25, tpDW.tz, dCols[1]);
+              addDTri(rDA[1].x, rDA[1].y, rDA[1].z, rDA[2].x, rDA[2].y, rDA[2].z, rDA[4].x, rDA[4].y, rDA[4].z, tpDW.tx, 0.25, tpDW.tz, dCols[2]);
+              addDTri(rDA[2].x, rDA[2].y, rDA[2].z, rDA[3].x, rDA[3].y, rDA[3].z, rDA[4].x, rDA[4].y, rDA[4].z, tpDW.tx, 0.25, tpDW.tz, dCols[2]);
+              addDTri(rDB[0].x, rDB[0].y, rDB[0].z, rDB[1].x, rDB[1].y, rDB[1].z, rDB[4].x, rDB[4].y, rDB[4].z, -tpDW.tx, 0.25, -tpDW.tz, dCols[1]);
+              addDTri(rDB[1].x, rDB[1].y, rDB[1].z, rDB[2].x, rDB[2].y, rDB[2].z, rDB[4].x, rDB[4].y, rDB[4].z, -tpDW.tx, 0.25, -tpDW.tz, dCols[2]);
+              addDTri(rDB[2].x, rDB[2].y, rDB[2].z, rDB[3].x, rDB[3].y, rDB[3].z, rDB[4].x, rDB[4].y, rDB[4].z, -tpDW.tx, 0.25, -tpDW.tz, dCols[2]);
             }
           } else if (dSafe[dsd][k2D] && !dSafe[dsd][knD]) {
             var rEndD = dPts[dsd][k2D];
-            for (var de1 = 0; de1 < 3; de1++) {
-              addDQuad(rEndD[de1].x, rEndD[de1].y, rEndD[de1].z, rEndD[de1 + 1].x, rEndD[de1 + 1].y, rEndD[de1 + 1].z, rEndD[de1 + 1].x, -0.15, rEndD[de1 + 1].z, rEndD[de1].x, -0.15, rEndD[de1].z, tpDW.tx, 0.25, tpDW.tz, dCols[de1]);
-            }
+            addDTri(rEndD[0].x, rEndD[0].y, rEndD[0].z, rEndD[1].x, rEndD[1].y, rEndD[1].z, rEndD[4].x, rEndD[4].y, rEndD[4].z, tpDW.tx, 0.25, tpDW.tz, dCols[1]);
+            addDTri(rEndD[1].x, rEndD[1].y, rEndD[1].z, rEndD[2].x, rEndD[2].y, rEndD[2].z, rEndD[4].x, rEndD[4].y, rEndD[4].z, tpDW.tx, 0.25, tpDW.tz, dCols[2]);
+            addDTri(rEndD[2].x, rEndD[2].y, rEndD[2].z, rEndD[3].x, rEndD[3].y, rEndD[3].z, rEndD[4].x, rEndD[4].y, rEndD[4].z, tpDW.tx, 0.25, tpDW.tz, dCols[2]);
           } else if (!dSafe[dsd][k2D] && dSafe[dsd][knD]) {
             var rStD = dPts[dsd][knD];
             var tpDN2 = track[knD * stepD];
-            for (var de2 = 0; de2 < 3; de2++) {
-              addDQuad(rStD[de2].x, rStD[de2].y, rStD[de2].z, rStD[de2 + 1].x, rStD[de2 + 1].y, rStD[de2 + 1].z, rStD[de2 + 1].x, -0.15, rStD[de2 + 1].z, rStD[de2].x, -0.15, rStD[de2].z, -tpDN2.tx, 0.25, -tpDN2.tz, dCols[de2]);
-            }
+            addDTri(rStD[0].x, rStD[0].y, rStD[0].z, rStD[1].x, rStD[1].y, rStD[1].z, rStD[4].x, rStD[4].y, rStD[4].z, -tpDN2.tx, 0.25, -tpDN2.tz, dCols[1]);
+            addDTri(rStD[1].x, rStD[1].y, rStD[1].z, rStD[2].x, rStD[2].y, rStD[2].z, rStD[4].x, rStD[4].y, rStD[4].z, -tpDN2.tx, 0.25, -tpDN2.tz, dCols[2]);
+            addDTri(rStD[2].x, rStD[2].y, rStD[2].z, rStD[3].x, rStD[3].y, rStD[3].z, rStD[4].x, rStD[4].y, rStD[4].z, -tpDN2.tx, 0.25, -tpDN2.tz, dCols[2]);
           }
         }
+      }
+
+      var pushDuneMound = function (cx, cz, halfLen, halfWid, peakH, ang, colLit, colSlip) {
+        var ca = Math.cos(ang), sa = Math.sin(ang);
+        var xf = function (lx, ly, lz) {
+          return [cx + lx * ca - lz * sa, ly, cz + lx * sa + lz * ca];
+        };
+        var pC0 = xf(-halfLen * 0.36, peakH * 0.88, -halfWid * 0.08);
+        var pC1 = xf(halfLen * 0.36, peakH, halfWid * 0.08);
+        var bN = xf(0, -0.35, -halfWid);
+        var bNE = xf(halfLen * 0.78, -0.35, -halfWid * 0.52);
+        var bE = xf(halfLen, -0.35, 0.10);
+        var bSE = xf(halfLen * 0.74, -0.35, halfWid * 0.68);
+        var bS = xf(0, -0.35, halfWid);
+        var bSW = xf(-halfLen * 0.74, -0.35, halfWid * 0.52);
+        var bW = xf(-halfLen, -0.35, -0.10);
+        var bNW = xf(-halfLen * 0.78, -0.35, -halfWid * 0.68);
+        var emitOut = function (pa, pb, pc, col) {
+          var mx = (pa[0] + pb[0] + pc[0]) / 3 - cx;
+          var my = (pa[1] + pb[1] + pc[1]) / 3 + 5.0;
+          var mz = (pa[2] + pb[2] + pc[2]) / 3 - cz;
+          addDTri(pa[0], pa[1], pa[2], pb[0], pb[1], pb[2], pc[0], pc[1], pc[2], mx, my, mz, col);
+        };
+        emitOut(pC0, bNW, bN, colLit);
+        emitOut(pC0, bN, pC1, colLit);
+        emitOut(pC1, bN, bNE, colLit);
+        emitOut(pC1, bNE, bE, colLit);
+        emitOut(pC1, bE, bSE, colSlip);
+        emitOut(pC1, bSE, bS, colSlip);
+        emitOut(pC0, pC1, bS, colSlip);
+        emitOut(pC0, bS, bSW, colSlip);
+        emitOut(pC0, bSW, bW, colSlip);
+        emitOut(pC0, bW, bNW, colLit);
+      };
+      for (var dhI = 0; dhI < 34; dhI++) {
+        var dhTp = track[Math.round((dhI * m) / 34) % m];
+        var dhSd = (dhI % 3 === 0) ? -1 : 1;
+        var dhDist = 84 + (dhI % 5) * 44;
+        var dhX = dhTp.x + dhTp.nx * dhSd * dhDist;
+        var dhZ = dhTp.z + dhTp.nz * dhSd * dhDist;
+        if (dhX < shoreX + 44 || !clearOfTrack(dhX, dhZ, 68)) continue;
+        var dhAng = Math.atan2(dhTp.tz, dhTp.tx) + (dhI % 3 - 1) * 0.45;
+        pushDuneMound(dhX, dhZ, 44 + (dhI % 4) * 14, 24 + (dhI % 3) * 8, 13 + (dhI % 4) * 5, dhAng, [0.85, 0.72, 0.41], [0.69, 0.56, 0.30]);
       }
 
       var lhx = shoreX + 8;
