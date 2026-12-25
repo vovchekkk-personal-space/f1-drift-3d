@@ -2813,7 +2813,7 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
-  var BUILD_VER = "2p51";
+  var BUILD_VER = "2p52";
 
   function createNostrSigner() {
     try {
@@ -8075,9 +8075,8 @@
   var sfxBuffers = {}, sfxLoading = false;
   var loopAudio = { engLow: null, engMid: null, engHigh: null, skid: null, crowd: null, bgm: null };
   var crowdBoostTimer = 0;
-  var bgmCache = {}, bgmLru = [], bgmWantIdx = 0, bgmPlayingIdx = -1, bgmReqSeq = 0, bgmSwitchTmr = null;
-  var bgmPrevRaw = {}, bgmPrevBuf = {}, bgmPrevLru = [], bgmPrevDecoding = {}, bgmPrevAbort = null, bgmPrevSeq = 0;
-  var bgmFullTmr = null, bgmPlayIsFull = false, bgmPlayStartAt = 0, bgmPrevPreloadStarted = false, bgmStartedSuspended = false;
+  var bgmWantIdx = 0, bgmPlayingIdx = -1, bgmSwitchTmr = null;
+  var bgmEl = null, bgmMediaSrc = null, bgmGainNode = null;
 
   function makeLoopChannel(bufName, offsetSec) {
     var b = (typeof bufName === "string") ? sfxBuffers[bufName] : bufName;
@@ -8106,283 +8105,25 @@
     musicBtn.style.color = "#38bdf8";
   }
 
-  function getBgmPrevFile(idx) {
-    var c = CIRCUITS[idx] || CIRCUITS[0];
-    return "audio/prev_" + c.id + ".mp3";
-  }
-
-  var bgmAbortCtrl = null, bgmLoadingIdx = -1, bgmRetryIdx = -1, bgmRetryCnt = 0;
-
-  function applyBgmBuffer(idx, decoded, isFull, offsetSec) {
-    if (!audioCtx || !decoded) return;
-    var now = audioCtx.currentTime;
-    var fadeDur = isFull ? 0.08 : 0.045;
-    var oldBgm = loopAudio.bgm;
-    if (oldBgm) {
-      try {
-        oldBgm.gain.gain.cancelScheduledValues(now);
-        oldBgm.gain.gain.setValueAtTime(oldBgm.gain.gain.value, now);
-        oldBgm.gain.gain.linearRampToValueAtTime(0, now + fadeDur);
-      } catch (e) {}
-      setTimeout(function () {
-        try { oldBgm.src.stop(); } catch (e) {}
-        try { oldBgm.src.disconnect(); } catch (e) {}
-        try { oldBgm.gain.disconnect(); } catch (e) {}
-      }, Math.round(fadeDur * 1000) + 35);
-      loopAudio.bgm = null;
+  function ensureBgmElement() {
+    if (!audioCtx || bgmEl) return;
+    bgmEl = new Audio();
+    bgmEl.loop = true;
+    bgmEl.preload = "auto";
+    try {
+      bgmMediaSrc = audioCtx.createMediaElementSource(bgmEl);
+      bgmGainNode = audioCtx.createGain();
+      bgmGainNode.gain.value = getSoundMult("music");
+      bgmMediaSrc.connect(bgmGainNode);
+      bgmGainNode.connect(audioCtx.destination);
+      loopAudio.bgm = { src: bgmEl, gain: bgmGainNode, isStream: true };
+    } catch (e) {
+      loopAudio.bgm = {
+        src: bgmEl,
+        gain: { gain: { value: getSoundMult("music"), setTargetAtTime: function (v) { try { bgmEl.volume = Math.max(0, Math.min(1, v)); } catch (err) {} } } },
+        isStream: true
+      };
     }
-    var nextCh = makeLoopChannel(decoded, offsetSec);
-    if (nextCh) {
-      var targetG = getSoundMult("music");
-      try {
-        nextCh.gain.gain.setValueAtTime(0.0001, now);
-        nextCh.gain.gain.linearRampToValueAtTime(targetG, now + fadeDur);
-      } catch (e) {}
-      loopAudio.bgm = nextCh;
-    }
-    bgmPlayingIdx = idx;
-    bgmPlayIsFull = !!isFull;
-    bgmPlayStartAt = now - (offsetSec || 0);
-    bgmStartedSuspended = audioCtx.state === "suspended";
-    if (bgmRetryIdx === idx) bgmRetryCnt = 0;
-  }
-
-  function touchPrevLru(idx) {
-    var pos = bgmPrevLru.indexOf(idx);
-    if (pos !== -1) bgmPrevLru.splice(pos, 1);
-    bgmPrevLru.push(idx);
-    while (bgmPrevLru.length > 10) {
-      var ev = bgmPrevLru.shift();
-      if (ev !== idx && ev !== bgmWantIdx && ev !== bgmPlayingIdx) delete bgmPrevBuf[ev];
-    }
-  }
-
-  function decodePreviewIdx(idx, onReady) {
-    if (!audioCtx || bgmPrevBuf[idx]) {
-      if (bgmPrevBuf[idx] && onReady) onReady(bgmPrevBuf[idx]);
-      return;
-    }
-    if (bgmPrevDecoding[idx]) return;
-    var finishDecode = function (ab) {
-      if (!audioCtx || !ab) return;
-      bgmPrevDecoding[idx] = true;
-      audioCtx.decodeAudioData(ab.slice(0)).then(function (decoded) {
-        delete bgmPrevDecoding[idx];
-        bgmPrevBuf[idx] = decoded;
-        touchPrevLru(idx);
-        if (onReady) onReady(decoded);
-      }).catch(function () {
-        delete bgmPrevDecoding[idx];
-      });
-    };
-    if (bgmPrevRaw[idx]) {
-      finishDecode(bgmPrevRaw[idx]);
-      return;
-    }
-    fetch(getBgmPrevFile(idx)).then(function (r) {
-      if (!r.ok) throw new Error("http");
-      return r.arrayBuffer();
-    }).then(function (ab) {
-      bgmPrevRaw[idx] = ab;
-      finishDecode(ab);
-    }).catch(function () {});
-  }
-
-  function preloadPrevNeighbors(centerIdx) {
-    if (!audioCtx) return;
-    var n = CIRCUITS.length;
-    var ord = [(centerIdx + 1) % n, (centerIdx - 1 + n) % n, (centerIdx + 2) % n];
-    var step = function (k) {
-      if (k >= ord.length || !audioCtx) return;
-      var ni = ord[k];
-      if (!bgmPrevBuf[ni] && !bgmCache[ni]) {
-        decodePreviewIdx(ni, function () {
-          setTimeout(function () { step(k + 1); }, 45);
-        });
-      } else {
-        step(k + 1);
-      }
-    };
-    setTimeout(function () { step(0); }, 40);
-  }
-
-  function preloadAllPrevRaw() {
-    if (bgmPrevPreloadStarted) return;
-    bgmPrevPreloadStarted = true;
-    var n = CIRCUITS.length;
-    var st = career.trackIdx || 0;
-    var order = [st];
-    for (var d = 1; d < n; d++) {
-      var a = (st + d) % n, b = (st - d + n) % n;
-      if (order.indexOf(a) === -1) order.push(a);
-      if (order.indexOf(b) === -1) order.push(b);
-    }
-    var qIdx = 0;
-    var pump = function () {
-      if (qIdx >= order.length) return;
-      var ti = order[qIdx++];
-      if (bgmPrevRaw[ti]) { pump(); return; }
-      fetch(getBgmPrevFile(ti)).then(function (r) {
-        if (!r.ok) throw new Error("http");
-        return r.arrayBuffer();
-      }).then(function (ab) {
-        bgmPrevRaw[ti] = ab;
-        if (audioCtx && !bgmPrevBuf[ti] && (Math.abs(ti - bgmWantIdx) <= 1 || ti === bgmWantIdx)) {
-          decodePreviewIdx(ti, ti === bgmWantIdx && bgmPlayingIdx !== ti ? function (dec) {
-            if (bgmWantIdx === ti && bgmPlayingIdx !== ti) {
-              applyBgmBuffer(ti, dec, false, 0);
-              scheduleFullUpgrade(ti, 280);
-            }
-          } : null);
-        }
-        pump();
-      }).catch(function () { pump(); });
-    };
-    pump();
-    pump();
-    pump();
-  }
-
-  function scheduleFullUpgrade(idx, delayMs) {
-    if (bgmFullTmr) { clearTimeout(bgmFullTmr); bgmFullTmr = null; }
-    if (delayMs <= 0) {
-      loadBgmTrackNow(idx);
-    } else {
-      bgmFullTmr = setTimeout(function () {
-        bgmFullTmr = null;
-        if (bgmWantIdx === idx && (!bgmPlayIsFull || bgmPlayingIdx !== idx || !loopAudio.bgm)) {
-          loadBgmTrackNow(idx);
-        }
-      }, delayMs);
-    }
-  }
-
-  function loadPrevTrackNow(idx, immediateFull) {
-    if (!audioCtx) return;
-    if (bgmPrevBuf[idx]) {
-      touchPrevLru(idx);
-      applyBgmBuffer(idx, bgmPrevBuf[idx], false, 0);
-      preloadPrevNeighbors(idx);
-      scheduleFullUpgrade(idx, immediateFull ? 0 : 280);
-      return;
-    }
-    if (bgmPrevAbort) {
-      try { bgmPrevAbort.abort(); } catch (e) {}
-      bgmPrevAbort = null;
-    }
-    var myPSeq = ++bgmPrevSeq;
-    var playDecodedPrev = function (decoded) {
-      bgmPrevBuf[idx] = decoded;
-      touchPrevLru(idx);
-      if (bgmWantIdx === idx && (!loopAudio.bgm || bgmPlayingIdx !== idx)) {
-        applyBgmBuffer(idx, decoded, false, 0);
-        preloadPrevNeighbors(idx);
-        scheduleFullUpgrade(idx, immediateFull ? 0 : 280);
-      }
-    };
-    if (bgmPrevRaw[idx]) {
-      audioCtx.decodeAudioData(bgmPrevRaw[idx].slice(0)).then(playDecodedPrev).catch(function () {
-        scheduleFullUpgrade(idx, 0);
-      });
-      return;
-    }
-    var pCtrl = (typeof AbortController === "function") ? new AbortController() : null;
-    bgmPrevAbort = pCtrl;
-    fetch(getBgmPrevFile(idx), pCtrl ? { signal: pCtrl.signal } : undefined).then(function (r) {
-      if (!r.ok) throw new Error("http");
-      return r.arrayBuffer();
-    }).then(function (ab) {
-      if (bgmPrevAbort === pCtrl) bgmPrevAbort = null;
-      bgmPrevRaw[idx] = ab;
-      if (bgmWantIdx !== idx || myPSeq !== bgmPrevSeq) return null;
-      return audioCtx.decodeAudioData(ab.slice(0));
-    }).then(function (decoded) {
-      if (!decoded) return;
-      playDecodedPrev(decoded);
-    }).catch(function () {
-      if (bgmPrevAbort === pCtrl) bgmPrevAbort = null;
-      if (bgmWantIdx === idx && bgmPlayingIdx !== idx) scheduleFullUpgrade(idx, 0);
-    });
-  }
-
-  function loadBgmTrackNow(idx) {
-    var circ = CIRCUITS[idx] || CIRCUITS[0];
-    if (!audioCtx || !circ || !circ.bgmFile) return;
-    if (bgmPlayingIdx === idx && bgmPlayIsFull && loopAudio.bgm) {
-      if (bgmAbortCtrl) {
-        try { bgmAbortCtrl.abort(); } catch (e) {}
-        bgmAbortCtrl = null;
-      }
-      bgmLoadingIdx = -1;
-      return;
-    }
-    if (bgmCache[idx]) {
-      ++bgmReqSeq;
-      if (bgmAbortCtrl) {
-        try { bgmAbortCtrl.abort(); } catch (e) {}
-        bgmAbortCtrl = null;
-      }
-      bgmLoadingIdx = -1;
-      var cOff = (bgmPlayingIdx === idx && !bgmPlayIsFull && loopAudio.bgm) ? Math.max(0, audioCtx.currentTime - bgmPlayStartAt) : 0;
-      applyBgmBuffer(idx, bgmCache[idx], true, cOff);
-      return;
-    }
-    if (bgmLoadingIdx === idx) return;
-    if (bgmAbortCtrl) {
-      try { bgmAbortCtrl.abort(); } catch (e) {}
-      bgmAbortCtrl = null;
-    }
-    var myReq = ++bgmReqSeq;
-    bgmLoadingIdx = idx;
-    var ctrl = (typeof AbortController === "function") ? new AbortController() : null;
-    bgmAbortCtrl = ctrl;
-    var fetchOpts = ctrl ? { signal: ctrl.signal } : undefined;
-    fetch(circ.bgmFile, fetchOpts).then(function (r) {
-      if (!r.ok) throw new Error("http");
-      return r.arrayBuffer();
-    }).then(function (buf) {
-      if (bgmAbortCtrl === ctrl) bgmAbortCtrl = null;
-      if (bgmWantIdx !== idx) {
-        if (bgmLoadingIdx === idx) bgmLoadingIdx = -1;
-        return null;
-      }
-      return audioCtx.decodeAudioData(buf);
-    }).then(function (decoded) {
-      if (bgmLoadingIdx === idx) bgmLoadingIdx = -1;
-      if (!decoded) {
-        if (bgmWantIdx !== idx && (bgmPlayingIdx !== bgmWantIdx || !bgmPlayIsFull)) syncTrackMusic(bgmWantIdx, false);
-        return;
-      }
-      bgmCache[idx] = decoded;
-      if (idx === 0) sfxBuffers.bgm = decoded;
-      var pos = bgmLru.indexOf(idx);
-      if (pos !== -1) bgmLru.splice(pos, 1);
-      bgmLru.push(idx);
-      while (bgmLru.length > 5) {
-        var evict = bgmLru.shift();
-        if (evict !== idx && evict !== bgmWantIdx) delete bgmCache[evict];
-      }
-      if (bgmWantIdx === idx) {
-        var swOff = (bgmPlayingIdx === idx && !bgmPlayIsFull && loopAudio.bgm) ? Math.max(0, audioCtx.currentTime - bgmPlayStartAt) : 0;
-        applyBgmBuffer(idx, decoded, true, swOff);
-      } else if (bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm) {
-        syncTrackMusic(bgmWantIdx, false);
-      }
-    }).catch(function () {
-      if (bgmAbortCtrl === ctrl) bgmAbortCtrl = null;
-      if (bgmLoadingIdx === idx) bgmLoadingIdx = -1;
-      if (bgmWantIdx === idx && (!bgmPlayIsFull || bgmPlayingIdx !== idx)) {
-        if (bgmRetryIdx !== idx) { bgmRetryIdx = idx; bgmRetryCnt = 0; }
-        if (bgmRetryCnt < 2) {
-          bgmRetryCnt++;
-          setTimeout(function () {
-            if (bgmWantIdx === idx && (!bgmPlayIsFull || bgmPlayingIdx !== idx)) loadBgmTrackNow(idx);
-          }, 250);
-          return;
-        }
-      }
-      if (myReq === bgmReqSeq && !loopAudio.bgm && bgmCache[0]) applyBgmBuffer(0, bgmCache[0], true, 0);
-    });
   }
 
   function syncTrackMusic(idx, immediate) {
@@ -8390,22 +8131,48 @@
     bgmWantIdx = safeIdx;
     updateMusicBtnLabel();
     if (!audioCtx) return;
+    ensureBgmElement();
+    if (bgmPlayingIdx === safeIdx && bgmEl && bgmEl.getAttribute("data-src")) {
+      if (bgmSwitchTmr) { clearTimeout(bgmSwitchTmr); bgmSwitchTmr = null; }
+      if (bgmEl.paused && audioCtx.state === "running" && !musicMuted && career.soundVol > 0) {
+        var rp = bgmEl.play();
+        if (rp && rp.catch) rp.catch(function () {});
+      }
+      return;
+    }
     if (bgmSwitchTmr) { clearTimeout(bgmSwitchTmr); bgmSwitchTmr = null; }
-    if (bgmPlayingIdx === safeIdx && loopAudio.bgm) {
-      if (!bgmPlayIsFull && (immediate || bgmCache[safeIdx])) scheduleFullUpgrade(safeIdx, 0);
-      return;
-    }
-    if (bgmCache[safeIdx]) {
-      if (bgmFullTmr) { clearTimeout(bgmFullTmr); bgmFullTmr = null; }
-      loadBgmTrackNow(safeIdx);
-      preloadPrevNeighbors(safeIdx);
-      return;
-    }
-    if (bgmPrevBuf[safeIdx] || !immediate) {
-      loadPrevTrackNow(safeIdx, !!immediate);
-      return;
-    }
-    loadPrevTrackNow(safeIdx, true);
+    var doPlay = function () {
+      bgmSwitchTmr = null;
+      if (bgmWantIdx !== safeIdx || !bgmEl || !audioCtx) return;
+      var circ = CIRCUITS[safeIdx] || CIRCUITS[0];
+      if (!circ || !circ.bgmFile) return;
+      if (bgmPlayingIdx === safeIdx && bgmEl.getAttribute("data-src") === circ.bgmFile) {
+        if (bgmEl.paused && audioCtx.state === "running" && !musicMuted && career.soundVol > 0) {
+          var p2 = bgmEl.play();
+          if (p2 && p2.catch) p2.catch(function () {});
+        }
+        return;
+      }
+      bgmPlayingIdx = safeIdx;
+      bgmEl.setAttribute("data-src", circ.bgmFile);
+      bgmEl.src = circ.bgmFile;
+      try { bgmEl.currentTime = 0; } catch (e) {}
+      if (bgmGainNode) {
+        var now = audioCtx.currentTime;
+        var tg = getSoundMult("music");
+        try {
+          bgmGainNode.gain.cancelScheduledValues(now);
+          bgmGainNode.gain.setValueAtTime(Math.max(0.0001, tg * 0.25), now);
+          bgmGainNode.gain.linearRampToValueAtTime(tg, now + 0.08);
+        } catch (e) {}
+      }
+      if (audioCtx.state === "running" && !musicMuted && career.soundVol > 0) {
+        var pr = bgmEl.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      }
+    };
+    if (immediate || bgmPlayingIdx === -1) doPlay();
+    else bgmSwitchTmr = setTimeout(doPlay, 75);
   }
 
   function loadAudioAssets() {
@@ -8483,15 +8250,13 @@
 
   function onAudioRunning() {
     if (!audioCtx || audioCtx.state !== "running") return;
-    if (bgmStartedSuspended && loopAudio.bgm && bgmPlayingIdx === bgmWantIdx) {
-      bgmStartedSuspended = false;
-      var curBuf = (bgmPlayIsFull && bgmCache[bgmWantIdx]) ? bgmCache[bgmWantIdx] : (bgmPrevBuf[bgmWantIdx] || bgmCache[bgmWantIdx]);
-      if (curBuf) applyBgmBuffer(bgmWantIdx, curBuf, bgmPlayIsFull, 0);
-      else syncTrackMusic(bgmWantIdx, false);
-      return;
+    ensureBgmElement();
+    if (bgmPlayingIdx !== bgmWantIdx || !bgmEl || !bgmEl.getAttribute("data-src")) {
+      syncTrackMusic(bgmWantIdx, true);
+    } else if (bgmEl && bgmEl.paused && !musicMuted && career.soundVol > 0) {
+      var pr = bgmEl.play();
+      if (pr && pr.catch) pr.catch(function () {});
     }
-    bgmStartedSuspended = false;
-    if (bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm) syncTrackMusic(bgmWantIdx, false);
   }
 
   function ensureAudio() {
@@ -8506,8 +8271,12 @@
     if (audioCtx) {
       loadAudioAssets();
       startLoopChannels();
+      ensureBgmElement();
       if (bgmPlayingIdx !== bgmWantIdx || !loopAudio.bgm) {
         syncTrackMusic(bgmWantIdx, false);
+      } else if (bgmEl && bgmEl.paused && audioCtx.state === "running" && !musicMuted && career.soundVol > 0 && bgmEl.getAttribute("data-src")) {
+        var pr = bgmEl.play();
+        if (pr && pr.catch) pr.catch(function () {});
       }
     }
     if (audioCtx && !engineOsc) {
@@ -8570,6 +8339,10 @@
     musicMuted = !musicMuted;
     updateMusicBtnLabel();
     if (musicMuted) silenceContinuousAudio();
+    else if (bgmEl && bgmEl.paused && audioCtx && audioCtx.state === "running" && career.soundVol > 0 && bgmEl.getAttribute("data-src")) {
+      var pr = bgmEl.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    }
   }
 
   var BOT_DATA = [
@@ -10635,14 +10408,7 @@
     var themeAlreadyBuilt = canReuseBoot && !hadPendingMenu && (previewWorldIdx === career.trackIdx);
     previewWorldIdx = career.trackIdx;
     mainWorldCursor = career.trackIdx;
-    if (bgmCache[career.trackIdx] || !bgmPrevBuf[career.trackIdx]) {
-      syncTrackMusic(career.trackIdx, true);
-    } else {
-      syncTrackMusic(career.trackIdx, false);
-      setTimeout(function () {
-        if (uiScreen === "race" && bgmWantIdx === career.trackIdx) syncTrackMusic(career.trackIdx, true);
-      }, 220);
-    }
+    syncTrackMusic(career.trackIdx, true);
     if (!canReuseBoot) {
       buildTrack(career.trackIdx);
       buildTrackMeshes();
@@ -13370,7 +13136,7 @@
   if (qrBtnBack) qrBtnBack.addEventListener("click", function () { ensureAudio(); showScreen("main"); refreshMainUI(); });
 
   function unlockAudioGesture() {
-    if (!audioCtx || audioCtx.state === "suspended" || !loopAudio.bgm) ensureAudio();
+    if (!audioCtx || audioCtx.state === "suspended" || !loopAudio.bgm || (bgmEl && bgmEl.paused && !musicMuted && career.soundVol > 0)) ensureAudio();
   }
   document.addEventListener("pointerdown", unlockAudioGesture, { capture: true, passive: true });
   document.addEventListener("touchstart", unlockAudioGesture, { capture: true, passive: true });
@@ -13622,7 +13388,6 @@
   bgmWantIdx = ((career.trackIdx % CIRCUITS.length) + CIRCUITS.length) % CIRCUITS.length;
   updateMusicBtnLabel();
   ensureAudio();
-  setTimeout(preloadAllPrevRaw, 350);
   showScreen("main");
   window.requestAnimationFrame(lastLoop);
 })();
