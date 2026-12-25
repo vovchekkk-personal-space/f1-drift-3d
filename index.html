@@ -2819,12 +2819,17 @@
     var sendTopic = isHost ? topicH2C : topicC2H;
     var recvTopic = isHost ? topicC2H : topicH2C;
     var brokers = [
-      "wss://api.sondahub.com/mqtt",
-      "wss://broker.emqx.io:8084/mqtt",
-      "wss://broker.hivemq.com:8884/mqtt"
+      { url: "wss://public.cloud.shiftr.io", user: "public", pass: "public" },
+      { url: "wss://broker.emqx.io:8084/mqtt" },
+      { url: "wss://broker.hivemq.com:8884/mqtt" },
+      { url: "wss://broker.freemqtt.com:8084/mqtt", user: "freemqtt", pass: "public" }
     ];
     var slots = [];
     var preferredSlot = null;
+    var ppngOpen = false;
+    var ppngSending = false;
+    var ppngCtrl = null;
+    var ppngRetryAt = 0;
     var bc = null;
     var pc = null;
     var dc = null;
@@ -2889,6 +2894,30 @@
       }
       return false;
     };
+    var sendPpng = function (copy) {
+      if (closed || typeof fetch !== "function" || ppngSending || Date.now() < ppngRetryAt) return;
+      if (copy.t !== "hello" && copy.t !== "ack" && copy.t !== "offer" && copy.t !== "answer" && copy.t !== "ice" && copy.t !== "in") return;
+      ppngSending = true;
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var to = setTimeout(function () { if (ctrl) try { ctrl.abort(); } catch (e) {} }, 4500);
+      fetch("https://ppng.io/" + (isHost ? "f1d3d_" + roomId + "_h2c" : "f1d3d_" + roomId + "_c2h"), {
+        method: "POST",
+        body: JSON.stringify(copy),
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) {
+        clearTimeout(to);
+        ppngSending = false;
+        if (r && r.ok) {
+          if (!ppngOpen) { ppngOpen = true; reportStatus(); }
+        } else {
+          ppngRetryAt = Date.now() + 4000;
+        }
+      }).catch(function () {
+        clearTimeout(to);
+        ppngSending = false;
+        ppngRetryAt = Date.now() + 4000;
+      });
+    };
     var publishMqtt = function (obj) {
       var copy = obj;
       if (!copy._uid) {
@@ -2901,17 +2930,21 @@
       for (var i = 0; i < rawP.length; i++) pBytes[i] = rawP.charCodeAt(i) & 255;
       var tBytes = encStr(sendTopic);
       var pkt = buildMqtt(0x30, [tBytes, pBytes]);
-      if (preferredSlot && preferredSlot.open && copy.t !== "hello" && copy.t !== "offer") {
+      var isHighRate = (copy.t === "in" || copy.t === "tel");
+      if (isHighRate && preferredSlot && preferredSlot.open) {
         preferredSlot.send(pkt);
       } else {
         for (var si = 0; si < slots.length; si++) {
           if (slots[si].open) slots[si].send(pkt);
         }
       }
+      if (!dcOpen && (!anyMqttOpen() || !isHighRate)) {
+        sendPpng(copy);
+      }
     };
 
     var reportStatus = function () {
-      var m = dcOpen ? "p2p" : (anyMqttOpen() ? "mqtt" : (bc ? "local" : "offline"));
+      var m = dcOpen ? "p2p" : ((anyMqttOpen() || ppngOpen) ? "mqtt" : (bc ? "local" : "offline"));
       if (m !== linkMode) {
         linkMode = m;
         if (handlers.onStatus) handlers.onStatus(m);
@@ -3072,11 +3105,15 @@
       } catch (e) { bc = null; }
     }
 
-    var spawnBrokerSlot = function (url, slotIdx) {
+    var spawnBrokerSlot = function (bSpec, slotIdx) {
+      var url = typeof bSpec === "string" ? bSpec : bSpec.url;
+      var bUser = typeof bSpec === "object" && bSpec.user ? bSpec.user : "";
+      var bPass = typeof bSpec === "object" && bSpec.pass ? bSpec.pass : "";
       var slot = {
         url: url,
         ws: null,
         open: false,
+        openGuard: null,
         rxBuf: new Uint8Array(0),
         send: function (bytes) {
           if (slot.ws && slot.ws.readyState === 1) slot.ws.send(bytes);
@@ -3103,6 +3140,11 @@
           slot.rxBuf = slot.rxBuf.subarray(idx + rem);
           var pType = hdr >> 4;
           if (pType === 2) {
+            if (slot.openGuard) { clearTimeout(slot.openGuard); slot.openGuard = null; }
+            if (payload.length >= 2 && payload[1] !== 0) {
+              try { slot.ws.close(); } catch (e) {}
+              continue;
+            }
             slot.open = true;
             var subPkt = buildMqtt(0x82, [new Uint8Array([0, 1]), encStr(recvTopic), new Uint8Array([0])]);
             slot.send(subPkt);
@@ -3124,7 +3166,7 @@
               for (var bi = 0; bi < pBytes.length; bi++) bin += String.fromCharCode(pBytes[bi]);
               try {
                 var obj = JSON.parse(decodeURIComponent(escape(bin)));
-                if (!preferredSlot) preferredSlot = slot;
+                if (!preferredSlot || !preferredSlot.open) preferredSlot = slot;
                 handleIncoming(obj);
               } catch (e) {}
             }
@@ -3134,6 +3176,7 @@
       var dial = function () {
         if (closed) return;
         slot.open = false;
+        if (slot.openGuard) { clearTimeout(slot.openGuard); slot.openGuard = null; }
         slot.rxBuf = new Uint8Array(0);
         try {
           slot.ws = new WebSocket(url, ["mqtt"]);
@@ -3142,20 +3185,24 @@
           setTimeout(dial, 2400);
           return;
         }
-        var openGuard = setTimeout(function () {
+        slot.openGuard = setTimeout(function () {
+          slot.openGuard = null;
           if (!slot.open && !closed) {
             try { slot.ws.close(); } catch (e) {}
           }
-        }, 3200);
+        }, 8500);
         slot.ws.onopen = function () {
-          var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 20]);
-          slot.send(buildMqtt(0x10, [vh, encStr(clientId + "_" + slotIdx)]));
+          var flags = bUser ? 0xC2 : 0x02;
+          var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, flags, 0, 20]);
+          var parts = [vh, encStr(clientId + "_" + slotIdx)];
+          if (bUser) { parts.push(encStr(bUser)); parts.push(encStr(bPass)); }
+          slot.send(buildMqtt(0x10, parts));
         };
         slot.ws.onmessage = function (ev) {
           if (ev.data instanceof ArrayBuffer) parsePkts(new Uint8Array(ev.data));
         };
         slot.ws.onclose = function () {
-          clearTimeout(openGuard);
+          if (slot.openGuard) { clearTimeout(slot.openGuard); slot.openGuard = null; }
           slot.open = false;
           if (preferredSlot === slot) preferredSlot = null;
           reportStatus();
@@ -3166,6 +3213,36 @@
       dial();
     };
     for (var bsi = 0; bsi < brokers.length; bsi++) spawnBrokerSlot(brokers[bsi], bsi);
+
+    var pollPpng = function () {
+      if (closed || dcOpen || typeof fetch !== "function") return;
+      if (Date.now() < ppngRetryAt) {
+        setTimeout(pollPpng, 1500);
+        return;
+      }
+      ppngCtrl = typeof AbortController === "function" ? new AbortController() : null;
+      var to = setTimeout(function () { if (ppngCtrl) try { ppngCtrl.abort(); } catch (e) {} }, 8000);
+      fetch("https://ppng.io/" + (isHost ? "f1d3d_" + roomId + "_c2h" : "f1d3d_" + roomId + "_h2c"), {
+        signal: ppngCtrl ? ppngCtrl.signal : undefined
+      }).then(function (r) {
+        clearTimeout(to);
+        if (!r || !r.ok) throw new Error("ppng");
+        if (!ppngOpen) { ppngOpen = true; reportStatus(); }
+        return r.text();
+      }).then(function (txt) {
+        if (closed) return;
+        try {
+          var obj = JSON.parse(txt);
+          handleIncoming(obj);
+        } catch (e) {}
+        if (!closed && !dcOpen) setTimeout(pollPpng, 30);
+      }).catch(function () {
+        clearTimeout(to);
+        if (closed || dcOpen) return;
+        setTimeout(pollPpng, 1500);
+      });
+    };
+    setTimeout(pollPpng, 800);
 
     pingTmr = setInterval(function () {
       for (var pi = 0; pi < slots.length; pi++) {
@@ -3233,7 +3310,9 @@
         closed = true;
         clearInterval(pingTmr);
         if (rtcRetryTmr) clearInterval(rtcRetryTmr);
+        if (ppngCtrl) try { ppngCtrl.abort(); } catch (e) {}
         for (var ci = 0; ci < slots.length; ci++) {
+          if (slots[ci].openGuard) clearTimeout(slots[ci].openGuard);
           if (slots[ci].ws) try { slots[ci].ws.close(); } catch (e) {}
         }
         if (pc) try { pc.close(); } catch (e) {}
@@ -3526,6 +3605,9 @@
         } else if (m === "mqtt") {
           padStatusPill.textContent = connected ? ("🟡 MQTT Релей · " + room) : ("🟡 ПОИСК ТВ · " + room);
           padStatusPill.classList.toggle("live", connected);
+        } else if (m === "offline" && !connected) {
+          padStatusPill.textContent = "🔴 НЕТ СВЯЗИ · ПРОВЕРЬ СЕТЬ";
+          padStatusPill.classList.remove("live");
         }
       },
       onMessage: function (msg) {
