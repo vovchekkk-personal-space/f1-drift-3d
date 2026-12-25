@@ -2813,34 +2813,217 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
+  var BUILD_VER = "2p51";
+
+  function createNostrSigner() {
+    try {
+      if (typeof BigInt !== "function") return null;
+      var P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2Fn;
+      var N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+      var GX = 0x79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798n;
+      var GY = 0x483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8n;
+      var K256 = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      var sha256B = function (bytes) {
+        var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+        var l = bytes.length;
+        var padLen = ((l + 9 + 63) & ~63);
+        var p = new Uint8Array(padLen);
+        p.set(bytes, 0);
+        p[l] = 0x80;
+        var bitHi = Math.floor((l * 8) / 4294967296);
+        var bitLo = (l * 8) >>> 0;
+        p[padLen - 8] = (bitHi >>> 24) & 255; p[padLen - 7] = (bitHi >>> 16) & 255;
+        p[padLen - 6] = (bitHi >>> 8) & 255;  p[padLen - 5] = bitHi & 255;
+        p[padLen - 4] = (bitLo >>> 24) & 255; p[padLen - 3] = (bitLo >>> 16) & 255;
+        p[padLen - 2] = (bitLo >>> 8) & 255;  p[padLen - 1] = bitLo & 255;
+        var w = new Int32Array(64);
+        for (var off = 0; off < padLen; off += 64) {
+          for (var i = 0; i < 16; i++) {
+            w[i] = (p[off + i * 4] << 24) | (p[off + i * 4 + 1] << 16) | (p[off + i * 4 + 2] << 8) | p[off + i * 4 + 3];
+          }
+          for (var j = 16; j < 64; j++) {
+            var x0 = w[j - 15], x1 = w[j - 2];
+            var s0 = ((x0 >>> 7) | (x0 << 25)) ^ ((x0 >>> 18) | (x0 << 14)) ^ (x0 >>> 3);
+            var s1 = ((x1 >>> 17) | (x1 << 15)) ^ ((x1 >>> 19) | (x1 << 13)) ^ (x1 >>> 10);
+            w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+          }
+          var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+          for (var k = 0; k < 64; k++) {
+            var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+            var ch = (e & f) ^ ((~e) & g);
+            var t1 = (h + S1 + ch + K256[k] + w[k]) | 0;
+            var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+            var maj = (a & b) ^ (a & c) ^ (b & c);
+            var t2 = (S0 + maj) | 0;
+            h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+          }
+          H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+          H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+        }
+        var out = new Uint8Array(32);
+        for (var m = 0; m < 8; m++) {
+          out[m * 4] = (H[m] >>> 24) & 255; out[m * 4 + 1] = (H[m] >>> 16) & 255;
+          out[m * 4 + 2] = (H[m] >>> 8) & 255; out[m * 4 + 3] = H[m] & 255;
+        }
+        return out;
+      };
+      var modP = function (a) { var r = a % P; return r < 0n ? r + P : r; };
+      var modN = function (a) { var r = a % N; return r < 0n ? r + N : r; };
+      var powMod = function (a, e, m) {
+        var r = 1n, b = a % m;
+        if (b < 0n) b += m;
+        while (e > 0n) { if (e & 1n) r = (r * b) % m; b = (b * b) % m; e >>= 1n; }
+        return r;
+      };
+      var jDbl = function (pt) {
+        var X1 = pt[0], Y1 = pt[1], Z1 = pt[2];
+        if (Y1 === 0n || Z1 === 0n) return [0n, 1n, 0n];
+        var XX = (X1 * X1) % P, YY = (Y1 * Y1) % P, YYYY = (YY * YY) % P;
+        var S = modP(4n * X1 * YY), M = modP(3n * XX);
+        var X3 = modP(M * M - 2n * S);
+        var Y3 = modP(M * (S - X3) - 8n * YYYY);
+        return [X3, Y3, modP(2n * Y1 * Z1)];
+      };
+      var jAdd = function (p1, p2) {
+        if (p1[2] === 0n) return p2;
+        if (p2[2] === 0n) return p1;
+        var Z1Z1 = (p1[2] * p1[2]) % P, Z2Z2 = (p2[2] * p2[2]) % P;
+        var U1 = (p1[0] * Z2Z2) % P, U2 = (p2[0] * Z1Z1) % P;
+        var S1 = (p1[1] * p2[2] * Z2Z2) % P, S2 = (p2[1] * p1[2] * Z1Z1) % P;
+        var H = modP(U2 - U1), R = modP(S2 - S1);
+        if (H === 0n) return R === 0n ? jDbl(p1) : [0n, 1n, 0n];
+        var HH = (H * H) % P, HHH = (H * HH) % P, V = (U1 * HH) % P;
+        var X3 = modP(R * R - HHH - 2n * V);
+        return [X3, modP(R * (V - X3) - S1 * HHH), modP(H * p1[2] * p2[2])];
+      };
+      var toAffine = function (pt) {
+        if (pt[2] === 0n) return [0n, 0n];
+        var zInv = powMod(pt[2], P - 2n, P), z2 = (zInv * zInv) % P;
+        return [(pt[0] * z2) % P, (pt[1] * z2 * zInv) % P];
+      };
+      var mulG = function (k) {
+        var acc = [0n, 1n, 0n], cur = [GX, GY, 1n], kk = k;
+        while (kk > 0n) { if (kk & 1n) acc = jAdd(acc, cur); cur = jDbl(cur); kk >>= 1n; }
+        return toAffine(acc);
+      };
+      var utf8B = function (s) {
+        var raw = unescape(encodeURIComponent(s));
+        var b = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i) & 255;
+        return b;
+      };
+      var bToHex = function (b) {
+        var s = "";
+        for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16);
+        return s;
+      };
+      var nToB32 = function (n) {
+        var hx = n.toString(16);
+        while (hx.length < 64) hx = "0" + hx;
+        var out = new Uint8Array(32);
+        for (var i = 0; i < 32; i++) out[i] = parseInt(hx.slice(i * 2, i * 2 + 2), 16);
+        return out;
+      };
+      var bToN = function (b) { return BigInt("0x" + bToHex(b)); };
+      var thCache = {};
+      var tagged = function (tag, msg) {
+        var th = thCache[tag];
+        if (!th) { th = sha256B(utf8B(tag)); thCache[tag] = th; }
+        var buf = new Uint8Array(64 + msg.length);
+        buf.set(th, 0); buf.set(th, 32); buf.set(msg, 64);
+        return sha256B(buf);
+      };
+      var rand32 = function () {
+        var r = new Uint8Array(32);
+        if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(r);
+        else for (var i = 0; i < 32; i++) r[i] = Math.floor(Math.random() * 256);
+        return r;
+      };
+      var sk0 = modN(bToN(rand32()) % (N - 1n) + 1n);
+      var Ppt = mulG(sk0);
+      var d = (Ppt[1] % 2n === 0n) ? sk0 : (N - sk0);
+      var px = nToB32(Ppt[0]), pubHex = bToHex(px), db = nToB32(d);
+      return function (tagVal, payloadObj) {
+        var ca = Math.floor(Date.now() / 1000);
+        var tags = [["d", tagVal]];
+        var content = JSON.stringify(payloadObj);
+        var msg32 = sha256B(utf8B(JSON.stringify([0, pubHex, ca, 20000, tags, content])));
+        var hAux = tagged("BIP0340/aux", rand32());
+        var t = new Uint8Array(32);
+        for (var i = 0; i < 32; i++) t[i] = db[i] ^ hAux[i];
+        var nonceIn = new Uint8Array(96);
+        nonceIn.set(t, 0); nonceIn.set(px, 32); nonceIn.set(msg32, 64);
+        var k0 = modN(bToN(tagged("BIP0340/nonce", nonceIn)));
+        if (k0 === 0n) k0 = 1n;
+        var Rpt = mulG(k0);
+        var k = (Rpt[1] % 2n === 0n) ? k0 : (N - k0);
+        var rx = nToB32(Rpt[0]);
+        var chIn = new Uint8Array(96);
+        chIn.set(rx, 0); chIn.set(px, 32); chIn.set(msg32, 64);
+        var e = modN(bToN(tagged("BIP0340/challenge", chIn)));
+        var s = modN(k + e * d);
+        var sig = new Uint8Array(64);
+        sig.set(rx, 0); sig.set(nToB32(s), 32);
+        return { id: bToHex(msg32), pubkey: pubHex, created_at: ca, kind: 20000, tags: tags, content: content, sig: bToHex(sig) };
+      };
+    } catch (e) { return null; }
+  }
+
   function createPadTransport(roomId, isHost, handlers) {
     var topicC2H = "f1d3d_p2/" + roomId + "/c2h";
     var topicH2C = "f1d3d_p2/" + roomId + "/h2c";
     var sendTopic = isHost ? topicH2C : topicC2H;
     var recvTopic = isHost ? topicC2H : topicH2C;
     var brokers = [
-      { url: "wss://broker.hivemq.com:8884/mqtt", prio: 4 },
-      { url: "wss://broker.emqx.io:8084/mqtt", prio: 3 },
-      { url: "wss://broker.freemqtt.com:8084/mqtt", user: "freemqtt", pass: "public", prio: 2 }
+      { id: "hmq", url: "wss://broker.hivemq.com:8884/mqtt", prio: 6 },
+      { id: "emqx", url: "wss://broker.emqx.io:8084/mqtt", prio: 5 }
     ];
     var slots = [];
-    var spawnedIdx = {};
-    var preferredSlot = null;
-    var peerLockedSlot = null;
-    var ppngOpen = false;
-    var ppngSending = false;
-    var ppngCtrl = null;
-    var ppngRetryAt = 0;
+    var ittySlot = { id: "itty", prio: 7, ws: null, open: false, confirmed: false };
+    var nostrSlots = [
+      { id: "nos", url: "wss://nos.lol", prio: 4, ws: null, open: false, confirmed: false },
+      { id: "nmom", url: "wss://nostr.mom", prio: 3, ws: null, open: false, confirmed: false },
+      { id: "snrt", url: "wss://relay.snort.social", prio: 2, ws: null, open: false, confirmed: false }
+    ];
     var bc = null;
+    var pc = null;
+    var dcCtrl = null;
+    var dcFast = null;
+    var dcOpen = false;
+    var lastPongAt = 0;
+    var remoteReady = false;
+    var pendingIce = [];
+    var iceBatch = [];
+    var iceBatchTmr = null;
+    var rtcStartedAt = 0;
     var pingTmr = null;
-    var backupTmr = null;
+    var emqxTmr = null;
     var closed = false;
+    var peerSeen = false;
     var clientId = (isHost ? "tv_" : "mob_") + roomId + "_" + Math.floor(Math.random() * 99999);
     var linkMode = "init";
     var msgSeq = 0;
     var seenIds = [];
     var seenMap = {};
     var utfDec = (typeof TextDecoder === "function") ? new TextDecoder("utf-8") : null;
+    var signNostr = createNostrSigner();
+    var rtcCfg = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun.sipnet.ru:3478" },
+        { urls: "stun:stun.zadarma.com:3478" }
+      ],
+      iceCandidatePoolSize: 2
+    };
 
     var encStr = function (s) {
       var u = unescape(encodeURIComponent(s));
@@ -2880,72 +3063,32 @@
       }
       return false;
     };
-    var sendPpng = function (copy) {
-      if (closed || typeof fetch !== "function" || ppngSending || Date.now() < ppngRetryAt) return;
-      if (copy.t !== "hello" && copy.t !== "ack" && copy.t !== "in") return;
-      ppngSending = true;
-      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-      var to = setTimeout(function () { if (ctrl) try { ctrl.abort(); } catch (e) {} }, 4500);
-      fetch("https://ppng.io/" + (isHost ? "f1d3d_" + roomId + "_h2c" : "f1d3d_" + roomId + "_c2h"), {
-        method: "POST",
-        body: JSON.stringify(copy),
-        signal: ctrl ? ctrl.signal : undefined
-      }).then(function (r) {
-        clearTimeout(to);
-        ppngSending = false;
-        if (r && r.ok) {
-          if (!ppngOpen) { ppngOpen = true; reportStatus(); }
-        } else {
-          ppngRetryAt = Date.now() + 4000;
-        }
-      }).catch(function () {
-        clearTimeout(to);
-        ppngSending = false;
-        ppngRetryAt = Date.now() + 4000;
-      });
-    };
-    var bestOpenSlot = function () {
-      if (peerLockedSlot && peerLockedSlot.open) return peerLockedSlot;
-      var best = (preferredSlot && preferredSlot.open) ? preferredSlot : null;
-      for (var i = 0; i < slots.length; i++) {
-        var s = slots[i];
-        if (s.open && (!best || s.prio > best.prio)) best = s;
+    var anyNostrOpen = function () {
+      for (var i = 0; i < nostrSlots.length; i++) {
+        if (nostrSlots[i].open) return true;
       }
-      return best;
+      return false;
     };
-    var publishMqtt = function (obj) {
-      var copy = obj;
-      if (!copy._uid) {
-        copy = {};
-        for (var k in obj) copy[k] = obj[k];
-        copy._uid = clientId + "_" + (++msgSeq);
-      }
-      var rawP = unescape(encodeURIComponent(JSON.stringify(copy)));
-      var pBytes = new Uint8Array(rawP.length);
-      for (var i = 0; i < rawP.length; i++) pBytes[i] = rawP.charCodeAt(i) & 255;
-      var tBytes = encStr(sendTopic);
-      var pkt = buildMqtt(0x30, [tBytes, pBytes]);
-      var txSlot = bestOpenSlot();
-      if (txSlot) {
-        txSlot.send(pkt);
-        if (!peerLockedSlot) {
-          for (var si = 0; si < slots.length; si++) {
-            if (slots[si] !== txSlot && slots[si].open) slots[si].send(pkt);
-          }
-        }
-      } else {
-        sendPpng(copy);
-      }
+    var getRelaysLabel = function () {
+      var list = [];
+      if (dcOpen) list.push("wifi");
+      for (var i = 0; i < slots.length; i++) if (slots[i].open) list.push(slots[i].id);
+      if (ittySlot.open) list.push("itty");
+      for (var ni = 0; ni < nostrSlots.length; ni++) if (nostrSlots[ni].open) list.push(nostrSlots[ni].id);
+      if (!list.length && bc) list.push("loc");
+      return list.join(",");
     };
-
+    var anyFastWsOpen = function () {
+      return ittySlot.open || anyMqttOpen() || anyNostrOpen();
+    };
     var reportStatus = function () {
-      var m = (anyMqttOpen() || ppngOpen) ? "mqtt" : (bc ? "local" : "offline");
+      var m = dcOpen ? "p2p" : (anyFastWsOpen() ? "mqtt" : (bc ? "local" : "offline"));
+      if (handlers.onRelays) handlers.onRelays(getRelaysLabel());
       if (m !== linkMode) {
         linkMode = m;
         if (handlers.onStatus) handlers.onStatus(m);
       }
     };
-
     var markSeen = function (uid) {
       if (!uid) return false;
       if (seenMap[uid]) return true;
@@ -2957,12 +3100,253 @@
       }
       return false;
     };
+    var isCtrlMsg = function (msg) {
+      var t = msg.t;
+      return t === "hello" || t === "ack" || t === "offer" || t === "answer" || t === "ices" || t === "ice" || t === "bye";
+    };
+    var sendMqttPacket = function (sl, copy) {
+      var rawP = unescape(encodeURIComponent(JSON.stringify(copy)));
+      var pBytes = new Uint8Array(rawP.length);
+      for (var i = 0; i < rawP.length; i++) pBytes[i] = rawP.charCodeAt(i) & 255;
+      sl.send(buildMqtt(0x30, [encStr(sendTopic), pBytes]));
+    };
+    var sendIttyMsg = function (copy) {
+      if (ittySlot.open && ittySlot.ws && ittySlot.ws.readyState === 1) {
+        try { ittySlot.ws.send(JSON.stringify({ _f1d: copy, _src: clientId })); } catch (e) {}
+      }
+    };
+    var sendNostrMsg = function (sl, copy) {
+      if (!sl.open || !sl.ws || sl.ws.readyState !== 1 || !signNostr) return;
+      try {
+        var evt = signNostr(sendTopic, copy);
+        sl.ws.send(JSON.stringify(["EVENT", evt]));
+      } catch (e) {}
+    };
+    var pickBestRelay = function (confirmedOnly) {
+      var cands = [];
+      if (ittySlot.open && (!confirmedOnly || ittySlot.confirmed)) cands.push(ittySlot);
+      for (var i = 0; i < slots.length; i++) {
+        if (slots[i].open && (!confirmedOnly || slots[i].confirmed)) cands.push(slots[i]);
+      }
+      for (var ni = 0; ni < nostrSlots.length; ni++) {
+        if (nostrSlots[ni].open && (!confirmedOnly || nostrSlots[ni].confirmed)) cands.push(nostrSlots[ni]);
+      }
+      cands.sort(function (a, b) { return b.prio - a.prio; });
+      return cands.length ? cands[0] : null;
+    };
+    var publishRelays = function (obj) {
+      var copy = obj;
+      if (!copy._uid) {
+        copy = {};
+        for (var k in obj) copy[k] = obj[k];
+        copy._uid = clientId + "_" + (++msgSeq);
+      }
+      if (isCtrlMsg(copy)) {
+        for (var i = 0; i < slots.length; i++) if (slots[i].open) sendMqttPacket(slots[i], copy);
+        sendIttyMsg(copy);
+        if (!anyMqttOpen() || !peerSeen) {
+          for (var ni = 0; ni < nostrSlots.length; ni++) if (nostrSlots[ni].open) sendNostrMsg(nostrSlots[ni], copy);
+        }
+        return;
+      }
+      var bestConf = pickBestRelay(true);
+      if (bestConf) {
+        if (bestConf === ittySlot) sendIttyMsg(copy);
+        else if (bestConf.id === "hmq" || bestConf.id === "emqx") sendMqttPacket(bestConf, copy);
+        else sendNostrMsg(bestConf, copy);
+        return;
+      }
+      for (var mi = 0; mi < slots.length; mi++) if (slots[mi].open) sendMqttPacket(slots[mi], copy);
+      if (ittySlot.open) sendIttyMsg(copy);
+      if (!anyMqttOpen() && !ittySlot.open) {
+        for (var nj = 0; nj < nostrSlots.length; nj++) {
+          if (nostrSlots[nj].open) { sendNostrMsg(nostrSlots[nj], copy); break; }
+        }
+      }
+    };
+
+    var flushPendingIce = function () {
+      if (!pc || !remoteReady || !pendingIce.length) return;
+      var list = pendingIce.splice(0, pendingIce.length);
+      for (var i = 0; i < list.length; i++) {
+        pc.addIceCandidate(new RTCIceCandidate(list[i])).catch(function () {});
+      }
+    };
+    var queueIceSend = function (cand) {
+      iceBatch.push(cand);
+      if (!iceBatchTmr) {
+        iceBatchTmr = setTimeout(function () {
+          iceBatchTmr = null;
+          if (!iceBatch.length || closed) return;
+          var list = iceBatch.splice(0, iceBatch.length);
+          publishRelays({ t: "ices", l: list });
+        }, 120);
+      }
+    };
+    var markDcDown = function () {
+      if (dcOpen) {
+        dcOpen = false;
+        reportStatus();
+      }
+    };
+    var wireDataChannels = function (ch) {
+      ch.binaryType = "arraybuffer";
+      if (ch.label === "fast") {
+        dcFast = ch;
+        ch.onmessage = function (ev) {
+          lastPongAt = Date.now();
+          onDcPayload(ev.data);
+        };
+        return;
+      }
+      dcCtrl = ch;
+      ch.onopen = function () {
+        lastPongAt = Date.now();
+        dcOpen = true;
+        reportStatus();
+        try { ch.send(JSON.stringify({ t: "ping", ts: Date.now() })); } catch (e) {}
+      };
+      ch.onclose = function () { markDcDown(); };
+      ch.onerror = function () { markDcDown(); };
+      ch.onmessage = function (ev) {
+        lastPongAt = Date.now();
+        onDcPayload(ev.data);
+      };
+    };
+    var onDcPayload = function (data) {
+      if (data instanceof ArrayBuffer) {
+        var b = new Uint8Array(data);
+        if (b.length >= 6 && b[0] === 0x49) {
+          var s = b[1] | (b[2] << 8);
+          var mask = b[3] | (b[4] << 8);
+          var ed = PAD_EDGE_LIST[b[5]] || "";
+          handleIncoming({ t: "in", s: s, m: mask, ed: ed });
+        }
+        return;
+      }
+      if (typeof Blob !== "undefined" && data instanceof Blob) {
+        data.arrayBuffer().then(onDcPayload).catch(function () {});
+        return;
+      }
+      try { handleIncoming(JSON.parse(data)); } catch (e) {}
+    };
+    var startWebRtcHost = function () {
+      if (!isHost || typeof RTCPeerConnection !== "function" || closed) return;
+      try {
+        if (pc) try { pc.close(); } catch (e) {}
+        dcOpen = false;
+        dcCtrl = null;
+        dcFast = null;
+        remoteReady = false;
+        pendingIce = [];
+        iceBatch = [];
+        rtcStartedAt = Date.now();
+        pc = new RTCPeerConnection(rtcCfg);
+        wireDataChannels(pc.createDataChannel("ctrl", { ordered: true }));
+        wireDataChannels(pc.createDataChannel("fast", { ordered: false, maxRetransmits: 0 }));
+        pc.onicecandidate = function (ev) {
+          if (ev.candidate) queueIceSend(ev.candidate);
+        };
+        pc.oniceconnectionstatechange = function () {
+          if (pc && (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "closed")) {
+            markDcDown();
+          }
+        };
+        pc.createOffer().then(function (offer) {
+          return pc.setLocalDescription(offer).then(function () {
+            publishRelays({ t: "offer", sdp: offer });
+          });
+        }).catch(function () {});
+      } catch (e) {}
+    };
+    var handleWebRtcClient = function (msg) {
+      if (isHost || typeof RTCPeerConnection !== "function") return;
+      try {
+        if (msg.t === "offer") {
+          if (pc) try { pc.close(); } catch (e) {}
+          dcOpen = false;
+          dcCtrl = null;
+          dcFast = null;
+          remoteReady = false;
+          pendingIce = [];
+          iceBatch = [];
+          rtcStartedAt = Date.now();
+          pc = new RTCPeerConnection(rtcCfg);
+          pc.ondatachannel = function (ev) { wireDataChannels(ev.channel); };
+          pc.onicecandidate = function (ev) {
+            if (ev.candidate) queueIceSend(ev.candidate);
+          };
+          pc.oniceconnectionstatechange = function () {
+            if (pc && (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "closed")) {
+              markDcDown();
+              publishRelays({ t: "hello" });
+            }
+          };
+          pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function () {
+            remoteReady = true;
+            flushPendingIce();
+            return pc.createAnswer();
+          }).then(function (ans) {
+            return pc.setLocalDescription(ans).then(function () {
+              publishRelays({ t: "answer", sdp: ans });
+            });
+          }).catch(function () {});
+        } else if (msg.t === "ices" && msg.l) {
+          for (var ii = 0; ii < msg.l.length; ii++) {
+            if (pc && remoteReady) pc.addIceCandidate(new RTCIceCandidate(msg.l[ii])).catch(function () {});
+            else pendingIce.push(msg.l[ii]);
+          }
+        } else if (msg.t === "ice" && msg.cand) {
+          if (pc && remoteReady) pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {});
+          else pendingIce.push(msg.cand);
+        }
+      } catch (e) {}
+    };
 
     var handleIncoming = function (msg) {
       if (!msg || typeof msg !== "object") return;
+      if (msg.t === "ping") {
+        lastPongAt = Date.now();
+        if (dcCtrl && dcCtrl.readyState === "open") {
+          try { dcCtrl.send(JSON.stringify({ t: "pong", ts: msg.ts })); } catch (e) {}
+        }
+        return;
+      }
+      if (msg.t === "pong") {
+        lastPongAt = Date.now();
+        return;
+      }
       if (msg._uid && markSeen(msg._uid)) return;
+      peerSeen = true;
+      if (msg.t === "offer" || msg.t === "ice" || msg.t === "ices") {
+        if (!isHost) { handleWebRtcClient(msg); return; }
+        if (msg.t === "ices" && msg.l) {
+          for (var ii = 0; ii < msg.l.length; ii++) {
+            if (pc && remoteReady) pc.addIceCandidate(new RTCIceCandidate(msg.l[ii])).catch(function () {});
+            else pendingIce.push(msg.l[ii]);
+          }
+          return;
+        }
+        if (msg.t === "ice" && msg.cand) {
+          if (pc && remoteReady) pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function () {});
+          else pendingIce.push(msg.cand);
+          return;
+        }
+      }
+      if (msg.t === "answer" && isHost && pc) {
+        pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function () {
+          remoteReady = true;
+          flushPendingIce();
+        }).catch(function () {});
+        return;
+      }
       if (isHost && msg.t === "hello") {
-        publishMqtt({ t: "ack" });
+        var st = pc ? pc.iceConnectionState : "none";
+        var stalled = pc && (st === "new" || st === "checking") && (Date.now() - rtcStartedAt > 7000);
+        if (!dcOpen && (!pc || st === "failed" || st === "closed" || st === "disconnected" || stalled)) {
+          startWebRtcHost();
+        }
+        publishRelays({ t: "ack" });
         if (bc) try { bc.postMessage({ t: "ack" }); } catch (e) {}
       }
       if (handlers.onMessage) handlers.onMessage(msg);
@@ -2980,48 +3364,15 @@
       } catch (e) { bc = null; }
     }
 
-    var retireUnusedSlots = function (keepSlot) {
-      var kept = [];
-      for (var ri = 0; ri < slots.length; ri++) {
-        var sl = slots[ri];
-        if (sl !== keepSlot) {
-          sl.retired = true;
-          sl.open = false;
-          spawnedIdx[sl.idx] = false;
-          if (sl.openGuard) { clearTimeout(sl.openGuard); sl.openGuard = null; }
-          if (sl.ws) { try { sl.ws.close(); } catch (e) {} sl.ws = null; }
-        } else {
-          kept.push(sl);
-        }
-      }
-      slots = kept;
-    };
-
-    var ensureNextBroker = function () {
-      if (closed) return false;
-      for (var ni = 0; ni < brokers.length; ni++) {
-        if (!spawnedIdx[ni]) {
-          spawnBrokerSlot(brokers[ni], ni);
-          return true;
-        }
-      }
-      return false;
-    };
-
     var spawnBrokerSlot = function (bSpec, slotIdx) {
-      if (closed || spawnedIdx[slotIdx]) return;
-      spawnedIdx[slotIdx] = true;
-      var url = typeof bSpec === "string" ? bSpec : bSpec.url;
-      var bUser = typeof bSpec === "object" && bSpec.user ? bSpec.user : "";
-      var bPass = typeof bSpec === "object" && bSpec.pass ? bSpec.pass : "";
+      var url = bSpec.url;
       var slot = {
-        idx: slotIdx,
-        url: url,
-        prio: (typeof bSpec === "object" && bSpec.prio) ? bSpec.prio : 1,
+        id: bSpec.id,
+        prio: bSpec.prio,
         ws: null,
         open: false,
+        confirmed: false,
         subSent: false,
-        retired: false,
         openGuard: null,
         pingSentAt: 0,
         rxBuf: new Uint8Array(0),
@@ -3070,15 +3421,7 @@
             if (slot.openGuard) { clearTimeout(slot.openGuard); slot.openGuard = null; }
             slot.open = true;
             slot.pingSentAt = 0;
-            if (!preferredSlot || !preferredSlot.open || slot.prio > preferredSlot.prio) preferredSlot = slot;
-            if (!isHost) {
-              var helloPkt = { t: "hello", _uid: clientId + "_h_" + (++msgSeq) };
-              var tB = encStr(sendTopic);
-              var rP = unescape(encodeURIComponent(JSON.stringify(helloPkt)));
-              var pB = new Uint8Array(rP.length);
-              for (var hi = 0; hi < rP.length; hi++) pB[hi] = rP.charCodeAt(hi) & 255;
-              slot.send(buildMqtt(0x30, [tB, pB]));
-            }
+            if (!isHost) sendMqttPacket(slot, { t: "hello", _uid: clientId + "_h_" + (++msgSeq) });
             reportStatus();
           } else if (pType === 13) {
             slot.pingSentAt = 0;
@@ -3089,11 +3432,7 @@
             if (msgOff <= payload.length) {
               var obj = decodeJson(payload.subarray(msgOff));
               if (obj) {
-                if (!peerLockedSlot || !peerLockedSlot.open) {
-                  peerLockedSlot = slot;
-                  preferredSlot = slot;
-                  retireUnusedSlots(slot);
-                }
+                slot.confirmed = true;
                 handleIncoming(obj);
               }
             }
@@ -3101,7 +3440,7 @@
         }
       };
       var dial = function () {
-        if (closed || slot.retired) return;
+        if (closed) return;
         slot.open = false;
         slot.subSent = false;
         if (slot.openGuard) { clearTimeout(slot.openGuard); slot.openGuard = null; }
@@ -3110,106 +3449,143 @@
           slot.ws = new WebSocket(url, "mqtt");
           slot.ws.binaryType = "arraybuffer";
         } catch (e) {
-          if (!anyMqttOpen()) ensureNextBroker();
-          setTimeout(dial, 2400);
+          setTimeout(dial, 2200);
           return;
         }
         slot.openGuard = setTimeout(function () {
           slot.openGuard = null;
-          if (!slot.open && !closed && !slot.retired) {
-            ensureNextBroker();
-            try { slot.ws.close(); } catch (e) {}
-          }
+          if (!slot.open && !closed) try { slot.ws.close(); } catch (e) {}
         }, 4500);
         slot.ws.onopen = function () {
-          var flags = bUser ? 0xC2 : 0x02;
-          var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, flags, 0, 10]);
-          var parts = [vh, encStr(clientId + "_" + slotIdx)];
-          if (bUser) { parts.push(encStr(bUser)); parts.push(encStr(bPass)); }
-          slot.send(buildMqtt(0x10, parts));
+          var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 0x02, 0, 10]);
+          slot.send(buildMqtt(0x10, [vh, encStr(clientId + "_" + slotIdx)]));
         };
         slot.ws.onmessage = function (ev) {
           if (ev.data instanceof ArrayBuffer) parsePkts(new Uint8Array(ev.data));
         };
         slot.ws.onclose = function () {
           if (slot.openGuard) { clearTimeout(slot.openGuard); slot.openGuard = null; }
-          var wasLocked = (peerLockedSlot === slot);
           slot.open = false;
-          if (preferredSlot === slot) preferredSlot = null;
-          if (wasLocked) peerLockedSlot = null;
+          slot.confirmed = false;
           reportStatus();
-          if (!closed && !slot.retired) {
-            if (!anyMqttOpen()) ensureNextBroker();
-            setTimeout(dial, wasLocked ? 800 : 2000);
-          }
+          if (!closed) setTimeout(dial, 1400);
         };
-        slot.ws.onerror = function () {
-          if (!slot.open && !closed && !slot.retired) ensureNextBroker();
-        };
+        slot.ws.onerror = function () {};
       };
       dial();
     };
     spawnBrokerSlot(brokers[0], 0);
-    backupTmr = setInterval(function () {
-      if (closed || peerLockedSlot) return;
-      ensureNextBroker();
-    }, 2600);
+    emqxTmr = setTimeout(function () {
+      if (!closed) spawnBrokerSlot(brokers[1], 1);
+    }, 800);
 
-    var pollPpng = function () {
-      if (closed || typeof fetch !== "function") return;
-      if (anyMqttOpen() || Date.now() < ppngRetryAt) {
-        setTimeout(pollPpng, 1600);
-        return;
-      }
-      ppngCtrl = typeof AbortController === "function" ? new AbortController() : null;
-      var to = setTimeout(function () { if (ppngCtrl) try { ppngCtrl.abort(); } catch (e) {} }, 8000);
-      fetch("https://ppng.io/" + (isHost ? "f1d3d_" + roomId + "_c2h" : "f1d3d_" + roomId + "_h2c"), {
-        signal: ppngCtrl ? ppngCtrl.signal : undefined
-      }).then(function (r) {
-        clearTimeout(to);
-        if (!r || !r.ok) throw new Error("ppng");
-        if (!ppngOpen) { ppngOpen = true; reportStatus(); }
-        return r.text();
-      }).then(function (txt) {
-        if (closed) return;
+    var dialItty = function () {
+      if (closed) return;
+      ittySlot.open = false;
+      try { ittySlot.ws = new WebSocket("wss://itty.ws/c/f1d3d_" + roomId); }
+      catch (e) { setTimeout(dialItty, 2800); return; }
+      ittySlot.ws.onopen = function () {
+        ittySlot.open = true;
+        if (!isHost) sendIttyMsg({ t: "hello", _uid: clientId + "_ih_" + (++msgSeq) });
+        reportStatus();
+      };
+      ittySlot.ws.onmessage = function (ev) {
         try {
-          var obj = JSON.parse(txt);
-          handleIncoming(obj);
+          var j = JSON.parse(ev.data);
+          var m = (j && j.message && j.message._f1d) ? j.message : (j && j._f1d ? j : null);
+          if (m && m._f1d && m._src !== clientId) {
+            ittySlot.confirmed = true;
+            handleIncoming(m._f1d);
+          }
         } catch (e) {}
-        if (!closed) setTimeout(pollPpng, anyMqttOpen() ? 1600 : 30);
-      }).catch(function () {
-        clearTimeout(to);
-        if (closed) return;
-        setTimeout(pollPpng, 1600);
-      });
+      };
+      ittySlot.ws.onclose = function () {
+        ittySlot.open = false;
+        ittySlot.confirmed = false;
+        reportStatus();
+        if (!closed) setTimeout(dialItty, 2500);
+      };
+      ittySlot.ws.onerror = function () {};
     };
-    setTimeout(pollPpng, 1200);
+    dialItty();
+
+    var spawnNostrSlot = function (ns) {
+      if (!signNostr) return;
+      var dialN = function () {
+        if (closed) return;
+        ns.open = false;
+        try { ns.ws = new WebSocket(ns.url); }
+        catch (e) { setTimeout(dialN, 3200); return; }
+        ns.ws.onopen = function () {
+          try {
+            ns.ws.send(JSON.stringify(["REQ", "s1", { kinds: [20000], "#d": [recvTopic] }]));
+            ns.open = true;
+            if (!isHost && !peerSeen) sendNostrMsg(ns, { t: "hello", _uid: clientId + "_rh_" + (++msgSeq) });
+            reportStatus();
+          } catch (e) {}
+        };
+        ns.ws.onmessage = function (ev) {
+          try {
+            var arr = JSON.parse(ev.data);
+            if (arr && arr[0] === "EVENT" && arr[2] && arr[2].content) {
+              ns.confirmed = true;
+              handleIncoming(JSON.parse(arr[2].content));
+            }
+          } catch (e) {}
+        };
+        ns.ws.onclose = function () {
+          ns.open = false;
+          ns.confirmed = false;
+          reportStatus();
+          if (!closed) setTimeout(dialN, 2800);
+        };
+        ns.ws.onerror = function () {};
+      };
+      dialN();
+    };
+    for (var nsi = 0; nsi < nostrSlots.length; nsi++) spawnNostrSlot(nostrSlots[nsi]);
 
     pingTmr = setInterval(function () {
       var nowT = Date.now();
       for (var pi = 0; pi < slots.length; pi++) {
         var sl = slots[pi];
-        if (!sl.open || sl.retired) continue;
+        if (!sl.open) continue;
         if (sl.pingSentAt && (nowT - sl.pingSentAt > 6500)) {
           sl.open = false;
-          if (preferredSlot === sl) preferredSlot = null;
-          if (peerLockedSlot === sl) peerLockedSlot = null;
           try { sl.ws.close(); } catch (e) {}
           continue;
         }
         if (!sl.pingSentAt) sl.pingSentAt = nowT;
         sl.send(new Uint8Array([0xC0, 0x00]));
       }
+      if (dcOpen) {
+        if (nowT - lastPongAt > 3200) {
+          markDcDown();
+          if (pc) try { pc.close(); } catch (e) {}
+          pc = null;
+        } else if (dcCtrl && dcCtrl.readyState === "open") {
+          try { dcCtrl.send(JSON.stringify({ t: "ping", ts: nowT })); } catch (e) { markDcDown(); }
+        }
+      }
       if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
-    }, 5000);
+    }, 1500);
     if (!isHost && bc) try { bc.postMessage({ _src: clientId, t: "hello" }); } catch (e) {}
 
     return {
-      isP2P: function () { return !!bc || anyMqttOpen() || ppngOpen; },
-      isDirectRtc: function () { return false; },
-      getTier: function () { var s = bestOpenSlot(); return s ? s.prio : 0; },
+      isP2P: function () { return dcOpen || !!bc || anyFastWsOpen(); },
+      isDirectRtc: function () { return dcOpen; },
+      getTier: function () {
+        if (dcOpen) return 10;
+        var br = pickBestRelay(false);
+        return br ? br.prio : 0;
+      },
+      getRelaysLabel: getRelaysLabel,
       send: function (obj) {
-        publishMqtt(obj);
+        if (dcOpen && dcCtrl && dcCtrl.readyState === "open" && (dcCtrl.bufferedAmount || 0) < 8192) {
+          try { dcCtrl.send(JSON.stringify(obj)); } catch (e) { markDcDown(); publishRelays(obj); }
+        } else {
+          publishRelays(obj);
+        }
         if (bc) {
           try {
             var copy = {};
@@ -3220,9 +3596,29 @@
         }
       },
       sendInput: function (seqVal, maskVal, edgeKey) {
-        var mqttObj = { t: "in", s: seqVal, m: maskVal };
-        if (edgeKey) mqttObj.ed = edgeKey;
-        publishMqtt(mqttObj);
+        var edIdx = edgeKey ? PAD_EDGE_LIST.indexOf(edgeKey) : 0;
+        if (edIdx < 0) edIdx = 0;
+        var useCtrl = !!edgeKey || !dcFast || dcFast.readyState !== "open";
+        var ch = useCtrl ? dcCtrl : dcFast;
+        if (dcOpen && ch && ch.readyState === "open" && (ch.bufferedAmount || 0) < 4096) {
+          try {
+            var pkt = new Uint8Array(6);
+            pkt[0] = 0x49;
+            pkt[1] = seqVal & 255;
+            pkt[2] = (seqVal >> 8) & 255;
+            pkt[3] = maskVal & 255;
+            pkt[4] = (maskVal >> 8) & 255;
+            pkt[5] = edIdx;
+            ch.send(pkt);
+          } catch (e) {
+            markDcDown();
+            publishRelays({ t: "in", s: seqVal, m: maskVal, ed: edgeKey || "" });
+          }
+        } else {
+          var mObj = { t: "in", s: seqVal, m: maskVal };
+          if (edgeKey) mObj.ed = edgeKey;
+          publishRelays(mObj);
+        }
         if (bc) {
           try {
             bc.postMessage({ _src: clientId, t: "in", s: seqVal, m: maskVal, ed: edgeKey || "" });
@@ -3232,13 +3628,17 @@
       close: function () {
         closed = true;
         clearInterval(pingTmr);
-        if (backupTmr) clearInterval(backupTmr);
-        if (ppngCtrl) try { ppngCtrl.abort(); } catch (e) {}
+        if (emqxTmr) clearTimeout(emqxTmr);
+        if (iceBatchTmr) clearTimeout(iceBatchTmr);
         for (var ci = 0; ci < slots.length; ci++) {
-          slots[ci].retired = true;
           if (slots[ci].openGuard) clearTimeout(slots[ci].openGuard);
           if (slots[ci].ws) try { slots[ci].ws.close(); } catch (e) {}
         }
+        if (ittySlot.ws) try { ittySlot.ws.close(); } catch (e) {}
+        for (var ni = 0; ni < nostrSlots.length; ni++) {
+          if (nostrSlots[ni].ws) try { nostrSlots[ni].ws.close(); } catch (e) {}
+        }
+        if (pc) try { pc.close(); } catch (e) {}
         if (bc) try { bc.close(); } catch (e) {}
       }
     };
@@ -3520,11 +3920,18 @@
       if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
     });
 
+    var relayText = "";
     transport = createPadTransport(room, false, {
+      onRelays: function (lbl) {
+        relayText = lbl || "";
+        if (!connected && padTelPill) {
+          padTelPill.textContent = relayText ? ("v" + BUILD_VER + " · " + relayText) : ("v" + BUILD_VER + " · ПОИСК");
+        }
+      },
       onStatus: function (m) {
         if (kicked) return;
         if (m === "p2p" || m === "local") {
-          padStatusPill.textContent = "🟢 ПОДКЛЮЧЕНО · " + room;
+          padStatusPill.textContent = (m === "p2p" ? "🟢 P2P Wi-Fi · " : "🟢 ПОДКЛЮЧЕНО · ") + room;
           padStatusPill.classList.add("live");
         } else if (m === "mqtt") {
           padStatusPill.textContent = connected ? ("🟢 ПОДКЛЮЧЕНО · " + room) : ("🟡 ПОИСК ТВ · " + room);
@@ -3547,10 +3954,12 @@
         if (msg.t === "ack" || msg.t === "tel") {
           connected = true;
           padStatusPill.classList.add("live");
-          padStatusPill.textContent = "🟢 ПОДКЛЮЧЕНО · " + room;
+          padStatusPill.textContent = (transport && transport.isDirectRtc && transport.isDirectRtc())
+            ? ("🟢 P2P Wi-Fi · " + room)
+            : ("🟢 ПОДКЛЮЧЕНО · " + room);
         }
         if (msg.t === "tel") {
-          padTelPill.textContent = "ПУЛЬТ ИГРОКА 2 · ПОДКЛЮЧЁН";
+          padTelPill.textContent = "ПУЛЬТ ИГРОКА 2 · ПОДКЛЮЧЁН" + (relayText ? (" (" + relayText + ")") : "");
         }
       }
     });
@@ -8500,9 +8909,9 @@
     if (!padRoomId) padRoomId = genPadRoomId();
     var loc = window.location;
     if (loc && (loc.protocol === "http:" || loc.protocol === "https:")) {
-      return loc.origin + loc.pathname + "?pad=" + encodeURIComponent(padRoomId);
+      return loc.origin + loc.pathname + "?pad=" + encodeURIComponent(padRoomId) + "&v=" + BUILD_VER;
     }
-    return "https://vovchekkk-personal-space.github.io/f1-drift-3d/?pad=" + encodeURIComponent(padRoomId);
+    return "https://vovchekkk-personal-space.github.io/f1-drift-3d/?pad=" + encodeURIComponent(padRoomId) + "&v=" + BUILD_VER;
   }
 
   function syncPaneStageSize() {
@@ -8584,9 +8993,10 @@
     if (qrCanvas) renderQrCanvas(qrCanvas, url);
     if (qrConnStatus) {
       qrConnStatus.classList.toggle("connected", padConnected);
+      var rLbl = (padTransport && padTransport.getRelaysLabel) ? padTransport.getRelaysLabel() : "";
       qrConnStatus.textContent = padConnected
-        ? ("📱 ТЕЛЕФОН ИГРОКА 2 ПОДКЛЮЧЁН ✓ (" + (padLinkKind === "local" ? "ЛОКАЛЬНО" : "СЕТЬ") + ")")
-        : "ОЖИДАНИЕ СКАНИРОВАНИЯ QR ТЕЛЕФОНОМ...";
+        ? ("📱 ТЕЛЕФОН ИГРОКА 2 ПОДКЛЮЧЁН ✓ (" + (padLinkKind === "p2p" ? "Wi-Fi P2P" : (padLinkKind === "local" ? "ЛОКАЛЬНО" : "СЕТЬ")) + ")")
+        : ("ОЖИДАНИЕ QR · v" + BUILD_VER + (rLbl ? (" (" + rLbl + ")") : ""));
     }
     if (qrBtnBack) qrBtnBack.classList.add("focused");
   }
@@ -8715,6 +9125,9 @@
     if (!padRoomId) padRoomId = genPadRoomId();
     if (padTransport) return;
     padTransport = createPadTransport(padRoomId, true, {
+      onRelays: function () {
+        if (uiScreen === "qr") renderQrUI();
+      },
       onStatus: function (kind) {
         padLinkKind = kind;
         if (uiScreen === "qr") renderQrUI();
