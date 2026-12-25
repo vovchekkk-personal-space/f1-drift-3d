@@ -2341,7 +2341,7 @@
 
   <div class="spectate-banner" id="spectateBanner">
     <span id="spectateInfo">ФИНИШ! НАБЛЮДЕНИЕ ЗА СОПЕРНИКАМИ</span>
-    <span style="color:#94a3b8">◀ ▶ Переключить болид · 3/0 Назад · OK Пропустить</span>
+    <span style="color:#94a3b8">◀ ▶ Переключить болид · 3 Назад · 4 Сверху · 0 Пропустить</span>
   </div>
 
   <div class="screen main-screen active" id="mainScreen">
@@ -2499,13 +2499,13 @@
           <button class="pad-btn" data-pk="n1" type="button">1<small>Турбо</small></button>
           <button class="pad-btn" data-pk="n2" type="button">2<small>ERS</small></button>
           <button class="pad-btn" data-pk="n3" type="button">3<small>Назад 👁</small></button>
-          <button class="pad-btn" data-pk="n4" type="button">4</button>
+          <button class="pad-btn" data-pk="n4" type="button">4<small>Сверху 🚁</small></button>
           <button class="pad-btn" data-pk="n5" type="button">5<small>Гудок</small></button>
           <button class="pad-btn" data-pk="n6" type="button">6</button>
           <button class="pad-btn" data-pk="n7" type="button">7<small>UI</small></button>
           <button class="pad-btn" data-pk="n8" type="button">8</button>
           <button class="pad-btn" data-pk="n9" type="button">9<small>Звук</small></button>
-          <button class="pad-btn pad-zero-row" data-pk="n0" type="button">0<small>Обзор назад 👁</small></button>
+          <button class="pad-btn pad-zero-row" data-pk="n0" type="button">0<small>Пропустить</small></button>
         </div>
       </div>
     </div>
@@ -8623,7 +8623,12 @@
         }
         return;
       }
-      if (edgeKey === "n4" || edgeKey === "n5" || edgeKey === "n6") {
+      if (edgeKey === "n4") {
+        keys2.topView = !keys2.topView;
+        ensureAudio();
+        playTone(keys2.topView ? 740 : 520, 0.06, "triangle", 0.05, keys2.topView ? 920 : 420, "ui");
+        if (player2Car) showCarAlert(player2Car, keys2.topView ? "ВИД СВЕРХУ · ВЕРТОЛЁТ" : "ОБЫЧНАЯ КАМЕРА", "#38bdf8");
+      } else if (edgeKey === "n5" || edgeKey === "n6") {
         ensureAudio();
         playTone(620, 0.08, "square", 0.05, 760, "ui");
         showCarAlert(player2Car, "БИП-БИП! P2", "#38bdf8");
@@ -8633,8 +8638,9 @@
         ensureAudio();
         toggleMusic();
       }
-      if (state === "racing" && player2Car && player2Car.finished && (edgeKey === "ok" || edgeKey === "n1")) {
-        if (playerCar && playerCar.finished) finishRace(sortCarsInPlace(), playerCar.lastRank || 1);
+      if ((state === "spectate" || (state === "racing" && player2Car && player2Car.finished && playerCar && playerCar.finished)) && edgeKey === "n0") {
+        keys2.lookBack = false;
+        finishRace(sortCarsInPlace(), playerCar ? (playerCar.lastRank || 1) : 1);
       }
     } else if (uiScreen === "pause" && edgeKey === "bk") {
       showScreen("race");
@@ -8678,7 +8684,7 @@
     keys2.right = !!padRawState.r;
     keys2.drift = !!(padRawState.ok || (nm & 2));
     keys2.ers = !!(nm & 4);
-    keys2.lookBack = !!(nm & (1 | 8));
+    keys2.lookBack = !!(nm & 8);
 
     var edge = "";
     if (padRawState.u && !padPrevState.u) edge = "u";
@@ -9085,6 +9091,10 @@
       }
       keys.lookBack = false;
       keys2.lookBack = false;
+      if (scr === "main" || scr === "garage" || scr === "podium") {
+        keys.topView = false;
+        keys2.topView = false;
+      }
       clearBubbles();
     }
     if (scr !== "settings") closeResetPin(true);
@@ -9116,7 +9126,7 @@
     var showHud = keepRaceHud && state !== "intro";
     syncRaceHudVisibility(showHud);
     hintBar.innerHTML = inRace
-      ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Назад</span><span><b>OK / 1</b> ТУРБО</span><span><b>3 / 0 / C</b> Обзор назад (удерж.)</span><span><b>Пит #' + (getPlayerPitSlot() + 1) + '</b> Справа</span><span><b>7</b> UI · <b>Назад</b> Пауза</span>'
+      ? '<span><b>◀ ▶</b> Руль / Обзор</span><span><b>▲</b> Газ (вперёд)</span><span><b>▼</b> Тормоз / Назад</span><span><b>OK / 1</b> ТУРБО</span><span><b>3 / C</b> Назад</span><span><b>4</b> Сверху</span><span><b>Пит #' + (getPlayerPitSlot() + 1) + '</b> Справа</span><span><b>7</b> UI · <b>Назад</b> Пауза</span>'
       : '<span><b>◀ ▶</b> Выбор мира / Команды</span><span><b>▲ ▼</b> Разделы</span><span><b>OK</b> Подтвердить</span><span><b>8</b> 2 Игрока QR</span><span><b>7</b> UI · <b>9</b> Звук</span>';
   }
 
@@ -10261,8 +10271,9 @@
     playerCar = createCar(twoP ? "ИГРОК 1" : "ТЫ", true, career.livery, pGrid, career.tire, pPitSlot, career.upgrades, career.carModel || 0, false);
     playerCar.parked = false;
     player2Car = null;
+    keys.topView = false;
     keys2.left = false; keys2.right = false; keys2.up = false; keys2.down = false;
-    keys2.drift = false; keys2.ers = false; keys2.lookBack = false;
+    keys2.drift = false; keys2.ers = false; keys2.lookBack = false; keys2.topView = false;
     var botCount = twoP ? 8 : 9;
     if (twoP) {
       var p2Model = isCarOwned(career.p2CarModel) ? career.p2CarModel : 0;
@@ -12524,6 +12535,16 @@
           _tgtArr[0] = camCar.x + Math.sin(camAngle) * 12.0;
           _tgtArr[1] = camCar.y + 0.85;
           _tgtArr[2] = camCar.z + Math.cos(camAngle) * 12.0;
+        } else if (camCtrl && camCtrl.topView) {
+          var topH = [36.0, 29.0, 41.0][career.camMode] + (aspect < 1.1 ? 6.0 : 0);
+          if (gMode === "water_submerged") topH = Math.min(topH, 36.5);
+          fovUse = (aspect < 1.1 ? 70 : 64) + (camCar.ersActive ? 6 : 0);
+          _eyeArr[0] = camCar.x + Math.sin(camAngle) * 4.5 + shX * 0.35;
+          _eyeArr[1] = camCar.y + topH + shY * 0.35;
+          _eyeArr[2] = camCar.z + Math.cos(camAngle) * 4.5;
+          _tgtArr[0] = camCar.x - Math.sin(camAngle) * 7.5;
+          _tgtArr[1] = camCar.y + 0.5;
+          _tgtArr[2] = camCar.z - Math.cos(camAngle) * 7.5;
         } else {
           _eyeArr[0] = camCar.x + Math.sin(camAngle) * distCam + shX;
           _eyeArr[1] = camCar.y + htCam + shY;
@@ -13092,10 +13113,15 @@
       } else if (key === "ArrowRight" || code === 39 || key === "d" || key === "D") {
         e.preventDefault();
         stepSpectate(1);
-      } else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49) {
+      } else if (key === "0" || code === 48 || code === 96) {
         e.preventDefault();
+        keys.lookBack = false;
         finishRace(sortCarsInPlace(), playerCar ? (playerCar.lastRank || 1) : 1);
-      } else if (key === "3" || code === 51 || code === 99 || key === "0" || code === 48 || code === 96 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") {
+      } else if ((key === "4" || code === 52 || code === 100) && !e.repeat) {
+        e.preventDefault();
+        keys.topView = !keys.topView;
+        if (playerCar) showCarAlert(playerCar, keys.topView ? "ВИД СВЕРХУ · ВЕРТОЛЁТ" : "ОБЫЧНАЯ КАМЕРА", "#38bdf8");
+      } else if (key === "3" || code === 51 || code === 99 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") {
         e.preventDefault(); keys.lookBack = true;
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
         e.preventDefault();
@@ -13116,7 +13142,12 @@
     else if (key === "o" || key === "O") { keys2.lookBack = true; }
     else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49 || code === 97) { e.preventDefault(); keys.drift = true; }
     else if (key === "Shift" || code === 16 || key === "2" || code === 50) { e.preventDefault(); keys.ers = true; }
-    else if (key === "3" || code === 51 || code === 99 || key === "0" || code === 48 || code === 96 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") { e.preventDefault(); keys.lookBack = true; }
+    else if (key === "3" || code === 51 || code === 99 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") { e.preventDefault(); keys.lookBack = true; }
+    else if ((key === "4" || code === 52 || code === 100) && !e.repeat) {
+      e.preventDefault();
+      keys.topView = !keys.topView;
+      if (playerCar) showCarAlert(playerCar, keys.topView ? "ВИД СВЕРХУ · ВЕРТОЛЁТ" : "ОБЫЧНАЯ КАМЕРА", "#38bdf8");
+    }
     else if (key === "9" || code === 57 || code === 105 || key === "m" || key === "M") { e.preventDefault(); toggleMusic(); }
     else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009 || code === 19) {
       e.preventDefault();
@@ -13142,7 +13173,7 @@
     else if (key === "o" || key === "O") keys2.lookBack = false;
     else if (key === "Enter" || key === " " || code === 13 || code === 32 || key === "1" || code === 49 || code === 97) keys.drift = false;
     else if (key === "Shift" || code === 16 || key === "2" || code === 50) keys.ers = false;
-    else if (key === "3" || code === 51 || code === 99 || key === "0" || code === 48 || code === 96 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") keys.lookBack = false;
+    else if (key === "3" || code === 51 || code === 99 || key === "c" || key === "C" || key === "b" || key === "B" || key === "r" || key === "R") keys.lookBack = false;
   });
 
   window.addEventListener("blur", function () {
