@@ -2779,7 +2779,7 @@
 
   var PAD_EDGE_LIST = ["", "u", "d", "l", "r", "ok", "bk", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"];
 
-  var BUILD_VER = "2p60";
+  var BUILD_VER = "2p61";
 
   function createNostrSigner() {
     try {
@@ -6780,7 +6780,7 @@
         for (var b = 0; b <= maxBays; b++) {
           var sg = (alignedStart + b * stepS) % m;
           if (!isStandSegClear(sg, sideCand)) {
-            if (run.length >= 6) break;
+            if (run.length >= 5) break;
             run = [];
           } else {
             run.push(sg);
@@ -6790,9 +6790,9 @@
           bestBays = run;
           chosenSide = sideCand;
         }
-        if (bestBays.length >= Math.min(12, maxBays)) break;
+        if (bestBays.length >= Math.min(8, maxBays)) break;
       }
-      if (bestBays.length < 6 || chosenSide === 0) return null;
+      if (bestBays.length < 5 || chosenSide === 0) return null;
 
       var frontLat = 25.8;
       var rowD = 1.60;
@@ -6843,7 +6843,7 @@
         if (fdx * bdx + fdz * bdz <= (fdx * fdx + fdz * fdz) * 0.12) break;
         validEnd++;
       }
-      if (validEnd < 6) return null;
+      if (validEnd < 5) return null;
       sPts.length = validEnd;
 
       var sBit = chosenSide > 0 ? 2 : 1;
@@ -6960,11 +6960,11 @@
     };
 
     var standBlueprints = [
-      { idx: (FINISH_IDX - 58 + m) % m, bays: 28, side: -1, rows: 7, vip: true, col: [0.92, 0.14, 0.18] },
-      { idx: Math.round(m * 0.16), bays: 30, side: -1, rows: 6, vip: true, col: [0.14, 0.65, 0.96] },
-      { idx: Math.round(m * 0.38), bays: 26, side: 1, rows: 6, vip: false, col: [0.96, 0.72, 0.12] },
-      { idx: Math.round(m * 0.60), bays: 28, side: -1, rows: 6, vip: true, col: [0.16, 0.82, 0.48] },
-      { idx: Math.round(m * 0.80), bays: 24, side: 1, rows: 6, vip: false, col: [0.76, 0.32, 0.96] }
+      { idx: (FINISH_IDX - 30 + m) % m, bays: 14, side: -1, rows: 7, vip: true, col: [0.92, 0.14, 0.18] },
+      { idx: Math.round(m * 0.22), bays: 12, side: -1, rows: 6, vip: true, col: [0.14, 0.65, 0.96] },
+      { idx: Math.round(m * 0.44), bays: 11, side: 1, rows: 6, vip: false, col: [0.96, 0.72, 0.12] },
+      { idx: Math.round(m * 0.66), bays: 11, side: -1, rows: 6, vip: false, col: [0.16, 0.82, 0.48] },
+      { idx: Math.round(m * 0.84), bays: 10, side: 1, rows: 6, vip: false, col: [0.76, 0.32, 0.96] }
     ];
     for (var sti = 0; sti < standBlueprints.length; sti++) {
       var sb = standBlueprints[sti];
