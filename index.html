@@ -4171,6 +4171,7 @@
       gasMode: 0,
       gasModeV3: true,
       gfxQuality: 2,
+      crowdDensity: 2,
       aiDifficulty: 1,
       camMode: 0,
       soundVol: 2,
@@ -5116,7 +5117,7 @@
   var worldAnimList = [], ambientParticles = [], MAX_AMBIENT = 135, lightningFlash = 0;
   var worldOverlay = document.getElementById("worldOverlay");
   var teamCrewLeft = [], teamCrewRight = [], teamCrewBoth = [], teamCrewAllIdleMesh = null;
-  var _curbCacheA = null, _curbCacheB = null, _standColGroups = [];
+  var _curbCacheA = null, _curbCacheB = null, _standColGroups = [], _crowdSeats = [];
   var _audioMixAccum = 0, _dynResScale = 1.0, _fpsAccum = 0, _fpsFrames = 0;
 
   var _mBuf = new Float32Array(16);
@@ -6490,6 +6491,27 @@
     pushShapeTo(cubeMesh, p, n, u, idx, c, cx, cy, cz, 0, ry, 0, sx, sy, sz, col);
   }
 
+  function rebuildCrowdMeshes() {
+    disposeMesh(crowdMeshA); crowdMeshA = null;
+    disposeMesh(crowdMeshB); crowdMeshB = null;
+    var dLv = (typeof career.crowdDensity === "number" && career.crowdDensity >= 0 && career.crowdDensity <= 3) ? (career.crowdDensity | 0) : 2;
+    if (dLv === 0 || !_crowdSeats.length) return;
+    var crAP = [], crAN = [], crAI = [], crAC = [];
+    var crBP = [], crBN = [], crBI = [], crBC = [];
+    var headCol = [0.96, 0.82, 0.68];
+    for (var i = 0; i < _crowdSeats.length; i++) {
+      var s = _crowdSeats[i];
+      var take = dLv === 3 || (dLv === 2 ? ((s.bi + s.trI) % 2 === 0) : (((s.bi + s.trI) % 2 === 0) && (((s.bi >> 1) + s.trI) % 2 === 0)));
+      if (!take) continue;
+      var evenF = dLv === 3 ? ((s.bi + s.trI) % 2 === 0) : (dLv === 2 ? (((s.bi + s.trI) >> 1) % 2 === 0) : (((s.bi + s.trI) >> 2) % 2 === 0));
+      var cp = evenF ? crAP : crBP, cn = evenF ? crAN : crBN, ciF = evenF ? crAI : crBI, cc = evenF ? crAC : crBC;
+      pushBoxTo(cp, cn, null, ciF, cc, s.x, s.y, s.z, s.ry, 0.48, 0.54, 0.36, s.col);
+      pushBoxTo(cp, cn, null, ciF, cc, s.x, s.y + 0.40, s.z, s.ry, 0.30, 0.30, 0.30, headCol);
+    }
+    crowdMeshA = crAI.length ? createMesh(crAP, crAN, null, crAI, crAC, false, true) : null;
+    crowdMeshB = crBI.length ? createMesh(crBP, crBN, null, crBI, crBC, false, true) : null;
+  }
+
   function buildTrackBaseMeshes() {
     disposeMesh(roadMesh); disposeMesh(grassMesh); disposeMesh(curbRedMesh); disposeMesh(curbWhiteMesh); disposeMesh(pitMesh); disposeMesh(pitStripMesh); disposeMesh(parkLotMesh);
     disposeMesh(standsMesh); disposeMesh(crowdMeshA); disposeMesh(crowdMeshB); disposeMesh(lightsPolesMesh); disposeMesh(lightsBulbsMesh);
@@ -6501,6 +6523,7 @@
     teamCrewLeft = []; teamCrewRight = []; teamCrewBoth = [];
     standColliders = [];
     _standColGroups = [];
+    _crowdSeats = [];
 
     var rp = [], rn = [], ru = [], ridx = [];
     var gp = [], gn = [], gidx = [];
@@ -6512,8 +6535,6 @@
     var psp = [], psn = [], psIdx = [], psc = [];
     var pkP = [], pkN = [], pkIdx = [], pkC = [];
     var stP = [], stN = [], stI = [], stC = [];
-    var crAP = [], crAN = [], crAI = [], crAC = [];
-    var crBP = [], crBN = [], crBI = [], crBC = [];
     var lpP = [], lpN = [], lpI = [], lpC = [];
     var lbP = [], lbN = [], lbI = [], lbC = [];
 
@@ -6909,20 +6930,15 @@
           emitMiterQuad(stP, stN, stI, stC, aPt, bPt, l0, yR0, l0, yR1, l0, yB1, l0, yB0, frontLat, chosenSide, riserCol, -aPt.bnx, 0, -aPt.bnz);
           emitMiterQuad(stP, stN, stI, stC, aPt, bPt, l0, yR1, l1, yR1, l1, yB1, l0, yB1, frontLat, chosenSide, seatBand, 0, 1, 0);
 
-          if ((bi + trI) % 2 === 0) {
-            var spU = 0.5 + ((trI % 2 === 0) ? -0.10 : 0.10);
-            var spD = l0 + rowD * 0.52 - frontLat;
-            var saX = aPt.x + aPt.ox * spD, saZ = aPt.z + aPt.oz * spD;
-            var sbX = bPt.x + bPt.ox * spD, sbZ = bPt.z + bPt.oz * spD;
-            var spX = saX + (sbX - saX) * spU;
-            var spZ = saZ + (sbZ - saZ) * spU;
-            var spY = (yR1 + (yB1 - yR1) * spU) + 0.28;
-            var jCol = crowdColors[(bi * 3 + trI * 5 + standSeed) % crowdColors.length];
-            var evenF = ((bi + trI) >> 1) % 2 === 0;
-            var cp = evenF ? crAP : crBP, cn = evenF ? crAN : crBN, ciF = evenF ? crAI : crBI, cc = evenF ? crAC : crBC;
-            pushBoxTo(cp, cn, null, ciF, cc, spX, spY, spZ, bayRy, 0.48, 0.54, 0.36, jCol);
-            pushBoxTo(cp, cn, null, ciF, cc, spX, spY + 0.40, spZ, bayRy, 0.30, 0.30, 0.30, [0.96, 0.82, 0.68]);
-          }
+          var spU = 0.5 + ((trI % 2 === 0) ? -0.10 : 0.10);
+          var spD = l0 + rowD * 0.52 - frontLat;
+          var saX = aPt.x + aPt.ox * spD, saZ = aPt.z + aPt.oz * spD;
+          var sbX = bPt.x + bPt.ox * spD, sbZ = bPt.z + bPt.oz * spD;
+          var spX = saX + (sbX - saX) * spU;
+          var spZ = saZ + (sbZ - saZ) * spU;
+          var spY = (yR1 + (yB1 - yR1) * spU) + 0.28;
+          var jCol = crowdColors[(bi * 3 + trI * 5 + standSeed) % crowdColors.length];
+          _crowdSeats.push({ x: spX, y: spY, z: spZ, ry: bayRy, col: jCol, bi: bi, trI: trI });
         }
 
         if (bi % 4 === 2) {
@@ -7275,8 +7291,7 @@
     }
 
     standsMesh = null;
-    crowdMeshA = crAI.length ? createMesh(crAP, crAN, null, crAI, crAC, false, true) : null;
-    crowdMeshB = crBI.length ? createMesh(crBP, crBN, null, crBI, crBC, false, true) : null;
+    rebuildCrowdMeshes();
     lightsPolesMesh = null;
     lightsBulbsMesh = createMesh(lbP, lbN, null, lbI, lbC, false, true);
 
@@ -11201,7 +11216,7 @@
 
   function closeSoundSubmenu() {
     settingsSub = false;
-    settingsIdx = 6;
+    settingsIdx = 7;
     resetPinOpen = false;
     resetPinVal = "";
     resetPinErr = "";
@@ -11250,15 +11265,17 @@
     var colTitle = "";
     if (!settingsSub) {
       colTitle = "⚙ ОСНОВНЫЕ ПАРАМЕТРЫ И УПРАВЛЕНИЕ";
+      var cdLv = (typeof career.crowdDensity === "number" && career.crowdDensity >= 0 && career.crowdDensity <= 3) ? (career.crowdDensity | 0) : 2;
       rows = [
         { idx: 0, label: "Графика и сглаживание", val: ["Низкая (TV-Эконом)", "Средняя", "Высокая (HD + Туман)", "Ультра (AA + Чёткая)"][career.gfxQuality] },
-        { idx: 1, label: "Сложность ботов AI", val: ["Новичок", "Нормальный", "Профи", "Чемпион F1"][(typeof career.aiDifficulty === "number" && career.aiDifficulty >= 0 && career.aiDifficulty <= 3) ? career.aiDifficulty : 1] },
-        { idx: 2, label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
-        { idx: 3, label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
-        { idx: 4, label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
-        { idx: 5, label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
-        { idx: 6, label: "Настройки громкости (Микшер)", val: "ОТКРЫТЬ ▶", sub: true },
-        { idx: 7, label: "Сохранение прогресса", val: "СБРОСИТЬ ВСЁ (ПАРОЛЬ)", action: true }
+        { idx: 1, label: "Плотность болельщиков", val: ["Выкл (0%)", "Редкие (25%)", "Стандарт (50%)", "Полные (100%)"][cdLv] },
+        { idx: 2, label: "Сложность ботов AI", val: ["Новичок", "Нормальный", "Профи", "Чемпион F1"][(typeof career.aiDifficulty === "number" && career.aiDifficulty >= 0 && career.aiDifficulty <= 3) ? career.aiDifficulty : 1] },
+        { idx: 3, label: "Погода гонки", val: ["Динамическая", "Всегда ясно", "Ливень"][career.weatherStart] },
+        { idx: 4, label: "Стартовые шины", val: TIRES[TIRE_KEYS[career.tire]].name },
+        { idx: 5, label: "Режим газа", val: ["Ручной (▲ Газ)", "Поддержка (Асфальт)", "Авто-газ (Полный)"][career.gasMode % 3] },
+        { idx: 6, label: "Дистанция камеры", val: ["Стандарт", "Близкая", "Широкий обзор"][career.camMode] },
+        { idx: 7, label: "Настройки громкости (Микшер)", val: "ОТКРЫТЬ ▶", sub: true },
+        { idx: 8, label: "Сохранение прогресса", val: "СБРОСИТЬ ВСЁ (ПАРОЛЬ)", action: true }
       ];
     } else {
       colTitle = "🔊 ГРОМКОСТЬ ПО КАТЕГОРИЯМ (ЗВУКОВОЙ МИКШЕР)";
@@ -11283,15 +11300,15 @@
     listHtml += '</div>';
 
     settingsRows.innerHTML = listHtml;
-    var backIdx = 8;
+    var backIdx = settingsSub ? 8 : 9;
     sBtnBack.classList.toggle("focused", settingsIdx === backIdx);
     var rEls = settingsRows.querySelectorAll(".set-row");
     for (var j = 0; j < rEls.length; j++) {
       rEls[j].addEventListener("click", function () {
         ensureAudio();
         settingsIdx = Number(this.getAttribute("data-si"));
-        if (!settingsSub && settingsIdx === 6) openSoundSubmenu();
-        else if (!settingsSub && settingsIdx === 7) openResetPin();
+        if (!settingsSub && settingsIdx === 7) openSoundSubmenu();
+        else if (!settingsSub && settingsIdx === 8) openResetPin();
         else adjustSetting(1);
       });
     }
@@ -11301,11 +11318,16 @@
     var previewCat = "ui";
     if (!settingsSub) {
       if (settingsIdx === 0) { career.gfxQuality = (career.gfxQuality + delta + 4) % 4; resize(); }
-      else if (settingsIdx === 1) career.aiDifficulty = ((career.aiDifficulty || 0) + delta + 4) % 4;
-      else if (settingsIdx === 2) career.weatherStart = (career.weatherStart + delta + 3) % 3;
-      else if (settingsIdx === 3) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
-      else if (settingsIdx === 4) career.gasMode = (career.gasMode + delta + 3) % 3;
-      else if (settingsIdx === 5) career.camMode = (career.camMode + delta + 3) % 3;
+      else if (settingsIdx === 1) {
+        var curCd = (typeof career.crowdDensity === "number" && career.crowdDensity >= 0 && career.crowdDensity <= 3) ? (career.crowdDensity | 0) : 2;
+        career.crowdDensity = (curCd + delta + 4) % 4;
+        rebuildCrowdMeshes();
+      }
+      else if (settingsIdx === 2) career.aiDifficulty = ((career.aiDifficulty || 0) + delta + 4) % 4;
+      else if (settingsIdx === 3) career.weatherStart = (career.weatherStart + delta + 3) % 3;
+      else if (settingsIdx === 4) career.tire = (career.tire + delta + TIRE_KEYS.length) % TIRE_KEYS.length;
+      else if (settingsIdx === 5) career.gasMode = (career.gasMode + delta + 3) % 3;
+      else if (settingsIdx === 6) career.camMode = (career.camMode + delta + 3) % 3;
     } else {
       if (!career.soundMix) career.soundMix = { music: 4, engine: 4, skid: 4, crash: 4, turbo: 4, crowd: 4, ui: 4 };
       if (settingsIdx === 0) career.soundVol = (career.soundVol + delta + 4) % 4;
@@ -14041,7 +14063,7 @@
             drawMesh(wm, vp, wo.x, wo.y, wo.z, wo.tiltX || 0, wRy, wRz, wo.sx, wo.sy, wo.sz, wo.col, wo.em, false, 1.0, wo.envMode || 0);
           }
 
-          if (career.gfxQuality > 0 && !(state === "intro" && _eyeArr[1] > 38)) {
+          if (!(state === "intro" && _eyeArr[1] > 38)) {
             if (crowdMeshA) drawMesh(crowdMeshA, vp, 0, Math.abs(Math.sin(tSec * 7.2)) * 0.20, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
             if (crowdMeshB) drawMesh(crowdMeshB, vp, 0, Math.abs(Math.cos(tSec * 6.4)) * 0.22, 0, 0, 0, 0, 1, 1, 1, _whiteCol, null, false);
           }
@@ -14461,23 +14483,23 @@
         }
         return;
       }
-      var sTot = 9;
-      var sMaxOpt = 8;
+      var sMaxOpt = settingsSub ? 8 : 9;
+      var sTot = sMaxOpt + 1;
       if (key === "ArrowUp" || code === 38) { e.preventDefault(); settingsIdx = (settingsIdx + sTot - 1) % sTot; renderSettingsUI(); }
       else if (key === "ArrowDown" || code === 40) { e.preventDefault(); settingsIdx = (settingsIdx + 1) % sTot; renderSettingsUI(); }
       else if (key === "ArrowLeft" || code === 37) {
         e.preventDefault();
-        if (!settingsSub && settingsIdx === 7) return;
-        if ((settingsSub || settingsIdx !== 6) && settingsIdx < sMaxOpt) adjustSetting(-1);
+        if (!settingsSub && settingsIdx === 8) return;
+        if ((settingsSub || settingsIdx !== 7) && settingsIdx < sMaxOpt) adjustSetting(-1);
       } else if (key === "ArrowRight" || code === 39) {
         e.preventDefault();
-        if (!settingsSub && settingsIdx === 7) return;
-        if (!settingsSub && settingsIdx === 6) { ensureAudio(); openSoundSubmenu(); }
+        if (!settingsSub && settingsIdx === 8) return;
+        if (!settingsSub && settingsIdx === 7) { ensureAudio(); openSoundSubmenu(); }
         else if (settingsIdx < sMaxOpt) adjustSetting(1);
       } else if (key === "Enter" || key === " " || code === 13 || code === 32) {
         e.preventDefault(); ensureAudio();
-        if (!settingsSub && settingsIdx === 6) openSoundSubmenu();
-        else if (!settingsSub && settingsIdx === 7) openResetPin();
+        if (!settingsSub && settingsIdx === 7) openSoundSubmenu();
+        else if (!settingsSub && settingsIdx === 8) openResetPin();
         else if (settingsIdx < sMaxOpt) adjustSetting(1);
         else sBtnBack.click();
       } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
